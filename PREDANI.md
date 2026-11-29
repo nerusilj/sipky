@@ -2,6 +2,14 @@
 
 Aktualizováno 29. 11. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
+## Linux vydání 0.1.18 zveřejněné a ověřené — 29. 11. 2026
+
+- Na výslovný pokyn uživatele všechny dosavadní úpravy vzhledu a dokumentace uložené v commitu **`eea90c4808b0ad01144b4103fe91ef4ee232e229`**, větev **`codex/release-0.1.18`**. Větev i nový anotovaný tag **v0.1.18** úspěšně odeslané do `nerusilj/sipky`; tag ukazuje na tento vydávací commit. Pracovalo se v existujícím checkoutu, žádné rozpracované změny se nevracely. Hlavní větev ani starší tagy se nepřepisovaly.
+- **[GitHub Actions 46266079075](https://github.com/nerusilj/sipky/actions/runs/46266079075) úspěšně sestavil, ověřil a zveřejnil Linux vydání.** Prošly **13 Rust testů a 241 Node testů**, produkční frontend a kontrola rozbaleného DEB včetně ELF x86-64 a oddělených doplňků. Finální log `.test-tmp/release-0.1.18-job-141356233975.log`. Bez WSL.
+- **[Release v0.1.18](https://github.com/nerusilj/sipky/releases/tag/v0.1.18)** je veřejný, není draft ani prerelease a API `/releases/latest` jej potvrzuje jako nejnovější stabilní vydání. Přílohy jsou pouze `sipky_0.1.18_amd64.deb` (**9 858 568 B**, přibližně 9,9 MB), `linux-components.json` a `SHA256SUMS.txt`. Manifest a závislosti DEB dál používají původní **zvuky 1.0.1 / v0.1.10** a **hlasatel 1.0.0 / v0.1.8**, bez nových balíčků doplňků.
+- Všechny přílohy stažené do **`outputs/linux/0.1.18/`**, SHA-256 každé souhlasí s GitHub digestem, aplikace a manifest navíc s publikovaným SHA256SUMS. SHA-256 DEB **`801ea8204beb56e9aa712479611ca9b8cf2e8cd915b2e0bf2908ae0cc16c7248`**. Nezávislé čtení DEB na Windows potvrdilo Package sipky, Version 0.1.18, Architecture amd64 a původní kompatibilní závislosti. Důkaz `github-release-verification.json`, stav `build-status.txt` **COMPLETE**, poznámky `INSTALACE.md` ve stejné složce. Fyzická instalace na cílovém Linuxu se neprováděla.
+- Všechny níže popsané dosavadní etapy Carbonu jsou nyní **v Linux balíčku 0.1.18**, starší údaje „pouze zdroje / balíčky 0.1.17“ jsou historické. Jde o sjednocení vlastní aplikace podle principů Carbonu, bez závislosti Carbon React. Pro případnou další etapu zbývá sjednocení načítacích / prázdných stavů mimo statistiky a závěrečná kontrola zbývajících obrazovek. **Windows instalátor nevznikl**, debug Rust zůstává 0.1.14 s Vite; **TV receiver jen sestavený v dist-cast, na hosting nenasazený**. Zdrojová verze je 0.1.18.
+
 ## Příprava Linux vydání 0.1.18 — 29. 11. 2026
 
 - Uživatel výslovně zadal commit a nové vydání pro Linux. Verze zvýšená na **0.1.18** v package.json, Cargo.toml, Cargo.lock, tauri.conf.json a nadpisu README. Vydání zahrnuje všechny níže popsané úpravy vzhledu podle Carbonu od 0.1.17, včetně schváleného kompaktního výběru hráčů, dialogů, oznámení, formulářů, přepínačů, rozbalovacích sekcí a statistik. Poznámky `docs/releases/0.1.18.md` připravené.

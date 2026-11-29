@@ -1,14 +1,20 @@
 # Sestavení pro Xubuntu x86_64
 
-## Příprava vydání 0.1.18 — 29. 11. 2026
+## Vydání 0.1.18 — 29. 11. 2026
 
-Verze 0.1.18 zahrnuje sjednocené ovládání, dialogy, formuláře, přepínače, stavové zprávy, rozbalovací sekce a tabulky statistik podle principů Carbonu. Přehled je v [poznámkách vydání](releases/0.1.18.md). Lokálně prošlo všech 241 Node testů, produkční frontend, sestavení receiveru a kontrola diffu. Sestavení a zveřejnění DEB aplikace spustí nový tag v0.1.18 na GitHub Actions; výsledek ještě vyžaduje kontrolu workflow a příloh.
+Nejnovější stabilní vydání je **[0.1.18](https://github.com/nerusilj/sipky/releases/tag/v0.1.18)**. Zahrnuje sjednocené ovládání, dialogy, formuláře, přepínače, stavové zprávy, rozbalovací sekce a tabulky statistik podle principů Carbonu. Přehled je v [poznámkách vydání](releases/0.1.18.md). [GitHub Actions 46266079075](https://github.com/nerusilj/sipky/actions/runs/46266079075) úspěšně dokončil sestavení, 13 Rust testů, 241 Node testů, produkční frontend a kontrolu DEB. Zdrojový commit `eea90c4`, tag `v0.1.18`, větev `codex/release-0.1.18`. WSL se nepoužilo.
+
+Aplikace má **9 858 568 B** (přibližně 9,9 MB). Stažený DEB, manifest a kontrolní součty v `outputs/linux/0.1.18/` mají ověřené SHA-256 proti GitHubu i SHA256SUMS, metadata DEB a závislosti. Důkaz `github-release-verification.json`, stav `build-status.txt` COMPLETE. Fyzická instalace na cílovém Linuxu zbývá.
 
 Zvuky 1.0.1 / v0.1.10 a hlasatel 1.0.0 / v0.1.8 zůstávají stejné. Pro aktualizaci instalace s kompatibilními doplňky stačí nový DEB aplikace. Windows instalátor a nasazení TV nejsou součástí tohoto vydání.
 
+```bash
+sudo apt install ./sipky_0.1.18_amd64.deb
+```
+
 ## Vydání 0.1.16 — oprava zbytečné aktualizace doplňků
 
-Nejnovější stabilní vydání je [0.1.16](https://github.com/nerusilj/sipky/releases/tag/v0.1.16), zveřejněné 19. 11. 2026. [GitHub Actions 44602195704](https://github.com/nerusilj/sipky/actions/runs/44602195704) sestavil pouze aplikaci (DEB 9 854 216 B) a aktualizační metadata. WSL se nepoužilo. Zdroj: commit `8a1d0e0`, tag `v0.1.16`, větev `codex/release-0.1.16`.
+Vydání [0.1.16](https://github.com/nerusilj/sipky/releases/tag/v0.1.16) bylo zveřejněné 19. 11. 2026. [GitHub Actions 44602195704](https://github.com/nerusilj/sipky/actions/runs/44602195704) sestavil pouze aplikaci (DEB 9 854 216 B) a aktualizační metadata. WSL se nepoužilo. Zdroj: commit `8a1d0e0`, tag `v0.1.16`, větev `codex/release-0.1.16`.
 
 Verze 0.1.15 zbytečně aktualizovala doplňky kvůli dvěma již nepoužívaným nahrávkám Radkoviny a úpravě enginu pro jejich rychlost. V 0.1.16 jsou tyto pozůstatky odstraněné. Aplikace opět používá původní **zvuky 1.0.1 z v0.1.10** a **hlasatel 1.0.0 z v0.1.8**. Zdroje doplňků přesně odpovídají původním tagům. Radkovina dál zobrazuje pivní animaci a hlasatel oznámí 29.
 
