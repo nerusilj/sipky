@@ -2,8 +2,10 @@ import SegmentedControl from '../components/SegmentedControl.tsx';
 import { useState } from 'react';
 import packageInfo from '../../package.json';
 import ConnectionPanel from '../components/ConnectionPanel.tsx';
+import InlineNotice from '../components/InlineNotice.tsx';
 import Toggle from '../components/Toggle.tsx';
-import { ChevronDownIcon, PlayIcon } from '../components/Icons.tsx';
+import DisclosureSection from '../components/DisclosureSection.tsx';
+import { PlayIcon } from '../components/Icons.tsx';
 import { boardConnection, useConnection } from '../connection.ts';
 import { setCallerEnabled, setCallerVoice, setConfettiEnabled, setEffectEnabled, setEffectsEnabled, setShowDev, setSoundEnabled,
   useAutodartsEnabled, useCallerEnabled, useCallerVoice, useConfettiEnabled, useDisabledEffects, useEffectsEnabled,
@@ -35,10 +37,11 @@ export default function SettingsPage({ onGame }: { onGame?: () => void }) {
   }
   return <div className="page settings-page">
     <div className="page-heading"><div><h1>Nastavení</h1><p>Zvuk, efekty a připojení k terči.</p></div>
-      {onGame && <button className="primary" onClick={onGame}>Zpět do hry</button>}</div>
+      {onGame && <button className="ui-button primary" onClick={onGame}>Zpět do hry</button>}</div>
     <ConnectionPanel enabled={autodartsEnabled} onEnabled={enabled => {
       setAddress(connection.address); setNotice(''); boardConnection.setEnabled(enabled);
-    }} address={address} state={connection.state} onAddress={setAddress} onConnect={connect} onDisconnect={() => boardConnection.disconnect()} />
+    }} address={address} state={connection.state} onAddress={value => { setAddress(value); setNotice(''); }} onConnect={connect}
+      onDisconnect={() => boardConnection.disconnect()} error={notice} onDismissError={() => setNotice('')} />
     <section className="settings-card card" aria-labelledby="voice-title">
       <div className="caller-head">
         <div><span className="eyebrow">ZVUK</span><h2 id="voice-title">Zvuk a hlasatel</h2></div>
@@ -48,11 +51,11 @@ export default function SettingsPage({ onGame }: { onGame?: () => void }) {
       <div className="voice-options">
         <SegmentedControl label="Hlas hlasatele" value={callerVoice} onChange={setCallerVoice}
           options={VOICE_IDS.map(id => ({ value: id, label: <span className="segmented-caption"><strong>{VOICES[id].name}</strong><small>{VOICES[id].kind}</small></span> }))} />
-        <div className="voice-previews">{VOICE_IDS.map(id => <button key={id} className="text-button" onClick={() => void caller.play(180, id)} aria-label={`Ukázka hlasu ${VOICES[id].name}`}><PlayIcon size={16} />Ukázka {VOICES[id].name}</button>)}</div>
+        <div className="voice-previews">{VOICE_IDS.map(id => <button key={id} className="ui-button text-button" onClick={() => void caller.play(180, id)} aria-label={`Ukázka hlasu ${VOICES[id].name}`}><PlayIcon size={16} />Ukázka {VOICES[id].name}</button>)}</div>
       </div>
       <p className="small muted">Hlásí skóre a jméno hráče na řadě.</p>
-      {playerSpeech.pending > 0 && <p className="small muted" role="status">Připravuji hlášení jmen ({playerSpeech.pending})…</p>}
-      {playerSpeech.error && <p className="field-error" role="alert">{playerSpeech.error}</p>}
+      {playerSpeech.pending > 0 && <InlineNotice tone="pending">Připravuji hlášení jmen ({playerSpeech.pending})…</InlineNotice>}
+      {playerSpeech.error && <InlineNotice tone="error">{playerSpeech.error}</InlineNotice>}
     </section>
     <section className="settings-card card" aria-labelledby="effects-title">
       <div className="caller-head">
@@ -60,27 +63,26 @@ export default function SettingsPage({ onGame }: { onGame?: () => void }) {
         <Toggle checked={effectsEnabled} onChange={setEffectsEnabled}>Zapnout efekty</Toggle>
       </div>
       <ul className="effect-list">
-        {EFFECT_IDS.map(id => <li key={id} className={effectsEnabled ? '' : 'muted-row'}>
-          <Toggle checked={!disabledEffects.includes(id)} disabled={!effectsEnabled} onChange={value => setEffectEnabled(id, value)}>
+        {EFFECT_IDS.map(id => <li key={id}>
+          <Toggle checked={!disabledEffects.includes(id)} disabled={!effectsEnabled} onChange={value => setEffectEnabled(id, value)}
+            description={`${EFFECTS[id].trigger}${EFFECTS[id].replacesScore ? ' · nahradí hlášení součtu' : ''}`}>
             <strong>{EFFECTS[id].name}</strong></Toggle>
-          <span className="muted small">{EFFECTS[id].trigger}{EFFECTS[id].replacesScore ? ' · nahradí hlášení součtu' : ''}</span>
         </li>)}
-        <li className={effectsEnabled ? '' : 'muted-row'}>
-          <Toggle checked={confettiEnabled} disabled={!effectsEnabled} onChange={setConfettiEnabled}><strong>Konfety a fanfára</strong></Toggle>
-          <span className="muted small">Při každém platném zavření, u každého hráče</span>
+        <li>
+          <Toggle checked={confettiEnabled} disabled={!effectsEnabled} onChange={setConfettiEnabled}
+            description="Při každém platném zavření, u každého hráče"><strong>Konfety a fanfára</strong></Toggle>
         </li>
       </ul>
     </section>
-    <details className="settings-disclosure card"><summary><span>Pokročilé a informace o aplikaci</span><ChevronDownIcon size={20} /></summary><div className="settings-disclosure-body">
+    <DisclosureSection title="Pokročilé a informace o aplikaci" className="settings-disclosure card" bodyClassName="settings-disclosure-body">
     <section className="settings-card card" aria-labelledby="dev-title">
       <div className="caller-head">
-        <div><span className="eyebrow">PRO VÝVOJÁŘE</span><h2 id="dev-title">Sekce DEV</h2></div>
+        <div><span className="eyebrow">PRO VÝVOJÁŘE</span><h3 id="dev-title">Sekce DEV</h3></div>
         <Toggle checked={showDev} onChange={setShowDev}>Zobrazit v menu</Toggle>
       </div>
       <p className="small muted">{autodartsEnabled ? 'Inspektor zpráv z terče, záznam na disk a kontrola hlášení a efektů.' : 'Kontrola hlášení a efektů.'}</p>
     </section>
       <div className="app-information"><strong>Verze {packageInfo.version}</strong><p>Hlasy: {VOICE_IDS.map(id => VOICES[id].credit).join(' · ')}.</p></div>
-    </div></details>
-    {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Zavřít oznámení">×</button></div>}
+    </DisclosureSection>
   </div>;
 }

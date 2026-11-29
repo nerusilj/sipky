@@ -1,6 +1,6 @@
 import type { GameMode } from '../game/activeGame.ts';
 import { useShowDev } from '../settings.ts';
-import { CheckIcon, ChevronIcon, TileBoard } from './Icons.tsx';
+import { TileBoard } from './Icons.tsx';
 
 const MODES = [
   { id: 'x01', title: 'X01', subtitle: 'Odpočítávání do nuly' },
@@ -25,8 +25,6 @@ export default function GameModeCards({ onSelect, selected, compact = false, dis
         onClick={() => { if (available && !disabled && !active) onSelect(mode.id); }}>
         <TileBoard /><strong>{mode.title}</strong>{!compact && <span>{mode.subtitle}</span>}
         {!available && <span className="mode-soon">PŘIPRAVUJEME</span>}
-        {compact ? active && available && <span className="mode-selected" aria-hidden="true"><CheckIcon size={16} /></span>
-          : <span className="mode-chevron"><ChevronIcon size={18} /></span>}
       </button>;
     })}
   </div>;

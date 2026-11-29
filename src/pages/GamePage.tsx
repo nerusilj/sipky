@@ -2,6 +2,9 @@ import { X01PlayerCard, X01Visit } from '../components/X01Scoreboard.tsx';
 import { legCount, legsText, x01PlayerScore } from '../game/x01Presentation.ts';
 import SegmentedControl from '../components/SegmentedControl.tsx';
 import SetupPlayersPanel from '../components/SetupPlayersPanel.tsx';
+import DisclosureSection from '../components/DisclosureSection.tsx';
+import { DialogFooter, DialogHeader } from '../components/DialogLayout.tsx';
+import { X01StatisticsContent } from '../components/GameStatisticsContent.tsx';
 import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
 import { bullThrowNeedsDistance, bullThrowRequiresTakeout } from '../game/bullOffRanking.ts';
 import { availableGamePlayers } from '../game/bots.ts';
@@ -19,7 +22,7 @@ import Toggle from '../components/Toggle.tsx';
 import { ChevronIcon, CloseIcon, ExitIcon, PlusIcon, TrophyIcon } from '../components/Icons.tsx';
 import { useAutodartsEnabled, useGameView, useBoardVisible } from '../settings.ts';
 import { cancelGameBullOff, continueAfterBullOff, correctBullOffThrow, endGame, enterDart, markBullOffMiss, nextPlayer, rematch, replaceCurrentDart, startGame, undoDart, useGame } from '../game/gameStore.ts';
-import { dartLabel, DARTS_PER_VISIT, ENDLESS, NO_ROUND_LIMIT, playerDisplayedLegsWon, playerTotals, threeDartAverage } from '../game/x01.ts';
+import { DARTS_PER_VISIT, ENDLESS, NO_ROUND_LIMIT, threeDartAverage } from '../game/x01.ts';
 import type { Dart, GamePlayer, NextLegOrder, X01Settings, X01State } from '../game/x01.ts';
 import { loadLastSetup, ROUND_LIMITS, saveLastSetup } from '../game/lastSetup.ts';
 import { rememberLastPlayedMode } from '../game/lastPlayed.ts';
@@ -93,20 +96,16 @@ function GameSetup() {
     <SetupPlayersPanel loaded={loaded} count={chosen.length} randomOrder={randomOrder} onRandomOrder={setRandomOrder}>
         {chosen.map(player =>
           <SelectedGamePlayer key={player.id} player={player} onRemove={() => removeGamePlayer(player.id)} />)}
-          <button className="setup-add-player" aria-label="Přidat hráče" title="Přidat hráče" aria-haspopup="dialog" aria-controls="game-player-dialog" aria-expanded={playerPickerOpen}
+          <button className="ui-button setup-add-player" aria-label="Přidat hráče" title="Přidat hráče" aria-haspopup="dialog" aria-controls="game-player-dialog" aria-expanded={playerPickerOpen}
             onClick={() => setPlayerPickerOpen(true)}><PlusIcon size={22} /><span className="setup-add-player-label">Přidat hráče</span></button>
     </SetupPlayersPanel>
     {playerPickerOpen && <GamePlayerDialog selected={chosen.map(player => player.id)} limit={MAX_GAME_PLAYERS}
       onAdd={addGamePlayer} onClose={() => setPlayerPickerOpen(false)} />}
-    <details className="card setup-section setup-rules-panel">
-      <summary className="setup-rules-summary">
-        <span className="setup-rules-overview"><strong>Pravidla hry</strong>
+    <DisclosureSection title="Pravidla hry" actionLabel="Upravit" className="card setup-section setup-rules-panel" bodyClassName="setup-rules"
+      overview={<>
           <span className="setup-rules-description">{legsText(legsToWin)} · {doubleOut ? 'Double Out' : 'Straight Out'} · {maxRounds === NO_ROUND_LIMIT ? 'Bez limitu kol' : `Max. ${maxRounds} kol na leg`}</span>
           <span className="setup-rules-secondary">Další leg: {legOrder === 'loserFirst' ? 'od posledního' : 'střídání začínajícího hráče'}{chosen.length >= 3 && ` · Zavřít musí ${finishers === 1 ? '1 hráč' : `${finishers} hráči`}`}</span>
-        </span>
-        <span className="setup-rules-action" aria-hidden="true"><span className="rules-expand-label">Upravit</span><span className="rules-collapse-label">Sbalit</span><ChevronIcon size={22} /></span>
-      </summary>
-      <div className="setup-rules">
+      </>}>
         <div className="rule-group">Konec zápasu
           <SegmentedControl label="Konec zápasu" value={legsToWin} onChange={setLegsToWin} options={LEG_OPTIONS.map(n => ({ value: n, label: n === ENDLESS ? '∞ Dokola' : n,
             title: n === ENDLESS ? 'Hraje se dokola, legy se počítají, zápas nekončí' : `Vyhrává, kdo první vyhraje ${legCount(n)}` }))} />
@@ -127,11 +126,10 @@ function GameSetup() {
           <Toggle checked={doubleOut} onChange={setDoubleOut}>Double Out (zavřít doublem nebo bullem)</Toggle>
           <Toggle checked={doubleOut && checkoutSetupEnabled} disabled={!doubleOut} onChange={setCheckoutSetupEnabled}>Příprava na zavření</Toggle>
         </div>
-      </div>
-    </details>
+    </DisclosureSection>
     <div className="setup-start">
       <span className="muted">{chosen.length ? `${score} · ${legsText(legsToWin)} · ${chosen.length} ${chosen.length === 1 ? 'hráč' : chosen.length < 5 ? 'hráči' : 'hráčů'}${randomOrder && chosen.length > 1 ? ' · pořadí se vylosuje' : ''}` : 'Vyberte alespoň jednoho hráče.'}</span>
-      <button className="primary-orange setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button>
+      <button className="ui-button primary-orange setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button>
     </div>
   </div>;
 }
@@ -219,7 +217,7 @@ function GameBoard({ state, ...actions }: { state: X01State } & GameToolbarActio
     <div className="game-controls-anchor">
       {botTurn && botPaused && <p className="bot-paused-note" role="status">Bot pozastavený · pokračujte tlačítkem vpravo</p>}
       {confirmSkip && <div className="skip-confirm card" role="alert"><p>Zapsat kolo bez skóre?</p>
-        <button className="primary" onClick={nextPlayer}>Zapsat bez skóre</button><button onClick={() => setConfirmSkip(false)}>Zrušit</button></div>}
+        <button className="ui-button primary" onClick={nextPlayer}>Zapsat bez skóre</button><button className="ui-button" onClick={() => setConfirmSkip(false)}>Zrušit</button></div>}
       <GameControls canUndo={!!game?.visits.length || !!game?.current.length}
         onMiss={state.bullOff && !state.visit.length && !botTurn ? markBullOffMiss : undefined}
         missDisabled={!!state.visit.length || botTurn || !!completing || boardPhase !== 'ready'}
@@ -316,12 +314,10 @@ function EndGameDialog({ state, onClose }: { state: X01State; onClose: () => voi
     continueButton.current?.focus();
   }, []);
   const close = () => { dialog.current?.close(); onClose(); };
-  return <dialog ref={dialog} id="end-game-dialog" className="end-game-dialog" aria-labelledby="end-game-title" aria-describedby="end-game-description"
+  return <dialog ref={dialog} id="end-game-dialog" className="app-dialog end-game-dialog" aria-labelledby="end-game-title" aria-describedby="end-game-description"
     onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="end-dialog-body">
-      <div className="end-dialog-top"><span className="end-dialog-symbol" aria-hidden="true"><ExitIcon size={25} /></span>
-        <button className="icon-button" aria-label="Zavřít dialog" title="Zavřít" onClick={close}><CloseIcon size={22} /></button></div>
-      <h2 id="end-game-title">{finished ? 'Začít novou hru?' : 'Ukončit rozehranou hru?'}</h2>
+    <DialogHeader titleId="end-game-title" title={finished ? 'Začít novou hru?' : 'Ukončit rozehranou hru?'} closeTitle="Zavřít" onClose={close} />
+    <div className="dialog-body">
       <p id="end-game-description">{finished ? 'Přejdete k výběru hráčů a pravidel pro další zápas.' : 'Vrátíte se k výběru nové hry. V rozehraném zápase už nebude možné pokračovat.'}</p>
       <dl className="end-dialog-summary">
         <div><dt>Hra</dt><dd>{state.settings.startScore}<span>{state.settings.doubleOut ? 'Double Out' : 'Straight Out'}</span></dd></div>
@@ -329,8 +325,10 @@ function EndGameDialog({ state, onClose }: { state: X01State; onClose: () => voi
         <div><dt>Hráči</dt><dd>{state.order.length}</dd></div>
       </dl>
     </div>
-    <div className="end-dialog-actions"><button className="primary" ref={continueButton} onClick={close}>{finished ? 'Zpět k výsledku' : 'Pokračovat ve hře'}<ChevronIcon size={20} /></button>
-      <button className={`end-confirm ${finished ? 'new-game' : ''}`} onClick={() => { close(); endGame(); }}><ExitIcon size={18} />{finished ? 'Nová hra' : 'Ukončit hru'}</button></div>
+    <DialogFooter className="dialog-footer--actions">
+      <button className={`ui-button end-confirm ${finished ? 'new-game' : ''}`} onClick={() => { close(); endGame(); }}><ExitIcon size={18} />{finished ? 'Nová hra' : 'Ukončit hru'}</button>
+      <button className="ui-button primary" ref={continueButton} onClick={close}>{finished ? 'Zpět k výsledku' : 'Pokračovat ve hře'}<ChevronIcon size={20} /></button>
+    </DialogFooter>
   </dialog>;
 }
 
@@ -338,39 +336,18 @@ function StatisticsDialog({ state, onClose }: { state: X01State; onClose: () => 
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   const close = () => { dialog.current?.close(); onClose(); };
-  return <dialog ref={dialog} id="game-statistics" className="statistics-dialog" aria-labelledby="statistics-title"
+  return <dialog ref={dialog} id="game-statistics" className="app-dialog statistics-dialog" aria-labelledby="statistics-title"
     onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="statistics-heading"><div><span className="eyebrow">ZÁPAS {state.settings.startScore}</span><h2 id="statistics-title">Statistiky hry</h2></div>
-      <button className="icon-button" aria-label="Zavřít statistiky" title="Zavřít statistiky" onClick={close}><CloseIcon size={26} /></button></div>
-    <div className="statistics-summary card"><table><thead><tr><th>Hráč</th><th>Legy</th><th>Body</th><th>Šipky</th><th>Průměr na 3</th></tr></thead>
-      <tbody>{state.players.map((player, i) => <tr key={player.id}><td><PlayerName {...player} avatarSeed={player.id} /></td><td>{playerDisplayedLegsWon(state, i)}</td>
-        <td>{playerTotals(state, i).points}</td><td>{playerTotals(state, i).darts}</td><td>{threeDartAverage(state, i).toFixed(1).replace('.', ',')}</td></tr>)}</tbody></table></div>
-    {state.history.length ? <History state={state} /> : <p className="muted">Zatím nebylo dokončeno žádné kolo.</p>}
+    <DialogHeader titleId="statistics-title" title="Statistiky hry" eyebrow={<>ZÁPAS {state.settings.startScore}</>}
+      closeLabel="Zavřít statistiky" closeTitle="Zavřít statistiky" onClose={close} />
+    <div className="dialog-body statistics-body">
+    <X01StatisticsContent state={state} />
+    </div>
   </dialog>;
 }
 
 function PlayerScore({ state, index }: { state: X01State; index: number }) {
   return <X01PlayerCard score={x01PlayerScore(state, index)} />;
-}
-
-function History({ state }: { state: X01State }) {
-  const [leg, setLeg] = useState(state.leg);
-  useEffect(() => setLeg(state.leg), [state.leg]);
-  const legs = [...new Set([...state.history.map(visit => visit.leg), state.leg])];
-  const legVisits = state.history.filter(visit => visit.leg === leg);
-  // Všechna kola vybraného legu, nejnovější nahoře.
-  const rounds = [...new Set(legVisits.map(visit => visit.round))].reverse().map(number => ({ number, visits: legVisits.filter(visit => visit.round === number) }));
-  if (!state.history.length) return null;
-  return <section className="history card" aria-label="Průběh legu">
-    <div className="history-heading"><h2>Průběh hry</h2><label>Leg <select aria-label="Zobrazený leg" value={leg} onChange={event => setLeg(Number(event.target.value))}>
-      {legs.map(n => <option key={n} value={n}>{n}</option>)}</select></label></div>
-    {!rounds.length && <p className="muted small">V tomto legu zatím není dokončené kolo.</p>}
-    <table><thead><tr><th>Kolo</th>{state.players.map(player => <th key={player.id}><PlayerName {...player} avatarSeed={player.id} /></th>)}</tr></thead>
-      <tbody>{rounds.map(round => <tr key={round.number}><td>{round.number}</td>
-        {state.players.map((_, p) => { const visit = round.visits.find(v => v.player === p); return <td key={p}>{visit
-          ? <><strong className={visit.bust ? 'bust' : visit.checkout ? 'checkout-hit' : ''}>{visit.bust ? 'BUST' : visit.scored}</strong>
-            <span className="history-darts">{visit.darts.map(dartLabel).join(' ')}</span></> : ''}</td>; })}</tr>)}</tbody></table>
-  </section>;
 }
 
 function WinnerPanel({ state, onNewGame }: { state: X01State; onNewGame: () => void }) {
@@ -380,6 +357,6 @@ function WinnerPanel({ state, onNewGame }: { state: X01State; onNewGame: () => v
     <div className="winner-results">{[state.winner!, ...state.order.filter(index => index !== state.winner)].map(i => <div className="winner-result" key={state.players[i].id}>
       <PlayerName name={state.players[i].name} /><strong>{state.legsWon[i]}<small>{legCount(state.legsWon[i]).replace(/^\d+ /, '')}</small></strong><span>Ø {threeDartAverage(state, i).toFixed(1).replace('.', ',')}</span>
     </div>)}</div>
-    <div className="winner-actions"><button className="primary" onClick={rematch}>Odveta</button><button onClick={onNewGame}>Nová hra</button></div>
+    <div className="winner-actions"><button className="ui-button primary" onClick={rematch}>Odveta</button><button className="ui-button" onClick={onNewGame}>Nová hra</button></div>
   </section>;
 }

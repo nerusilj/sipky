@@ -1,5 +1,11 @@
 # Sestavení pro Xubuntu x86_64
 
+## Příprava vydání 0.1.18 — 29. 11. 2026
+
+Verze 0.1.18 zahrnuje sjednocené ovládání, dialogy, formuláře, přepínače, stavové zprávy, rozbalovací sekce a tabulky statistik podle principů Carbonu. Přehled je v [poznámkách vydání](releases/0.1.18.md). Lokálně prošlo všech 241 Node testů, produkční frontend, sestavení receiveru a kontrola diffu. Sestavení a zveřejnění DEB aplikace spustí nový tag v0.1.18 na GitHub Actions; výsledek ještě vyžaduje kontrolu workflow a příloh.
+
+Zvuky 1.0.1 / v0.1.10 a hlasatel 1.0.0 / v0.1.8 zůstávají stejné. Pro aktualizaci instalace s kompatibilními doplňky stačí nový DEB aplikace. Windows instalátor a nasazení TV nejsou součástí tohoto vydání.
+
 ## Vydání 0.1.16 — oprava zbytečné aktualizace doplňků
 
 Nejnovější stabilní vydání je [0.1.16](https://github.com/nerusilj/sipky/releases/tag/v0.1.16), zveřejněné 19. 11. 2026. [GitHub Actions 44602195704](https://github.com/nerusilj/sipky/actions/runs/44602195704) sestavil pouze aplikaci (DEB 9 854 216 B) a aktualizační metadata. WSL se nepoužilo. Zdroj: commit `8a1d0e0`, tag `v0.1.16`, větev `codex/release-0.1.16`.

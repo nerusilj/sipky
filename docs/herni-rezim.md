@@ -9,9 +9,9 @@
 
 Před začátkem nové hry vyjměte staré šipky. Pokud ještě zůstaly na terči, aplikace na vyprázdnění počká. Rozhoz se hraje po jedné šipce; každý hráč ji před pokračováním vyjme.
 
-Herní režim vybírejte z karet na **Domů**. Stálá položka **Hra** v levém panelu otevírá přípravu posledního skutečně spuštěného režimu, s jeho zapamatovanými hráči a pravidly. V menu je pouze název **Hra**, vybraný režim ukazuje zvýrazněný pruh nad přípravou. Zápas se spustí teprve tlačítkem **Začít hru**. Bez historie položka nabídne výběr na Domů. Prohlížení jiné přípravy ani změny bez spuštění poslední nastavení nepřepisují; volba zůstává uložená i po novém spuštění aplikace. Spuštěný zápas dál využívá celé herní rozhraní bez hlavního menu a ukončuje se dosavadním herním ovládáním.
+Herní režim vybírejte z karet na **Domů**. Dlaždice X01, Cricket a Shooter nemají doplňkovou šipku; kliká se na celou dlaždici. Stálá položka **Hra** v levém panelu otevírá přípravu posledního skutečně spuštěného režimu, s jeho zapamatovanými hráči a pravidly. V menu je pouze název **Hra**, vybraný režim ukazuje zvýrazněný pruh nad přípravou. Zápas se spustí teprve tlačítkem **Začít hru**. Bez historie položka nabídne výběr na Domů. Prohlížení jiné přípravy ani změny bez spuštění poslední nastavení nepřepisují; volba zůstává uložená i po novém spuštění aplikace. Spuštěný zápas dál využívá celé herní rozhraní bez hlavního menu a ukončuje se dosavadním herním ovládáním.
 
-Nad přípravou jsou kompaktní barevné pruhy **X01 / Cricket / Shooter** ve stejném vzhledu jako dlaždice na Domů. Přepínají přípravu bez nutnosti návratu na Domů, zvolený režim má zvýrazněný okraj a zatržítko. Kliknutí na již zvolený režim ponechá rozpracované hodnoty. Přepnutí režimu samo o sobě nezmění poslední hranou hru a další příprava použije své uložené nastavení. Shooter lze vybrat pouze v DEV. Po spuštění zápasu se přepínací pruhy skryjí.
+Nad přípravou jsou kompaktní pruhy **X01 / Cricket / Shooter** s motivem dlaždic na Domů. Přepínají přípravu bez nutnosti návratu na Domů. Zvolený režim je barevný a má zvýrazněný okraj, ostatní jsou šedé i při najetí myší; zatržítko se nezobrazuje. Na Domů zůstávají všechny tři dlaždice barevné. Kliknutí na již zvolený režim ponechá rozpracované hodnoty. Přepnutí režimu samo o sobě nezmění poslední hranou hru a další příprava použije své uložené nastavení. Shooter lze vybrat pouze v DEV. Po spuštění zápasu se přepínací pruhy skryjí.
 
 Nadpis **Nová hra X01 / Cricket / Shooter** a vysvětlující věta zůstávají zachované. Jejich typografie odpovídá záhlaví rozehrané hry: nadpis 24 px (v úzkém okně 20 px), popis 12 px, stejné písmo, váha a prostrkání.
 
@@ -21,7 +21,11 @@ Panel sestavy nemá samostatný nápis **HRÁČI**. Vybraní hráči, přidání
 
 Horní lišta s logem a Nastavením má výšku 80 px, v okně do 760 px pak 64 px. Zachovává modrošedý přechod a jemné horní prosvětlení. Značka je svisle vystředěná a odsazená 20 px od levého okraje (do 850 px šířky 16 px). Symbol má šířku 28 px a nápis Šipky 96 px s mezerou 8 px; v úzkém okně 24 / 80 / 6 px. Značka má vlastní rozměry pro dobrou čitelnost. Levé menu má nadále šířku 96 px, v úzkém okně 72 px; při rozehraném zápasu se obě lišty dál skrývají.
 
+Rozbalovací **Podrobnosti** na Domů (Autodarts, televize a aktualizace) a **Upravit** u pravidel X01 a Cricketu používají společný lehký styl: tlumený modrý text 14 px, výška nejméně 44 px, průhledné pozadí bez rámečku a zaoblení 8 px. Šipka 18 px míří při sbalení dolů, při rozbalení nahoru; otevřený stav má jemný modrý podklad. Ovládání má zvýraznění při najetí i klávesnicový fokus. Celé záhlaví pravidel lze dál rozbalit myší, Enterem nebo mezerníkem. V nejužších oknech se akce zalomí pod souhrn pravidel, aby zůstal čitelný. Společný obsah `DisclosureLabel` a styl `disclosure-action` lze použít také pro další rozbalovací prvky; v záhlaví pravidel jde o vizuální část nativního `summary`, bez vnořeného tlačítka.
+
 ## Pravidla a opravy
+
+Názvy rozbalovacích tlačítek zůstávají stejné při otevření i zavření: vždy **Podrobnosti** nebo **Upravit**. Stav vyjadřuje šipka a podbarvení.
 
 - 1–8 hráčů, 301/501, Straight Out nebo Double Out, 1–5 vítězných legů nebo nekonečné počítání legů.
 - Náhodné pořadí nebo pořadí výběru. Další leg buď střídá začínajícího hráče, nebo řadí od hráče s nejvyšším zbytkem po vítěze.

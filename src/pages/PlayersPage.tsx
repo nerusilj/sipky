@@ -2,7 +2,9 @@ import AvatarPicker from '../components/AvatarPicker.tsx';
 import PlayerAvatar from '../components/PlayerAvatar.tsx';
 import type { AvatarId } from '../players/avatars.ts';
 import PlayerName from '../components/PlayerName.tsx';
-import { useEffect, useRef, useState } from 'react';
+import InlineNotice from '../components/InlineNotice.tsx';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons.tsx';
 import { FINISHING_DOUBLES, MAX_NAME_LENGTH, nameError } from '../players/playerList.ts';
 import type { Player } from '../players/playerList.ts';
@@ -34,23 +36,20 @@ export default function PlayersPage() {
   const matching = sorted.filter(player => searchKey(player.name).includes(searchKey(query)));
   return <div className="page players-page">
     <div className="page-heading"><div><span className="eyebrow">VAŠE SESTAVA</span><h1>Hráči <span className="roster-count">{players.length}</span></h1><p>Vyberte hráči avatar nebo iniciály. Ve hře ho poznáte na první pohled.</p></div>
-      <button className="primary roster-add" aria-expanded={addOpen} aria-controls="create-player-panel" onClick={() => setAddOpen(open => !open)} disabled={readOnly}><PlusIcon size={19} />Přidat hráče</button>
+      <button className={`ui-button roster-add ${addOpen ? '' : 'primary'}`} aria-expanded={addOpen} aria-controls="create-player-panel" onClick={() => setAddOpen(open => !open)} disabled={readOnly}><PlusIcon size={18} />Přidat hráče</button>
     </div>
-    {error && <div className="notice" role="alert"><span>{error}</span></div>}
+    {error && <InlineNotice tone="error" className="page-notice">{error}</InlineNotice>}
     {addOpen && <form id="create-player-panel" className="settings-card card add-player profile-form" aria-labelledby="add-title" onSubmit={event => { event.preventDefault(); add(); }}>
       <h2 id="add-title">Přidat hráče</h2>
       <div className="profile-fields"><PlayerAvatar player={{ name: name || 'Hráč', avatarColor: color, avatarId }} size={56} />
-        <label className="profile-name">Jméno hráče
-          <input ref={input} value={name} maxLength={MAX_NAME_LENGTH} placeholder="Jméno hráče" disabled={readOnly}
-            onChange={event => { setName(event.target.value); setAddError(''); }} />
-        </label>
+        <PlayerNameField inputRef={input} value={name} disabled={readOnly} error={addError} placeholder="Jméno hráče"
+          onChange={value => { setName(value); setAddError(''); }} />
         <FavoriteDoubleField value={preferredDouble} onChange={setPreferredDouble} disabled={readOnly} />
       </div>
       <AvatarPicker name={name} value={avatarId} onChange={setAvatarId} color={color} onColorChange={setColor} disabled={readOnly} />
-      {addError && <p className="field-error">{addError}</p>}
       <div className="profile-actions">
-        <button type="button" onClick={cancelAdd}>Zrušit</button>
-        <button type="submit" className="primary" disabled={readOnly || !name.trim()}><PlusIcon size={18} />Přidat hráče</button>
+        <button className="ui-button secondary" type="button" onClick={cancelAdd}>Zrušit</button>
+        <button type="submit" className="ui-button primary" disabled={readOnly || !name.trim()}><PlusIcon size={18} />Přidat hráče</button>
       </div>
     </form>}
     {players.length > 0 && <label className="players-search"><SearchIcon size={20} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Vyhledat hráče" aria-label="Vyhledat hráče" /></label>}
@@ -61,6 +60,21 @@ export default function PlayersPage() {
   </div>;
 }
 
+function PlayerNameField({ inputRef, value, onChange, disabled, error, autoFocus, placeholder }: {
+  inputRef?: Ref<HTMLInputElement>; value: string; onChange: (value: string) => void; disabled: boolean;
+  error?: string; autoFocus?: boolean; placeholder?: string;
+}) {
+  const id = useId();
+  return <div className="profile-name">
+    <label htmlFor={id}>Jméno hráče</label>
+    <input id={id} ref={inputRef} value={value} maxLength={MAX_NAME_LENGTH} autoFocus={autoFocus} disabled={disabled}
+      placeholder={placeholder} aria-invalid={!!error} aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+      onChange={event => onChange(event.target.value)} />
+    <span className="field-hint" id={`${id}-hint`}>Nejvýše {MAX_NAME_LENGTH} znaků.</span>
+    {error && <p className="field-error" id={`${id}-error`} role="alert">{error}</p>}
+  </div>;
+}
+
 function doubleLabel(double: number) {
   return double === 25 ? 'BULL' : `D${double}`;
 }
@@ -68,13 +82,15 @@ function doubleLabel(double: number) {
 function FavoriteDoubleField({ value, onChange, disabled }: {
   value?: number; onChange: (value: number | undefined) => void; disabled: boolean;
 }) {
-  return <label className="favorite-double-field">
-    Oblíbený double
-    <select value={value ?? ''} onChange={event => onChange(Number(event.target.value) || undefined)} disabled={disabled}>
+  const id = useId();
+  return <div className="favorite-double-field">
+    <label htmlFor={id}>Oblíbený double</label>
+    <select id={id} aria-describedby={`${id}-hint`} value={value ?? ''} onChange={event => onChange(Number(event.target.value) || undefined)} disabled={disabled}>
       <option value="">Bez preference</option>
       {FINISHING_DOUBLES.map(double => <option key={double} value={double}>{doubleLabel(double)}</option>)}
     </select>
-  </label>;
+    <span className="field-hint" id={`${id}-hint`}>Volitelné.</span>
+  </div>;
 }
 
 function PlayerRow({ player, players, readOnly }: { player: Player; players: readonly Player[]; readOnly: boolean }) {
@@ -97,22 +113,18 @@ function PlayerRow({ player, players, readOnly }: { player: Player; players: rea
       <h2>Upravit hráče</h2>
       <div className="profile-fields">
         <PlayerAvatar player={{ ...player, name: draft, avatarId: draftAvatar, avatarColor: draftColor }} size={56} />
-        <label className="profile-name">Jméno hráče
-          <input value={draft} maxLength={MAX_NAME_LENGTH} autoFocus disabled={readOnly}
-            onChange={event => setDraft(event.target.value)} />
-        </label>
+        <PlayerNameField value={draft} onChange={setDraft} autoFocus disabled={readOnly} error={error} />
         <FavoriteDoubleField value={draftDouble} onChange={setDraftDouble} disabled={readOnly} />
       </div>
       <AvatarPicker name={draft} value={draftAvatar} onChange={setDraftAvatar} color={draftColor} onColorChange={setDraftColor} disabled={readOnly} />
-      {error && <p className="field-error">{error}</p>}
       <div className="profile-actions">
-        <button type="button" onClick={() => setMode('view')}>Zrušit</button>
-        <button type="submit" className="primary" disabled={readOnly || !!error}>Uložit</button>
+        <button className="ui-button secondary" type="button" onClick={() => setMode('view')}>Zrušit</button>
+        <button type="submit" className="ui-button primary" disabled={readOnly || !!error}>Uložit</button>
       </div>
     </form> : mode === 'delete' ? <div className="player-edit">
       <strong>Smazat hráče <PlayerName {...player} avatarSeed={player.id} />?</strong>
-      <div className="player-actions"><button className="danger" onClick={() => deletePlayer(player.id)}>Smazat</button>
-        <button onClick={() => setMode('view')}>Ponechat</button></div>
+      <div className="player-actions"><button className="ui-button danger" onClick={() => deletePlayer(player.id)}>Smazat</button>
+        <button className="ui-button" onClick={() => setMode('view')}>Ponechat</button></div>
     </div> : <>
       <dl className="roster-double">
         <dt>Oblíbený double</dt>

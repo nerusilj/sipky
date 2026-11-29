@@ -1,0 +1,96 @@
+/* Sdílené akce a formuláře. Herní klávesnice, skóre a volby mají vlastní geometrii. */
+:root{
+  --control-height:44px;--control-radius:8px;--control-gap:8px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+  --control-surface:#191e25;--control-hover:#242d37;--control-border:#465261;
+  --control-danger:#ffb4ab;--control-danger-fill:#b52e31;--control-danger-hover:#ca3b3e;
+  --field-surface:#191e25;--field-border:#697583;--field-text:#f3f4f5;
+}
+/* Volitelná kompaktní hustota pro desktopové seznamy a jejich akce. */
+.compact-controls{--control-height:40px;--control-padding-y:8px;--control-padding-x:12px;--control-action-width:104px}
+:root .ui-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--control-gap);
+  min-height:var(--control-height);min-width:var(--control-height);max-width:100%;
+  padding:var(--control-padding-y,10px) var(--control-padding-x,16px);border:1px solid var(--control-border);border-radius:var(--control-radius);
+  background:transparent;color:var(--accent-light);font-family:inherit;font-size:14px;font-weight:600;line-height:1.5;
+  text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;
+  transition:background .15s,border-color .15s,color .15s;
+}
+:root .ui-button.ui-button--fixed{width:var(--control-action-width,104px);min-width:var(--control-action-width,104px);height:var(--control-height);flex:0 0 var(--control-action-width,104px);white-space:nowrap}
+:root .ui-button>svg{flex:none;width:18px;height:18px;position:static}
+:root .ui-button:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent);color:var(--accent-light)}
+:root .ui-button:active:not(:disabled){background:var(--accent-deep)}
+:root .ui-button:focus-visible{outline:2px solid var(--accent-light);outline-offset:3px}
+:root .ui-button:disabled{opacity:.4;cursor:not-allowed}
+:root .ui-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:root .ui-button.primary:hover:not(:disabled){background:var(--accent-light);border-color:var(--accent-light);color:var(--accent-ink)}
+:root .ui-button.secondary{background:var(--control-surface);border-color:transparent;color:var(--field-text)}
+:root .ui-button.secondary:hover:not(:disabled){background:var(--control-hover);border-color:transparent;color:#fff}
+:root .ui-button.primary-orange{background:var(--active-player-fill);border-color:var(--active-player-fill);color:#fff}
+:root .ui-button.primary-orange:hover:not(:disabled){background:color-mix(in srgb,var(--active-player-fill) 88%,white);border-color:color-mix(in srgb,var(--active-player-fill) 88%,white);color:#fff}
+:root .ui-button:is(.text-button,.end-confirm){background:transparent;border-color:transparent;color:var(--accent)}
+:root .ui-button:is(.text-button,.end-confirm):hover:not(:disabled){background:var(--accent-soft);border-color:transparent;color:var(--accent-light)}
+:root .ui-button.end-confirm:not(.new-game){color:var(--control-danger)}
+:root .ui-button.end-confirm:not(.new-game):hover:not(:disabled){background:#ffb4ab12;color:var(--control-danger)}
+:root .ui-button.danger{background:var(--control-danger-fill);border-color:var(--control-danger-fill);color:#fff}
+:root .ui-button.danger:hover:not(:disabled){background:var(--control-danger-hover);border-color:var(--control-danger-hover);color:#fff}
+:root .ui-button.danger:focus-visible{outline-color:var(--control-danger)}
+:root .ui-button.player-picker-added:disabled{background:var(--accent-soft);border-color:var(--accent-edge);color:var(--accent-light);opacity:1;cursor:default}
+:root .ui-button.setup-add-player{border-style:solid;border-color:var(--accent-edge)}
+:root .ui-button.home-cast-target{flex-wrap:wrap;column-gap:8px;row-gap:2px}
+:root .ui-button.tool-menu-action{justify-content:flex-start;text-align:left;width:100%;padding-inline:12px}
+.roster-list .icon-action{width:44px;height:44px;border-radius:var(--control-radius)}
+.roster-list .icon-action.delete{color:var(--control-danger)}
+.roster-list .icon-action.delete:hover:not(:disabled){background:#ffb4ab12;color:var(--control-danger)}
+
+/* Založení i úprava hráče sdílejí stejné pole a jeho přístupné chybové hlášení. */
+.players-page .add-player.profile-form,.roster-list .player-card.editing{padding:var(--space-5);background:var(--panel);border-color:var(--line)}
+.profile-form h2{margin-bottom:var(--space-5)}
+.profile-fields{align-items:start;gap:var(--space-4)}
+.profile-fields>.player-avatar{align-self:start;margin-top:24px}
+.profile-name,.profile-fields .favorite-double-field{gap:var(--space-2);font-size:14px;line-height:1.5;color:var(--field-text)}
+:is(.profile-fields,.address-field) :is(input,select){
+  width:100%;min-width:0;height:var(--control-height);min-height:var(--control-height);padding:10px 12px;
+  border:1px solid transparent;border-bottom-color:var(--field-border);border-radius:var(--control-radius);
+  background:var(--field-surface);color:var(--field-text);font-family:inherit;font-size:14px;font-weight:400;line-height:1.5;
+  transition:background .15s,border-color .15s;
+}
+:is(.profile-fields,.address-field) :is(input,select):hover:not(:disabled){background:var(--control-hover);border-bottom-color:var(--accent-light)}
+:is(.profile-fields,.address-field) :is(input,select):focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
+:is(.profile-fields,.address-field) input::placeholder{color:var(--muted);opacity:1}
+:is(.profile-fields,.address-field) input[aria-invalid=true]{border-color:var(--control-danger)}
+:is(.profile-fields,.address-field) input[aria-invalid=true]:focus-visible{outline-color:var(--control-danger)}
+:is(.profile-fields,.address-field) :is(input,select):disabled{opacity:.4;cursor:not-allowed}
+:is(.profile-fields,.address-field) .field-hint{color:var(--muted);font-size:12px;font-weight:400;line-height:1.5}
+.address-field .field-label{font-size:12px;line-height:1.5;letter-spacing:.5px;font-weight:400}
+.address-field input{max-width:none}
+.settings-page .voice-previews{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.profile-fields .field-error{margin:0;color:var(--control-danger);font-size:12px;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
+.profile-actions{flex-wrap:wrap;margin-top:var(--space-5);padding-top:var(--space-4);gap:var(--space-2)}
+.profile-form .avatar-picker{margin-top:var(--space-5)}
+.players-page .players-search{min-height:var(--control-height);padding-inline:var(--space-3);border:1px solid transparent;border-bottom-color:var(--field-border);border-radius:var(--control-radius);background:var(--field-surface)}
+.players-page .players-search input{height:var(--control-height);padding:10px 0;font-size:14px}
+.players-page .players-search:focus-within{outline:2px solid var(--accent-light);outline-offset:2px}
+@media(max-width:600px){
+  .players-page .add-player.profile-form,.roster-list .player-card.editing{padding:var(--space-4)}
+  .profile-fields{grid-template-columns:48px minmax(0,1fr);gap:var(--space-3)}
+}
+/* Přepínače sdílejí geometrii také v nastavení, přípravě hry a nabídce během hry. */
+.toggle{position:relative;display:inline-flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;min-height:44px;max-width:100%;font-size:14px;line-height:1.5;cursor:pointer;user-select:none}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.toggle-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.toggle-label{display:block;min-width:0;overflow-wrap:anywhere}
+.toggle-description{display:block;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.toggle-track{position:relative;width:44px;height:26px;flex:none;border-radius:999px;background:#3b444f;border:1px solid #697583;transition:background .15s,border-color .15s}
+.toggle-knob{position:absolute;display:grid;place-items:center;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#f3f4f5;color:var(--accent);transition:transform .15s}
+.toggle-knob svg{visibility:hidden;stroke-width:2.5}
+.toggle input:checked+.toggle-track{background:var(--accent);border-color:var(--accent)}
+.toggle input:checked+.toggle-track .toggle-knob{transform:translateX(18px);color:var(--accent-ink)}
+.toggle input:checked+.toggle-track .toggle-knob svg{visibility:visible}
+.toggle:hover input:not(:disabled)+.toggle-track{border-color:var(--accent-light);background:#4b5663}
+.toggle:hover input:checked:not(:disabled)+.toggle-track{background:var(--accent-light)}
+.toggle input:focus-visible+.toggle-track{outline:2px solid var(--accent-light);outline-offset:3px}
+.toggle.disabled{cursor:not-allowed;color:var(--muted)}
+.toggle input:disabled+.toggle-track{background:#252b33;border-color:#3b444f}
+.toggle input:disabled+.toggle-track .toggle-knob{background:#76818e;color:#252b33}
+@media(prefers-reduced-motion:reduce){:root .ui-button,:is(.profile-fields,.address-field) :is(input,select),.toggle-track,.toggle-knob{transition:none}}

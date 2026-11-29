@@ -2,6 +2,10 @@ import { CricketScoreboard, CricketVisit, decimal } from '../components/CricketS
 import { cricketScore } from '../game/cricketPresentation.ts';
 import SegmentedControl from '../components/SegmentedControl.tsx';
 import SetupPlayersPanel from '../components/SetupPlayersPanel.tsx';
+import DisclosureSection from '../components/DisclosureSection.tsx';
+import { DialogHeader } from '../components/DialogLayout.tsx';
+import { CricketStatisticsContent } from '../components/GameStatisticsContent.tsx';
+import InlineNotice from '../components/InlineNotice.tsx';
 import { availableGamePlayers } from '../game/bots.ts';
 import { useEffect, useRef, useState } from 'react';
 import PlayerName from '../components/PlayerName.tsx';
@@ -12,11 +16,10 @@ import GameControls from '../components/GameControls.tsx';
 import ThrowKeypad from '../components/ThrowKeypad.tsx';
 import Dartboard from '../components/Dartboard.tsx';
 import ConfirmLeaveDialog from '../components/ConfirmLeaveDialog.tsx';
-import { ChevronIcon, CloseIcon, ExitIcon, PlusIcon, TrophyIcon } from '../components/Icons.tsx';
+import { CloseIcon, ExitIcon, PlusIcon, TrophyIcon } from '../components/Icons.tsx';
 import { cricketTotals } from '../game/cricket.ts';
 import type { CricketState } from '../game/cricket.ts';
 import { endCricket, enterCricketDart, nextCricketPlayer, rematchCricket, replaceCricketDart, startCricket, undoCricketDart, useCricket } from '../game/cricketStore.ts';
-import { dartLabel } from '../game/x01.ts';
 import type { Dart } from '../game/x01.ts';
 import { loadLastSetup, parseLastSetup } from '../game/lastSetup.ts';
 import { rememberLastPlayedMode } from '../game/lastPlayed.ts';
@@ -56,21 +59,21 @@ function CricketSetup() {
           <PlayerName {...player} avatarSeed={player.id} avatarSize={32} />
           <button className="icon-button setup-remove-player" aria-label={`Odebrat hráče ${player.name} ze hry`} onClick={() => setSelected(ids => ids.filter(id => id !== player.id))}><CloseIcon size={18} /></button>
         </div>)}
-        <button className="setup-add-player" aria-label="Přidat hráče" title="Přidat hráče" disabled={chosen.length >= 8} aria-haspopup="dialog" onClick={() => setPicker(true)}><PlusIcon size={22} /><span className="setup-add-player-label">Přidat hráče</span></button>
+        <button className="ui-button setup-add-player" aria-label="Přidat hráče" title="Přidat hráče" disabled={chosen.length >= 8} aria-haspopup="dialog" onClick={() => setPicker(true)}><PlusIcon size={22} /><span className="setup-add-player-label">Přidat hráče</span></button>
     </SetupPlayersPanel>
     {picker && <GamePlayerDialog selected={chosen.map(p => p.id)} limit={8} onClose={() => setPicker(false)} onAdd={id => setSelected(ids => {
       const current = ids.filter(id => available.some(player => player.id === id)); return current.includes(id) || current.length >= 8 ? current : [...current, id];
     })} />}
-    <details className="card setup-section setup-rules-panel">
-      <summary className="setup-rules-summary"><span className="setup-rules-overview"><strong>Pravidla hry</strong>
+    <DisclosureSection title="Pravidla hry" actionLabel="Upravit" className="card setup-section setup-rules-panel" bodyClassName="setup-rules"
+      overview={<>
         <span className="setup-rules-description">Cricket s body · {legsText(legs)} · Bez limitu kol</span>
         <span className="setup-rules-secondary">Další leg začíná vždy další hráč v pořadí.</span>
-      </span><span className="setup-rules-action"><ChevronIcon size={22} /></span></summary>
-      <div className="setup-rules"><div className="rule-group">Konec zápasu<SegmentedControl label="Konec zápasu" value={legs} onChange={setLegs}
-        options={[0, 1, 2, 3, 4, 5].map(n => ({ value: n, label: n === 0 ? '∞ Dokola' : n }))} /></div><p className="small">Každé číslo zavřete třemi zásahy. Single platí za jeden, double za dva a triple za tři. Vnější BULL platí za jeden zásah, vnitřní za dva. Další zásahy přidávají body, dokud má některý soupeř číslo otevřené. Vyhrává hráč, který zavře všechna čísla a má alespoň tolik bodů jako každý soupeř. Při hře jednoho hráče stačí zavřít všechna čísla.</p></div>
-    </details>
+      </>}>
+      <div className="rule-group">Konec zápasu<SegmentedControl label="Konec zápasu" value={legs} onChange={setLegs}
+        options={[0, 1, 2, 3, 4, 5].map(n => ({ value: n, label: n === 0 ? '∞ Dokola' : n }))} /></div><p className="small">Každé číslo zavřete třemi zásahy. Single platí za jeden, double za dva a triple za tři. Vnější BULL platí za jeden zásah, vnitřní za dva. Další zásahy přidávají body, dokud má některý soupeř číslo otevřené. Vyhrává hráč, který zavře všechna čísla a má alespoň tolik bodů jako každý soupeř. Při hře jednoho hráče stačí zavřít všechna čísla.</p>
+    </DisclosureSection>
     <div className="setup-start"><span className="muted">{chosen.length ? `${legsText(legs)} · ${playerCount(chosen.length)}${random ? ' · náhodné pořadí' : ''}` : 'Vyberte alespoň jednoho hráče.'}</span>
-      <button className="primary-orange setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button></div>
+      <button className="ui-button primary-orange setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button></div>
   </div>;
 }
 function CricketBoard({ state, ...actions }: { state: CricketState } & GameToolbarActions) {
@@ -103,11 +106,11 @@ function CricketBoard({ state, ...actions }: { state: CricketState } & GameToolb
         closed={state.visitResult.closed} onSelect={!finished && !botTurn && !completing ? choose : undefined} />
       <div className="game-head-actions"><GameToolbar {...actions} layoutOptions={false} statisticsOpen={stats} onStatistics={() => setStats(true)} /></div>
     </div>
-    {boardNotice && <p role="status" className="cricket-notice">{boardNotice}</p>}
+    {boardNotice && <InlineNotice className="game-inline-notice">{boardNotice}</InlineNotice>}
     {finished && <section className="winner-panel card" role="status" aria-label="Výsledek zápasu">
       <div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">VÍTĚZ ZÁPASU</span><h2><PlayerName {...state.players[state.winner!]} avatarSeed={state.players[state.winner!].id} avatarSize={40} /></h2></div></div>
       <div className="winner-results">{state.players.map((player, i) => <div className="winner-result" key={player.id}><PlayerName name={player.name} /><strong>{state.legsWon[i]}<small>{state.legsWon[i] === 1 ? 'leg' : state.legsWon[i] > 1 && state.legsWon[i] < 5 ? 'legy' : 'legů'}</small></strong><span>MPR {decimal(cricketTotals(state, i).mpr)}</span></div>)}</div>
-      <div className="winner-actions"><button className="primary" onClick={rematchCricket}>Odveta</button><button onClick={endCricket}>Nová hra</button></div>
+      <div className="winner-actions"><button className="ui-button primary" onClick={rematchCricket}>Odveta</button><button className="ui-button" onClick={endCricket}>Nová hra</button></div>
     </section>}
     <div className={`cricket-workspace ${manual && !finished || boardVisible && !finished ? 'has-cricket-side' : ''}`}>
       <CricketScoreboard score={cricketScore(state)} />
@@ -116,7 +119,7 @@ function CricketBoard({ state, ...actions }: { state: CricketState } & GameToolb
     </div>
     <div className="game-controls-anchor">
       {botTurn && botPaused && <p className="bot-paused-note" role="status">Bot pozastavený · pokračujte tlačítkem vpravo</p>}
-      {skip && <div className="skip-confirm card" role="alert"><p>Zapsat kolo bez zásahu?</p><button className="primary" onClick={() => { setSkip(false); nextCricketPlayer(); }}>Zapsat bez zásahu</button><button onClick={() => setSkip(false)}>Zrušit</button></div>}
+      {skip && <div className="skip-confirm card" role="alert"><p>Zapsat kolo bez zásahu?</p><button className="ui-button primary" onClick={() => { setSkip(false); nextCricketPlayer(); }}>Zapsat bez zásahu</button><button className="ui-button" onClick={() => setSkip(false)}>Zrušit</button></div>}
       <GameControls canUndo={!!game?.visits.length || !!darts.length}
         onUndo={() => { undoCricketDart(); setManual(true); setSelected(undefined); }}
         onKeyboard={!finished ? () => { setManual(!manual); setSelected(undefined); setMultiplier(1); } : undefined}
@@ -131,13 +134,10 @@ function CricketBoard({ state, ...actions }: { state: CricketState } & GameToolb
 function CricketStatistics({ state, onClose }: { state: CricketState; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
-  return <dialog ref={dialog} id="game-statistics" className="statistics-dialog" aria-labelledby="cricket-stats-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="statistics-heading"><div><span className="eyebrow">CRICKET</span><h2 id="cricket-stats-title">Statistiky hry</h2></div><button className="icon-button" aria-label="Zavřít statistiky" onClick={onClose}><CloseIcon size={26} /></button></div>
-    <div className="statistics-summary card"><table><thead><tr><th>Hráč</th><th>Legy</th><th>Zásahy</th><th>Body</th><th>Šipky</th><th>MPR</th></tr></thead><tbody>
-      {state.players.map((player, i) => { const totals = cricketTotals(state, i); return <tr key={player.id}><th scope="row"><PlayerName {...player} avatarSeed={player.id} avatarSize={32} /></th><td>{state.legsWon[i]}</td><td>{totals.marks}</td><td>{totals.points}</td><td>{totals.darts}</td><td>{decimal(totals.mpr)}</td></tr>; })}
-    </tbody></table></div><p className="small cricket-stats-note">MPR = průměr platných zásahů na tři šipky. Zásahy do čísel zavřených všemi hráči se nezapočítávají. Kolo potvrzené před třetí šipkou se počítá jako tři šipky; vítězné kolo podle skutečného počtu.</p>
-    <h3>Průběh hry</h3><div className="cricket-history">{state.history.length ? <table><thead><tr><th>Leg / kolo</th><th>Hráč</th><th>Hody</th><th>Zásahy</th><th>Body</th></tr></thead><tbody>
-      {state.history.map((visit, i) => <tr key={i}><td>{visit.leg} / {visit.round}</td><td>{state.players[visit.player].name}</td><td className="history-darts">{visit.darts.map(dartLabel).join(' · ') || '—'}</td><td>{visit.marks}</td><td>+{visit.scored}</td></tr>)}
-    </tbody></table> : <p className="muted">Zatím nebylo dokončeno žádné kolo.</p>}</div>
+  return <dialog ref={dialog} id="game-statistics" className="app-dialog statistics-dialog" aria-labelledby="cricket-stats-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+    <DialogHeader titleId="cricket-stats-title" title="Statistiky hry" eyebrow="CRICKET" closeLabel="Zavřít statistiky" onClose={onClose} />
+    <div className="dialog-body statistics-body">
+    <CricketStatisticsContent state={state} />
+    </div>
   </dialog>;
 }

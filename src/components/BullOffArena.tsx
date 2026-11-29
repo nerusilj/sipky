@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Dartboard from './Dartboard.tsx';
 import PlacementBadge from './PlacementBadge.tsx';
 import PlayerName from './PlayerName.tsx';
-import { CheckIcon, ChevronDownIcon, ChevronIcon, CloseIcon, PencilIcon } from './Icons.tsx';
+import { CheckIcon, ChevronDownIcon, ChevronIcon, PencilIcon } from './Icons.tsx';
+import { DialogHeader } from './DialogLayout.tsx';
 import { bullThrowLabel, bullThrowNeedsDistance, bullThrowRequiresTakeout } from '../game/bullOffRanking.ts';
 import { BULL_THROW_CHOICES } from '../game/x01.ts';
 import type { BullOffReview, BullThrowChoice } from '../game/x01.ts';
@@ -78,11 +79,10 @@ function BullThrowKeypad({ name, value, disabled = false, onChoose, onClose }: {
     element?.showModal();
     return () => element?.close();
   }, []);
-  return <dialog ref={dialog} className="end-game-dialog bull-edit-dialog" aria-labelledby="bull-edit-title"
+  return <dialog ref={dialog} className="app-dialog end-game-dialog bull-edit-dialog" aria-labelledby="bull-edit-title"
     onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="end-dialog-body">
-      <div className="bull-edit-heading"><h2 id="bull-edit-title">Opravit zásah</h2>
-        <button className="icon-button" aria-label="Zavřít opravu zásahu" onClick={onClose}><CloseIcon size={22} /></button></div>
+    <DialogHeader titleId="bull-edit-title" title="Opravit zásah" closeLabel="Zavřít opravu zásahu" onClose={onClose} />
+    <div className="dialog-body">
       <p>{name} · {value}</p>
       <div className="bull-throw-keys" role="group" aria-label="Správný zásah">
         {BULL_THROW_CHOICES.map(choice => <button key={choice} type="button" disabled={disabled}
@@ -123,7 +123,7 @@ export function BullOffResults({ state, onContinue }: { state: BullOffResultsDis
   return <section className="bull-results card" aria-labelledby="bull-results-title">
     <header><span className="eyebrow">LEG {result.leg} · ROZHOZ NA STŘED</span>
       <div className="bull-review-heading"><h2 id="bull-results-title">Konečné pořadí</h2>
-        {onContinue && <button type="button" aria-pressed={!!review} onClick={() => setReview(review ? undefined : { places: [...result.places], corrections: [] })}>
+        {onContinue && <button className="ui-button" type="button" aria-pressed={!!review} onClick={() => setReview(review ? undefined : { places: [...result.places], corrections: [] })}>
           {review ? 'Zrušit úpravy' : 'Upravit výsledek'}
         </button>}</div>
       {review && <p className="muted small">Tužkou opravte poslední zásah, šipkami určete správné pořadí. Změny se zapíšou po potvrzení.</p>}
@@ -143,7 +143,7 @@ export function BullOffResults({ state, onContinue }: { state: BullOffResultsDis
         </div>}
       </li>;
     })}</ol>
-    {onContinue && <button className="primary" onClick={() => onContinue(hasChanges ? review : undefined)}>{hasChanges ? 'Potvrdit a pokračovat'
+    {onContinue && <button className="ui-button primary" onClick={() => onContinue(hasChanges ? review : undefined)}>{hasChanges ? 'Potvrdit a pokračovat'
       : state.winner === undefined ? 'Pokračovat na další leg' : 'Zobrazit výsledek zápasu'}<ChevronIcon size={21} /></button>}
     {review && editing !== undefined && <BullThrowKeypad name={state.players[editing].name} value={hitLabels(editing).at(-1) ?? '—'}
       onClose={() => setEditing(undefined)} onChoose={correct} />}

@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import type { useAppUpdate } from '../appUpdate.ts';
-import { ChevronIcon } from './Icons.tsx';
+import DisclosureLabel from './DisclosureLabel.tsx';
 import HomeStatus from './HomeStatus.tsx';
+import InlineNotice from './InlineNotice.tsx';
 
 const checkTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -28,8 +29,8 @@ export default function AppUpdatePanel({ update, gameRunning }: {
           : status?.updateAvailable ? 'notice' : status ? 'positive' : 'neutral'}>{message}</HomeStatus>
       </div>
       {desktop && <div className="home-board-actions">
-        <button type="button" className="connection-expand text-button" aria-expanded={detailsOpen} aria-controls={detailsId}
-          onClick={() => setDetailsOpen(open => !open)}>Podrobnosti <ChevronIcon size={18} /></button>
+        <button type="button" className="disclosure-action" aria-expanded={detailsOpen} aria-controls={detailsId}
+          onClick={() => setDetailsOpen(open => !open)}><DisclosureLabel label="Podrobnosti" /></button>
       </div>}
     </div>
     {desktop && <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
@@ -38,15 +39,15 @@ export default function AppUpdatePanel({ update, gameRunning }: {
           {lastCheckedAt !== undefined && <p>Poslední úspěšná kontrola <time dateTime={new Date(lastCheckedAt).toISOString()}>{checkTime.format(lastCheckedAt)}</time></p>}
         </div>
         {!installedUpdate && <div className="home-board-actions">
-          {status?.canInstall && <button type="button" className="primary" disabled={installing || gameRunning} onClick={() => void install()}>
+          {status?.canInstall && <button type="button" className="ui-button primary" disabled={installing || gameRunning} onClick={() => void install()}>
             Aktualizovat
           </button>}
-          {status?.updateAvailable && !status.canInstall && <a className="text-button" href={status.releaseUrl} target="_blank" rel="noreferrer">Otevřít vydání na GitHubu</a>}
-          <button type="button" className="text-button" disabled={checking || installing} onClick={() => void check()}>Zkontrolovat aktualizace</button>
+          {status?.updateAvailable && !status.canInstall && <a className="ui-button text-button" href={status.releaseUrl} target="_blank" rel="noreferrer">Otevřít vydání na GitHubu</a>}
+          <button type="button" className="ui-button text-button" disabled={checking || installing} onClick={() => void check()}>Zkontrolovat aktualizace</button>
         </div>}
       </div>
-      {gameRunning && status?.canInstall && !installedUpdate && <p className="home-update-note">Aktualizaci lze spustit po skončení hry.</p>}
-      {error && <p className="home-update-note field-error" role="alert">{error}</p>}
+      {gameRunning && status?.canInstall && !installedUpdate && <InlineNotice className="notice-block">Aktualizaci lze spustit po skončení hry.</InlineNotice>}
+      {error && <InlineNotice tone="error" className="notice-block">{error}</InlineNotice>}
     </div>}
   </section>;
 }

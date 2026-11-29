@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import ConfirmLeaveDialog from './components/ConfirmLeaveDialog.tsx';
+import InlineNotice from './components/InlineNotice.tsx';
 import { WindowCloseGuard } from './windowClose.ts';
 import type { ComponentType } from 'react';
 import Confetti from './components/Confetti.tsx';
@@ -140,7 +141,9 @@ export default function App() {
         if (leave === 'close') await closeGuard.current?.confirm();
         else { endAnyGame(); setMode(pendingMode); setSection('game'); setLeave(undefined); }
       }} />}
-    {closeError && !leave && <p role="alert">{closeError}</p>}
-    {fullscreen.error && <p className="game-fullscreen-error card" role="alert">{fullscreen.error}</p>}
+    {((closeError && !leave) || fullscreen.error) && <div className="app-notice-stack">
+      {closeError && !leave && <InlineNotice tone="error">{closeError}</InlineNotice>}
+      {fullscreen.error && <InlineNotice tone="error">{fullscreen.error}</InlineNotice>}
+    </div>}
   </div>;
 }

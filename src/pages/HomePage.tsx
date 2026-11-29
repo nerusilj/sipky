@@ -2,7 +2,9 @@ import type { GameMode } from '../game/activeGame.ts';
 import { useEffect, useId, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import AutodartsLogo from '../components/AutodartsLogo.tsx';
-import { ChevronIcon, EjectIcon, PlayIcon, StopIcon } from '../components/Icons.tsx';
+import { EjectIcon, PlayIcon, StopIcon } from '../components/Icons.tsx';
+import DisclosureLabel from '../components/DisclosureLabel.tsx';
+import InlineNotice from '../components/InlineNotice.tsx';
 import GameModeCards from '../components/GameModeCards.tsx';
 import { boardConnection, useConnection } from '../connection.ts';
 import type { BoardCommand } from '../connection.ts';
@@ -47,15 +49,17 @@ export default function HomePage({ onPlay, update, gameRunning }: {
   const startStop = boardStartStopAction(connection.boardStatus);
   const unavailable = !online || !!connection.commandPending || !isTauri();
   const commandResult = connection.commandResult;
+  const commandMessage = connection.commandPending ? `Odesílám ${BOARD_COMMANDS[connection.commandPending].label}…`
+    : commandResult && (commandResult.error ?? `Autodarts přijal příkaz ${BOARD_COMMANDS[commandResult.action].label}.`);
 
-  return <div className="page">
+  return <div className="page home-page">
     <div className="page-heading"><div><h1>Vítejte u šipek</h1><p>Vyberte herní mód a začněte hrát.</p></div></div>
     <GameModeCards onSelect={onPlay} disabled={update.installing} />
     <div className="home-status-panels">
     {autodartsEnabled && <section className="home-connection card" aria-label="Autodarts">
       <div className="home-board-row">
         <div className="home-board-info"><strong>Autodarts</strong>
-          <HomeStatus tone={online ? 'positive' : connection.state === 'disconnected' ? 'neutral' : 'pending'}>{STATE_LABELS[connection.state]}</HomeStatus>
+          <HomeStatus tone={online ? 'positive' : connection.state === 'disconnected' ? 'neutral' : connection.state === 'reconnecting' ? 'warning' : 'pending'}>{STATE_LABELS[connection.state]}</HomeStatus>
           {online && <span className="home-board-version">
             {version ? <><span title="Verze Board Manageru">{version}</span>
               <span className={`badge ${supported ? 'board-version-supported' : 'amber'}`}>{supported ? 'Podporovaná verze' : 'Podpora neověřena'}</span></>
@@ -67,20 +71,17 @@ export default function HomePage({ onPlay, update, gameRunning }: {
           <div className="board-command-buttons" role="group" aria-label="Ovládání detekce Autodarts">
             {([startStop, 'reset'] as const).map(action => {
               const { label, title, Icon } = BOARD_COMMANDS[action];
-              return <button key={action === 'reset' ? 'reset' : 'start-stop'} type="button"
+              return <button className="ui-button" key={action === 'reset' ? 'reset' : 'start-stop'} type="button"
                 title={title} disabled={unavailable} onClick={() => void boardConnection.controlBoard(action)}>
                 <Icon size={16} />{label}
               </button>;
             })}
           </div>
-          <button type="button" className="connection-expand text-button" aria-expanded={detailsOpen} aria-controls={detailsId}
-            onClick={() => setDetailsOpen(open => !open)}>Podrobnosti <ChevronIcon size={18} /></button>
+          <button type="button" className="disclosure-action" aria-expanded={detailsOpen} aria-controls={detailsId}
+            onClick={() => setDetailsOpen(open => !open)}><DisclosureLabel label="Podrobnosti" /></button>
         </div>
       </div>
-      <div role="status" className={`board-command-result${commandResult?.error ? ' board-command-error' : ''}`}>
-        {connection.commandPending ? `Odesílám ${BOARD_COMMANDS[connection.commandPending].label}…`
-          : commandResult && (commandResult.error ?? `Autodarts přijal příkaz ${BOARD_COMMANDS[commandResult.action].label}.`)}
-      </div>
+      {commandMessage && <InlineNotice className="home-notice" tone={connection.commandPending ? 'pending' : commandResult?.error ? 'error' : 'success'}>{commandMessage}</InlineNotice>}
       <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
         <div className="status-card home-detail-row">
           <div>

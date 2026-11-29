@@ -54,7 +54,7 @@ export default function GameToolbar({ onStatistics, onSettings, fullscreenButton
       <Toggle checked={sound && caller} disabled={!sound} onChange={setCallerEnabled}>Hlasatel</Toggle>
       <Toggle checked={effects} onChange={setEffectsEnabled}>Zábavné efekty</Toggle>
       <div className="tool-divider" />
-      <button className="tool-menu-action" onClick={onSettings}><SettingsIcon size={18} />Nastavení aplikace</button>
+      <button className="ui-button text-button tool-menu-action" onClick={onSettings}><SettingsIcon size={18} />Nastavení aplikace</button>
     </ToolMenu>
     {fullscreenButton}
   </div>;

@@ -1,0 +1,70 @@
+/* Jedna anatomie dialogů: pevné záhlaví, posuvný obsah a dostupné spodní akce. */
+.app-dialog{
+  --dialog-width:440px;--dialog-space:var(--space-5);--dialog-edge:16px;
+  width:min(var(--dialog-width),calc(100vw - 2 * var(--dialog-edge)));
+  max-width:calc(100vw - 2 * var(--dialog-edge));max-height:calc(100dvh - 2 * var(--dialog-edge));
+  padding:0;border:1px solid #363f4b;border-radius:16px;background:var(--panel);color:var(--field-text);
+  box-shadow:0 24px 90px #0009;overflow:hidden;
+}
+.app-dialog[open]{display:flex;flex-direction:column}
+.app-dialog::backdrop{background:#030509b8;backdrop-filter:blur(4px)}
+.app-dialog.game-player-dialog{--dialog-width:700px}
+.game-player-dialog .dialog-header{padding-bottom:var(--space-4)}
+.app-dialog.statistics-dialog{--dialog-width:940px}
+.app-dialog.bull-edit-dialog{--dialog-width:380px}
+.dialog-header{display:flex;align-items:flex-start;justify-content:space-between;flex:none;gap:var(--space-4);padding:var(--dialog-space);min-width:0}
+.dialog-heading{min-width:0;flex:1}
+.app-dialog .dialog-header h2{margin:0;font-size:24px;font-weight:650;line-height:1.3;letter-spacing:-.4px;overflow-wrap:anywhere}
+.dialog-heading>.eyebrow{display:block;margin-bottom:var(--space-2)}
+.app-dialog .dialog-heading>p{margin:var(--space-2) 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+.app-dialog .dialog-close{flex:none;align-self:flex-start;width:44px;height:44px;min-width:44px;min-height:44px;margin:-8px -8px 0 0;padding:11px;border-radius:var(--control-radius);color:var(--muted)}
+.app-dialog .dialog-close:hover:not(:disabled){color:var(--field-text);background:var(--control-hover)}
+.dialog-body{min-width:0;min-height:0;flex:1 1 auto;padding:0 var(--dialog-space) var(--dialog-space);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.app-dialog .dialog-body>p{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
+.app-dialog .dialog-body>p+p{margin-top:var(--space-4)}
+.app-dialog .dialog-body>p[role=alert]{color:var(--control-danger)}
+.dialog-footer{flex:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);margin:0;padding:var(--space-4) var(--dialog-space);border-top:1px solid var(--line);background:#0f1216;color:var(--muted);font-size:14px}
+.dialog-footer--actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.dialog-footer--actions>.ui-button{width:100%;height:auto}
+.dialog-footer--actions>.ui-button>svg{flex-shrink:0}
+.dialog-footer>.player-picker-count-wrap{flex:1;min-width:0}
+.dialog-footer>.player-picker-count-wrap p{margin-top:var(--space-1);font-size:12px;line-height:1.5}
+.dialog-footer>.player-picker-count-wrap p:empty{display:none}
+.app-dialog .end-dialog-summary{margin:var(--space-5) 0 0;padding:var(--space-4);border-color:var(--line);background:#0f1216}
+.app-dialog .end-dialog-summary>div+div{padding-left:var(--space-3)}
+.statistics-body{display:flex;flex-direction:column;gap:var(--space-5)}
+.app-dialog .statistics-body>p.small{font-size:12px}
+.app-dialog .player-picker-body{display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto}
+.app-dialog .player-picker-tabs{flex:none;width:224px;height:var(--control-height);min-height:var(--control-height);margin:0 0 var(--space-3);max-width:100%;padding:0;gap:0;border:0;border-radius:var(--control-radius);box-shadow:inset 0 0 0 1px var(--line)}
+.app-dialog .player-picker-tabs>button{height:var(--control-height);min-height:var(--control-height);padding:8px 12px;border:0;border-radius:var(--control-radius);font-size:14px;line-height:1.5}
+.app-dialog .player-picker-search{height:var(--control-height);margin:0 0 var(--space-3);padding:0 var(--space-3);background:var(--field-surface);border:1px solid transparent;border-bottom-color:var(--field-border);border-radius:var(--control-radius);color:var(--muted)}
+.app-dialog .player-picker-search:focus-within{outline:2px solid var(--accent-light);outline-offset:2px}
+.app-dialog .player-picker-search input{height:calc(var(--control-height) - 2px);font-size:14px;font-weight:400;line-height:1.5;color:var(--field-text);color-scheme:dark}
+.app-dialog .player-picker-search input::placeholder{color:var(--muted)}
+.app-dialog .player-picker-list{flex:1 1 auto;min-height:0;padding:0 12px 0 0;scrollbar-gutter:stable}
+.app-dialog .player-picker-list:focus-visible{outline:2px solid var(--accent-light);outline-offset:-2px;border-radius:4px}
+.app-dialog .player-picker-list li{min-height:64px;padding:11px 0;gap:12px}
+.app-dialog .player-picker-list li>.player-tag{flex:1;max-width:none;min-width:0}
+.app-dialog .player-picker-list .player-tag.plain{font-size:16px;gap:8px}
+.app-dialog .bot-picker-description{gap:4px;padding:0}
+.app-dialog .player-picker-error{margin:0 0 var(--space-3)}
+/* Úzký posuvník oddělený od obsahu, bez systémových šipek. */
+.app-dialog :is(.dialog-body,.player-picker-list){scrollbar-color:#606c7b transparent;scrollbar-width:thin}
+@supports selector(::-webkit-scrollbar){
+  .app-dialog :is(.dialog-body,.player-picker-list){scrollbar-color:auto;scrollbar-width:auto}
+  .app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar{width:8px;height:8px}
+  .app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar-track{background:transparent}
+  .app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar-thumb{background:#606c7b;border-radius:8px}
+  .app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar-thumb:hover{background:#8995a4}
+  .app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar-button{display:none;width:0;height:0}
+}
+@media(forced-colors:active){.app-dialog :is(.dialog-body,.player-picker-list){scrollbar-color:auto}.app-dialog :is(.dialog-body,.player-picker-list)::-webkit-scrollbar-thumb{background:CanvasText}}
+@media(max-width:600px){.app-dialog{--dialog-space:var(--space-4)}.app-dialog .dialog-header h2{font-size:20px}}
+@media(max-width:480px){.dialog-footer--actions{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:480px){
+  .app-dialog{--dialog-space:var(--space-4);--dialog-edge:8px}
+  .dialog-footer{padding-block:var(--space-3)}
+  .app-dialog .dialog-header h2{font-size:20px}
+  .app-dialog .player-picker-body{display:block;overflow-y:auto;scrollbar-gutter:stable}
+  .app-dialog .player-picker-list{overflow:visible;scrollbar-gutter:auto}
+}

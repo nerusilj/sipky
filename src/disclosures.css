@@ -1,0 +1,37 @@
+/* Rozbalovací sekce: společná hlavička, oddělovač, fokus a odsazení obsahu. */
+.section-disclosure{--disclosure-padding:24px;min-width:0;overflow:hidden}
+.section-disclosure-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;
+  padding:8px var(--disclosure-padding);list-style:none;cursor:pointer;
+  color:var(--field-text);transition:background .15s;
+}
+.section-disclosure-summary::-webkit-details-marker{display:none}
+.section-disclosure-summary::marker{content:''}
+.section-disclosure-summary:hover{background:#ffffff06}
+.section-disclosure[open]>.section-disclosure-summary{background:var(--accent-soft)}
+.section-disclosure[open]>.section-disclosure-summary:hover{background:var(--accent-deep)}
+.section-disclosure-summary:focus-visible{outline:2px solid var(--accent-light);outline-offset:-3px;border-radius:8px}
+.section-disclosure-title{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.section-disclosure-heading{font-size:16px;font-weight:600;line-height:1.5}
+.section-disclosure-overview{display:flex;flex-direction:column;gap:4px}
+.section-disclosure-chevron{display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--accent);transform:rotate(90deg);transition:transform .15s}
+.section-disclosure[open]>.section-disclosure-summary>.section-disclosure-chevron{transform:rotate(270deg)}
+.section-disclosure-summary:hover>.disclosure-action{background:#ffffff09;color:var(--accent-light)}
+.section-disclosure[open]>.section-disclosure-summary>.disclosure-action{background:var(--accent-soft)}
+.section-disclosure[open]>.section-disclosure-summary>.disclosure-action svg{transform:rotate(270deg)}
+.section-disclosure>.section-disclosure-body{padding:16px var(--disclosure-padding);border-top:1px solid var(--line)}
+.section-disclosure--nested{--disclosure-padding:12px;margin-top:16px;border-block:1px solid var(--line)}
+.section-disclosure--nested .section-disclosure-heading{font-size:14px}
+.section-disclosure--nested>.section-disclosure-body{padding-block:12px}
+.section-disclosure--nested .section-disclosure-body>p{margin:0;font-size:13px;line-height:1.5}
+.settings-disclosure-body .caller-head{gap:12px}
+.settings-disclosure-body .caller-head h3{font-size:18px;letter-spacing:-.4px;margin:6px 0 10px}
+.settings-disclosure-body .app-information{margin-top:16px;padding-top:16px}
+@media(max-width:600px){
+  .section-disclosure{--disclosure-padding:16px}
+  .section-disclosure--nested{--disclosure-padding:12px}
+  .section-disclosure--action>.section-disclosure-summary{flex-wrap:wrap;gap:8px 12px}
+  .section-disclosure--action>.section-disclosure-summary>.section-disclosure-title{flex:1 1 180px}
+  .section-disclosure--action>.section-disclosure-summary>.disclosure-action{margin-inline-start:auto}
+}
+@media(prefers-reduced-motion:reduce){.section-disclosure-summary,.section-disclosure-chevron{transition:none}}

@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { connectTelevision, disconnectTelevision, findTelevisions, useLocalCast } from '../cast/localCast.ts';
-import { ChevronIcon } from './Icons.tsx';
+import DisclosureLabel from './DisclosureLabel.tsx';
 import HomeStatus from './HomeStatus.tsx';
+import InlineNotice from './InlineNotice.tsx';
 
 export default function HomeCast({ disabled }: { disabled: boolean }) {
   const { remembered, connected, devices, busy, error } = useLocalCast();
@@ -25,15 +26,15 @@ export default function HomeCast({ disabled }: { disabled: boolean }) {
         <HomeStatus tone={busy ? 'pending' : error ? 'error' : connected ? 'positive' : 'neutral'}>{message}</HomeStatus>
       </div>
       <div className="home-board-actions">
-        {television ? <button type="button" className="home-cast-target" disabled={unavailable}
+        {television ? <button type="button" className="ui-button home-cast-target" disabled={unavailable}
           onClick={() => { if (connected) void disconnectTelevision(); else void findTelevisions(true); }}>
           <span className="home-cast-verb">{connected ? 'Odpojit' : 'Připojit'}</span><span>{television.name}</span>
-        </button> : <button type="button" disabled={unavailable} onClick={search}>Připojit k TV</button>}
-        <button type="button" className="connection-expand text-button" aria-expanded={detailsOpen} aria-controls={detailsId}
-          onClick={() => setDetailsOpen(open => !open)}>Podrobnosti <ChevronIcon size={18} /></button>
+        </button> : <button className="ui-button" type="button" disabled={unavailable} onClick={search}>Připojit k TV</button>}
+        <button type="button" className="disclosure-action" aria-expanded={detailsOpen} aria-controls={detailsId}
+          onClick={() => setDetailsOpen(open => !open)}><DisclosureLabel label="Podrobnosti" /></button>
       </div>
     </div>
-    {error && <p role="alert" className="field-error home-cast-error">{error}</p>}
+    {error && <InlineNotice tone="error" className="home-notice">{error}</InlineNotice>}
     <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
       <div className="home-board-row home-detail-row">
         <div className="home-board-info">
@@ -42,16 +43,16 @@ export default function HomeCast({ disabled }: { disabled: boolean }) {
               <p id={`${detailsId}-devices`}>Nalezené televize</p>
               <ul aria-labelledby={`${detailsId}-devices`}>
                 {devices.map(device => <li key={device.id}>
-                  <button type="button" disabled={unavailable} onClick={() => void connectTelevision(device)}
+                  <button className="ui-button" type="button" disabled={unavailable} onClick={() => void connectTelevision(device)}
                     aria-label={`Připojit ${device.name}`}>{device.name}</button>
                 </li>)}
               </ul>
             </div>}
-            {devices?.length === 0 && <p role="status">Žádná televize nebyla nalezena. Zkontrolujte, že jsou notebook a Chromecast ve stejné síti.</p>}
+            {devices?.length === 0 && <InlineNotice className="home-notice">Žádná televize nebyla nalezena. Zkontrolujte, že jsou notebook a Chromecast ve stejné síti.</InlineNotice>}
           </>}
         </div>
         {!connected && <div className="home-board-actions">
-          <button type="button" className="text-button" disabled={unavailable} onClick={search}>
+          <button type="button" className="ui-button text-button" disabled={unavailable} onClick={search}>
             Vyhledat TV
           </button>
         </div>}
