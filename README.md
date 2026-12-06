@@ -1,8 +1,8 @@
-# Šipky · v0.1.20
+# Šipky · v0.1.21
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
-Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3 / 5 / 8 sekund. Linuxové vydání 0.1.20 zahrnuje dosavadní rozšíření, sjednocení vzhledu podle X01 a opravy časomíry; podrobnosti v [poznámkách vydání](docs/releases/0.1.20.md). Samostatná Windows EXE zůstává ve verzi 0.1.19.
+Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3 / 5 / 8 sekund. Linuxové vydání 0.1.21 zahrnuje dosavadní rozšíření, sjednocení vzhledu podle X01 a opravy časomíry; podrobnosti v [poznámkách vydání](docs/releases/0.1.21.md). Samostatná Windows EXE zůstává ve verzi 0.1.19.
 
 **Stav: hry automaticky zpracovávají lokální Autodarts Board Manager (`ws://<host>:3180/api/events`).** Zpracování je ověřené záznamy 1 167 skutečných událostí z 11. 10. 2026 i přehráním přes WebSocket v prohlížeči. Účet Autodarts ani cloud nejsou potřeba. Windows aplikace se sestavuje včetně místního hlasatele. Podrobný návod a rozsah najdete v [herním režimu](docs/herni-rezim.md).
 

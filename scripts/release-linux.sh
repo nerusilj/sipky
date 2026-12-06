@@ -38,6 +38,19 @@ for component in zvuky hlasatel; do
   fi
   file="${name}_${asset_version}_${arch}.deb"
   printf -- '- [%s](https://github.com/nerusilj/sipky/releases/download/%s/%s)\n' "$file" "$asset_tag" "$file" >> "$out/INSTALACE.md"
+  reuse_sha=$(node -e 'console.log(require("./scripts/linux-components.json")[process.argv[1]].sha256 ?? "")' "$component")
+  if [[ "$asset_tag" == "$tag" && -n "$reuse_sha" ]]; then
+    [[ "$reuse_sha" =~ ^[0-9a-f]{64}$ ]]
+    source_tag=$(node -e 'console.log(require("./scripts/linux-components.json")[process.argv[1]].sourceRelease)' "$component")
+    [[ "$source_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    git diff --exit-code "$source_tag" HEAD -- "${inputs[@]}"
+    # Ověřený původní DEB připravený u konceptu vydání, bez přestavby hlasového runtime.
+    [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == true ]]
+    gh release download "$tag" --pattern "$file" --dir "$out"
+    printf '%s  %s\n' "$reuse_sha" "$out/$file" | sha256sum --check --strict
+    packages+=("$out/$file")
+    continue
+  fi
   if [[ "$asset_tag" != "$tag" ]]; then
     git diff --exit-code "$asset_tag" HEAD -- "${inputs[@]}"
     if [[ -n "${GITHUB_ACTIONS:-}" ]]; then

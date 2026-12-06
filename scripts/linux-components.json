@@ -1,4 +1,4 @@
 {
-  "zvuky": { "version": "1.0.1", "release": "v0.1.10" },
-  "hlasatel": { "version": "1.0.0", "release": "v0.1.8" }
+  "zvuky": { "version": "1.0.1", "release": "v0.1.21" },
+  "hlasatel": { "version": "1.0.0", "release": "v0.1.21", "sourceRelease": "v0.1.8", "sha256": "d6f8c5c1918d391494cb31bc22d10d47cc66a5a43f6c55ea486ca2befa7098c7" }
 }

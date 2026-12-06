@@ -2,6 +2,12 @@
 
 Aktualizováno 6. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
+## Náhradní Linux vydání 0.1.21 po nedostupných doplňcích — 6. 12. 2026
+
+- Commit 6c7d36d / tag v0.1.20 byl odeslaný. GitHub Actions 47653322454 úspěšně provedl **13 Rust a 370 Node testů**, ale před balením skončil na `release not found`: API potvrzuje HTTP 404 pro původní Releases v0.1.10 (zvuky) a v0.1.8 (hlasatel). **Žádný release 0.1.20 se nepublikoval**, starý tag se nepřepisuje. Log `.test-tmp/release-0.1.20-job-146094039838.log`.
+- Pro nový build verze zvýšená na **0.1.21**. Nový release bude obsahovat aplikaci a oba původní doplňky přímo u sebe. Zvuky 1.0.1 se sestaví z nezměněných zdrojů; hlasatel 1.0.0 se **nepřestavuje**, přebírá se přesná místní kopie `outputs/linux/0.1.8/sipky-hlasatel_1.0.0_amd64.deb`, SHA-256 `d6f8c5c1918d391494cb31bc22d10d47cc66a5a43f6c55ea486ca2befa7098c7` souhlasí s dříve uloženým GitHub digestem. Žádné původní odstraněné hlasy se nevracejí, staré záznamy / tagy / veřejná vydání se nemění.
+- Workflow nově dovoluje dokončit pouze předem připravený **draft se shodným zdrojovým SHA**, veřejné vydání nepřepisuje. `release-linux.sh` pro znovu použitý hlasatel ověří nezměněné vstupy proti `sourceRelease`, stáhne z draftu a ověří připnuté SHA-256; běžná kontrola DEB provede také syntézu obou hlasů. Manifest zůstává kompatibilní s aktualizátorem, verze doplňků beze změny. **V tomto zápisu ještě 0.1.21 není publikované**; doplnit výsledek po úspěšném CI a stažení všech pěti příloh.
+
 ## Příprava Linux vydání 0.1.20 — 6. 12. 2026
 
 - Uživatel výslovně požádal o nové linuxové vydání a publikaci do GitHub Releases. Verze zvýšená **0.1.19 → 0.1.20** v package.json, Cargo.toml, Cargo.lock a tauri.conf.json. Připravené poznámky docs/releases/0.1.20.md pro všechny dosavadní zdrojové změny od Linux 0.1.18 včetně Shooteru, Killeru, variant Cricketu, vzhledu X01, automatického předání ručních tahů a kalibrace terče.
