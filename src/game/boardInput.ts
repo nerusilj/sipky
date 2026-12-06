@@ -48,6 +48,7 @@ export class BoardGameInput<Game extends { current: Dart[] } = X01Game> {
   private bullTurn?: { retained: number; dartIndex?: number };
   get hasPhysicalBullThrow(): boolean { return !this.manual && this.bullTurn?.dartIndex !== undefined; }
   get corrections(): [number, Dart][] { return [...this.overrides]; }
+  get hasManualInput(): boolean { return this.manual || this.overrides.size > 0; }
   notice?: string;
 
   get phase(): BoardPhase {

@@ -13,6 +13,7 @@ import { getCallerVoice, isConfettiActive } from '../settings.ts';
 import { recorder } from '../recording.ts';
 import { LAST_DART_VISIBLE_MS, VisitCompletion } from './visitCompletion.ts';
 import type { CompletionStage } from './visitCompletion.ts';
+import { legCalibration } from './legCalibration.ts';
 
 interface CricketSnapshot { game?: CricketGame; state?: CricketState; boardPhase?: BoardPhase; boardNotice?: string; completing?: CompletionStage; botPaused?: boolean }
 const board = new BoardGameInput<CricketGame>({ commit: commitCricketVisit, setVisit: setCricketVisit, status: deriveCricket });
@@ -20,12 +21,13 @@ const completion = new VisitCompletion();
 const listeners = new Set<() => void>();
 const buffered: unknown[] = [];
 let stage: CompletionStage | undefined;
+let automaticCompletion = false;
 let matchId = 0;
 let snapshot: CricketSnapshot = {};
 
 const botRunner = new BotRunner(() => {
   const state = snapshot.state;
-  if (!state || state.winner !== undefined || !state.players[state.current].bot || snapshot.completing) return;
+  if (legCalibration.blocked('cricket') || !state || state.winner !== undefined || !state.players[state.current].bot || snapshot.completing) return;
   return { id: `${matchId}:${state.leg}:${state.current}:${state.history.length}`, darts: state.visit.length, closed: state.visitResult.closed };
 }, () => {
   const game = snapshot.game, state = snapshot.state;
@@ -50,16 +52,18 @@ function set(game?: CricketGame) {
 function cancelSpeech() { const old = speech; speech = undefined; if (old) { old.cancel(); caller.stop(); } }
 function cancelCompletion() {
   botRunner.reset();
-  caller.cancelPlayer(); cancelSpeech(); const active = completion.active; completion.cancel(); stage = undefined;
+  caller.cancelPlayer(); cancelSpeech(); const active = completion.active; completion.cancel(); stage = undefined; automaticCompletion = false;
   buffered.splice(0).forEach(payload => board.handle(payload));
   if (active) caller.stop();
 }
 export function startCricket(settings: CricketSettings, players: GamePlayer[]) {
-  cancelCompletion(); matchId++; board.begin(); set(createCricket(settings, players));
+  const game = createCricket(settings, players);
+  legCalibration.cancel('cricket');
+  cancelCompletion(); matchId++; board.begin(); prepareLeg(1, true); set(game);
   players.filter(player => !player.bot).forEach(player => { void playerSpeech.prepare(player.name, getCallerVoice()); });
-  announcePlayer(true); recorder.meta('cricket-start', { settings, players: players.map(player => player.name) });
+  announcePlayer(true); recorder.meta('cricket-start', { settings: snapshot.game!.settings, randomSeed: snapshot.game!.randomSeed, players: players.map(player => player.name) });
 }
-export function endCricket() { cancelCompletion(); if (snapshot.game) recorder.meta('cricket-end', { winner: snapshot.state?.winner ?? null }); set(); }
+export function endCricket() { legCalibration.cancel('cricket'); cancelCompletion(); if (snapshot.game) recorder.meta('cricket-end', { winner: snapshot.state?.winner ?? null }); set(); }
 export function hasCricket() { return !!snapshot.game; }
 export function isCricketRunning() { return !!snapshot.state && snapshot.state.winner === undefined; }
 export function rematchCricket() {
@@ -68,20 +72,23 @@ export function rematchCricket() {
   startCricket(settings, [...players.slice(1), players[0]]);
 }
 export function enterCricketDart(dart: Dart) {
+  if (legCalibration.blocked('cricket')) return;
   const game = snapshot.game; if (!game || completion.active || snapshot.state?.players[snapshot.state.current].bot) return;
   const next = addCricketDart(game, dart); if (next === game) return;
   cancelSpeech(); board.overrideDart(game.current.length, dart); set(next); miss(next, dart); prepareSpeech(next);
-  if (board.phase === 'manual' && snapshot.state?.visitResult.checkout) finish(next);
+  finishManualVisit(next);
 }
 export function replaceCricketDart(index: number, dart: Dart) {
-  const game = snapshot.game; if (!game || completion.active || snapshot.state?.players[snapshot.state.current].bot || !Number.isInteger(index) || index < 0 || index >= game.current.length) return;
+  if (legCalibration.blocked('cricket')) return;
+  const game = snapshot.game; if (!game || completion.active && !automaticCompletion || snapshot.state?.players[snapshot.state.current].bot || !Number.isInteger(index) || index < 0 || index >= game.current.length) return;
+  if (completion.active) cancelCompletion();
   const darts = [...game.current]; darts[index] = dart;
   cancelSpeech(); board.overrideDart(index, dart); const next = setCricketVisit(game, darts); set(next); miss(next, dart); prepareSpeech(next);
-  if (board.phase === 'manual' && snapshot.state?.visitResult.checkout) finish(next);
+  finishManualVisit(next);
   recorder.meta('cricket-correction', { index, dart: dart.name });
 }
-export function nextCricketPlayer() { if (snapshot.state?.players[snapshot.state.current].bot) { if (botRunner.paused) { botRunner.resume(); set(snapshot.game); } return; } if (snapshot.game && !completion.active) finish(snapshot.game); }
-export function undoCricketDart() { cancelCompletion(); if (snapshot.game) { board.editManually(); botRunner.pause(); set(undoCricket(snapshot.game)); } }
+export function nextCricketPlayer() { if (legCalibration.blocked('cricket')) return; if (snapshot.state?.players[snapshot.state.current].bot) { if (botRunner.paused) { botRunner.resume(); set(snapshot.game); } return; } if (snapshot.game && !completion.active) finish(snapshot.game); }
+export function undoCricketDart() { if (legCalibration.blocked('cricket')) return; cancelCompletion(); if (snapshot.game) { board.editManually(); botRunner.pause(); set(undoCricket(snapshot.game)); } }
 function miss(game: CricketGame, dart: Dart) { if (dart.score === 0) void caller.enqueueTurnSound('miss', () => snapshot.game === game); }
 async function announceVisit(game: CricketGame, valid: () => boolean) {
   if (!valid()) return;
@@ -99,18 +106,28 @@ function prepareSpeech(game: CricketGame) {
   const timer = setTimeout(() => { void announceVisit(game, () => speech === pending).catch(() => undefined).finally(resolve); }, LAST_DART_VISIBLE_MS);
   speech = pending;
 }
-function finish(game: CricketGame) {
+function finishManualVisit(game: CricketGame) {
+  if (board.hasManualInput && deriveCricket(game).visitResult.closed) finish(game, true);
+}
+function finish(game: CricketGame, automatic = false) {
   const next = commitCricketVisit(game); if (next === game) return;
+  automaticCompletion = automatic;
   const pending = speech?.key === key(game) ? speech : undefined;
   if (!pending) cancelSpeech();
   completion.run(async valid => { if (pending) await pending.done; else await announceVisit(game, valid); }, () => {
-    speech = undefined; stage = undefined; botRunner.reset(); board.begin(); set(next);
+    speech = undefined; stage = undefined; automaticCompletion = false; botRunner.reset();
+    if (automatic) buffered.splice(0).forEach(payload => board.handle(payload));
+    board.begin();
+    const after = deriveCricket(next);
+    if (after.winner === undefined && after.leg > deriveCricket(game).leg) prepareLeg(after.leg);
+    set(next);
     const record = snapshot.state?.history.at(-1);
-    if (record) recorder.meta('cricket-visit', { player: record.player, leg: record.leg, round: record.round, marks: record.marks, points: record.scored, darts: record.darts.map(dart => dart.name) });
+    if (record) recorder.meta('cricket-visit', { player: record.player, leg: record.leg, round: record.round, marks: record.marks, points: record.scored, pointsByPlayer: record.pointsByPlayer, legWinner: record.winner, darts: record.darts.map(dart => dart.name) });
     buffered.splice(0).forEach(feedCricketFromBoard); announcePlayer();
   }, value => { stage = value; set(game); });
 }
 export function feedCricketFromBoard(payload: unknown) {
+  if (legCalibration.blocked('cricket')) { board.handle(payload); return; }
   if (snapshot.state?.players[snapshot.state.current].bot) { board.handle(payload); return; }
   if (completion.active) { if (payload && typeof payload === 'object' && 'type' in payload && payload.type === 'state') buffered.push(payload); return; }
   const previous = snapshot.game?.current.length ?? 0;
@@ -120,6 +137,7 @@ export function feedCricketFromBoard(payload: unknown) {
   if (update.game !== snapshot.game || snapshot.boardPhase !== board.phase || snapshot.boardNotice !== board.notice) set(update.game);
   if (snapshot.game && snapshot.game.current.length > previous) miss(snapshot.game, snapshot.game.current.at(-1)!);
   if (snapshot.game && board.phase !== 'manual' && board.phase !== 'blocked') prepareSpeech(snapshot.game);
+  if (snapshot.game) finishManualVisit(snapshot.game);
 }
 export function resetCricketBoardInput(enabled: boolean): void {
   const game = snapshot.game;
@@ -128,6 +146,7 @@ export function resetCricketBoardInput(enabled: boolean): void {
   if (game) set(game);
 }
 function announcePlayer(gameStart = false) {
+  if (legCalibration.blocked('cricket')) return;
   caller.cancelPlayer(); const state = snapshot.state;
   if (!state || state.winner !== undefined || state.visit.length || snapshot.completing) return;
   const { players, current, leg } = state, visits = state.history.length;
@@ -136,6 +155,9 @@ function announcePlayer(gameStart = false) {
     return !!next && next.players === players && next.current === current && next.leg === leg && next.history.length === visits && next.winner === undefined && !next.visit.length && !snapshot.completing;
   }, gameStart);
   botRunner.waitFor(announcement);
+}
+function prepareLeg(leg: number, start = false) {
+  legCalibration.prepare('cricket', leg, () => { board.begin(); set(snapshot.game); announcePlayer(start); });
 }
 export function getCricketSnapshot() { return snapshot; }
 export function subscribeCricket(listener: () => void) {

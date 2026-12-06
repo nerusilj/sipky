@@ -26,7 +26,7 @@ const frame = (darts: Dart[] = [], event = 'Throw detected') => ({ type: 'state'
 function start(solo = false, legs = 1) { store.endCricket(); store.feedCricketFromBoard(frame()); AudioStub.urls = []; setSoundEnabled(false); store.startCricket({ legsToWin: legs }, solo ? players.slice(0, 1) : players); }
 async function manual(darts: Dart[]) { darts.forEach(store.enterCricketDart); store.nextCricketPlayer(); await wait(1150); }
 
-test('Cricket ručně: zásahy ani body se nehlásí, čeká na Další a oznámí dalšího hráče', async () => {
+test('Cricket ručně: zásahy ani body se nehlásí, automaticky předá tah a oznámí dalšího hráče', async () => {
   start(); setSoundEnabled(true);
   try {
     [T(20), T(20), T(20)].forEach(store.enterCricketDart);
@@ -34,7 +34,7 @@ test('Cricket ručně: zásahy ani body se nehlásí, čeká na Další a oznám
     assert.equal(store.getCricketSnapshot().state?.current, 0); assert.equal(store.getCricketSnapshot().state?.points[0], 120);
     assert.ok(!AudioStub.urls.some(url => url.includes('/score/')));
     assert.ok(!AudioStub.urls.some(url => url.includes('/score/180.wav')));
-    store.nextCricketPlayer(); await wait(1150);
+    await wait(500);
     assert.equal(store.getCricketSnapshot().state?.current, 1); assert.equal(store.getCricketSnapshot().state?.history.length, 1);
     assert.ok(!AudioStub.urls.some(url => url.includes('/score/'))); assert.ok(AudioStub.urls.includes('/names/Petr.wav'));
   } finally { store.endCricket(); }

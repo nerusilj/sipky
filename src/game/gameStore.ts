@@ -16,6 +16,7 @@ import { LAST_DART_VISIBLE_MS, VisitCompletion } from './visitCompletion.ts';
 import type { CompletionStage } from './visitCompletion.ts';
 import { playerSpeech } from '../caller/playerSpeech.ts';
 import { getCallerVoice } from '../settings.ts';
+import { legCalibration } from './legCalibration.ts';
 
 export interface GameSnapshot { game?: X01Game; state?: X01State; boardPhase?: BoardPhase; boardNotice?: string; completing?: CompletionStage; botPaused?: boolean; bullOffResultOpen?: boolean }
 
@@ -25,6 +26,7 @@ const listeners = new Set<() => void>();
 const boardInput = new BoardGameInput();
 const completion = new VisitCompletion();
 let completionStage: CompletionStage | undefined;
+let automaticCompletion = false;
 let bullAdvanceTimer: ReturnType<typeof setTimeout> | undefined;
 const buffered: unknown[] = [];
 // Hlášení po dohozu běží před vytažením, ale nepřepne hráče ani nezablokuje opravy z terče.
@@ -36,7 +38,7 @@ let snapshot: GameSnapshot = {};
 
 const botRunner = new BotRunner(() => {
   const state = snapshot.state;
-  if (!state || bullOffResultOpen || state.winner !== undefined || !state.players[state.current].bot || snapshot.completing) return;
+  if (legCalibration.blocked('x01') || !state || bullOffResultOpen || state.winner !== undefined || !state.players[state.current].bot || snapshot.completing) return;
   return { id: `${matchId}:${state.leg}:${state.current}:${state.history.length}${'bullOff' in state ? ':' + state.bullOff?.round + ':' + state.bullOff?.throws.length : ''}`, darts: state.visit.length, closed: state.visitResult.closed };
 }, () => {
   const game = snapshot.game, state = snapshot.state;
@@ -66,10 +68,13 @@ export function isGameRunning(): boolean {
 export function hasGame(): boolean { return snapshot.game !== undefined; }
 
 export function startGame(settings: X01Settings, players: GamePlayer[]): void {
+  const game = createGame(settings, players);
+  legCalibration.cancel('x01');
   cancelCompletion();
   matchId++;
   boardInput.begin();
-  set(createGame(settings, players));
+  prepareLeg(1, true);
+  set(game);
   players.filter(player => !player.bot).forEach(player => { void playerSpeech.prepare(player.name, getCallerVoice()); });
   announceCurrentPlayer(true);
   recorder.meta('game-start', { ...settings, players: players.map(player => player.name) });
@@ -83,19 +88,22 @@ export function rematch(): void {
 }
 
 export function endGame(): void {
+  legCalibration.cancel('x01');
   cancelCompletion();
   if (snapshot.game) recorder.meta('game-end', { winner: snapshot.state?.winner === undefined ? null : snapshot.game.players[snapshot.state.winner].name });
   set(undefined);
 }
 
 export function throwDart(dart: Dart): void {
+  if (legCalibration.blocked('x01')) return;
   if (bullOffResultOpen || completion.active) return;
   if (snapshot.game && !snapshot.state?.players[snapshot.state.current].bot) set(addDart(snapshot.game, dart));
 }
 
-// Ruční běžné kolo čeká na Další; zavření se po hlášení potvrdí automaticky.
-// Šipky z terče se potvrzují až kolem z terče (vytažení), aby nepřetekly do dalšího kola.
+// Ručně zadaný nebo opravený tah se po dokončení a hlášení potvrdí automaticky.
+// Čistě fyzický tah nadále čeká na vytažení šipek.
 export function enterDart(dart: Dart): void {
+  if (legCalibration.blocked('x01')) return;
   if (bullOffResultOpen || completion.active || !snapshot.game || snapshot.state?.players[snapshot.state.current].bot) return;
   const next = addDart(snapshot.game, dart);
   if (next === snapshot.game) return;
@@ -104,12 +112,14 @@ export function enterDart(dart: Dart): void {
   set(next);
   announceMiss(next, dart);
   prepareBoardSpeech(next);
-  if (boardInput.phase === 'manual' && deriveState(next).visitResult.checkout) completeVisit(next);
+  completeManualVisit(next);
 }
 
 export function replaceCurrentDart(index: number, dart: Dart): void {
+  if (legCalibration.blocked('x01')) return;
   const game = snapshot.game;
-  if (!game || bullOffResultOpen || completion.active || snapshot.state?.players[snapshot.state.current].bot || !Number.isInteger(index) || index < 0 || index >= game.current.length) return;
+  if (!game || bullOffResultOpen || completion.active && !automaticCompletion || snapshot.state?.players[snapshot.state.current].bot || !Number.isInteger(index) || index < 0 || index >= game.current.length) return;
+  if (completion.active) cancelCompletion();
   const darts = [...game.current];
   darts[index] = dart;
   cancelBoardSpeech();
@@ -118,11 +128,12 @@ export function replaceCurrentDart(index: number, dart: Dart): void {
   set(next);
   announceMiss(next, dart);
   prepareBoardSpeech(next);
-  if (boardInput.phase === 'manual' && deriveState(next).visitResult.checkout) completeVisit(next);
+  completeManualVisit(next);
   recorder.meta('game-dart-correction', { index, dart: dart.name });
 }
 
 export function nextPlayer(): void {
+  if (legCalibration.blocked('x01')) return;
   if (bullOffResultOpen) return;
   if (snapshot.state?.players[snapshot.state.current].bot) { if (botRunner.paused) { botRunner.resume(); set(snapshot.game); } return; }
   const dart = snapshot.state?.bullOff && snapshot.state.visit[0];
@@ -131,6 +142,7 @@ export function nextPlayer(): void {
 }
 
 export function undoDart(): 'manual' | 'board' | undefined {
+  if (legCalibration.blocked('x01')) return;
   cancelCompletion();
   const game = snapshot.game;
   if (!game) return;
@@ -147,6 +159,7 @@ export function undoDart(): 'manual' | 'board' | undefined {
 }
 
 export function correctGameVisit(darts: Dart[], last: boolean): void {
+  if (legCalibration.blocked('x01')) return;
   if (!snapshot.game) return;
   const game = correctVisit(snapshot.game, darts, last);
   if (game === snapshot.game) return;
@@ -160,6 +173,7 @@ export function correctGameVisit(darts: Dart[], last: boolean): void {
 // Průběžné snapshoty umožňují opravit i třetí šipku, přehoz nebo zavření.
 // Běžné kolo končí vyprázdněním terče, v rozhozu se čeká jen na vytažení BULLu a 25.
 export function feedGameFromBoard(payload: unknown): void {
+  if (legCalibration.blocked('x01')) { boardInput.handle(payload); return; }
   if (bullOffResultOpen || snapshot.state?.players[snapshot.state.current].bot) { boardInput.handle(payload); return; }
   if (completion.active) {
     // V rozhozu další hráč hází až na výzvu. Případný další hod zatím jen zůstane v terči.
@@ -180,6 +194,7 @@ export function feedGameFromBoard(payload: unknown): void {
     announceMiss(snapshot.game, snapshot.state.visit.at(-1)!);
   }
   if (snapshot.game && boardInput.phase !== 'manual' && boardInput.phase !== 'blocked') prepareBoardSpeech(snapshot.game);
+  if (snapshot.game) completeManualVisit(snapshot.game);
 }
 
 export function resetX01BoardInput(enabled: boolean): void {
@@ -253,11 +268,17 @@ function cancelBoardSpeech(): void {
 }
 
 // Uzavře kolo a na vyhodnocené kolo reaguje hlasatel a efekty (přehoz = 0 bodů).
-function completeVisit(game: X01Game): void {
+function completeManualVisit(game: X01Game): void {
+  const state = deriveState(game);
+  if (boardInput.hasManualInput && state.visitResult.closed && !state.bullOff) completeVisit(game, true);
+}
+
+function completeVisit(game: X01Game, automatic = false): void {
   clearTimeout(bullAdvanceTimer); bullAdvanceTimer = undefined;
   const before = deriveState(game).history.length;
   const next = commitVisit(game);
   if (next === game) return;
+  automaticCompletion = automatic;
   const record = deriveState(next).history[before];
   const pending = boardSpeech?.key === visitKey(game) ? boardSpeech : undefined;
   if (!pending) cancelBoardSpeech();
@@ -267,13 +288,18 @@ function completeVisit(game: X01Game): void {
   }, () => {
     boardSpeech = undefined;
     completionStage = undefined;
+    automaticCompletion = false;
     botRunner.reset();
     const nextState = deriveState(next);
     const result = nextState.lastBullOffResult;
     bullOffResultOpen = !!result && result.leg !== deriveState(game).lastBullOffResult?.leg;
     const bullState = deriveState(game);
+    // Při automatickém předání patří zprávy během hlášení ještě původnímu hráči.
+    // Aktualizujeme pouze fyzický stav; begin pak zablokuje nevytažené šipky.
+    if (automatic) buffered.splice(0).forEach(payload => boardInput.handle(payload));
     if (bullState.bullOff && nextState.bullOff) boardInput.beginBullOffTurn();
     else boardInput.begin();
+    if (!bullOffResultOpen && nextState.winner === undefined && nextState.leg > bullState.leg) prepareLeg(nextState.leg);
     set(next);
     if (bullState.bullOff && bullState.visit[0]) recorder.meta('game-bulloff-throw', { leg: bullState.leg, round: bullState.bullOff.round, player: game.players[bullState.current].name, dart: bullState.visit[0].name, distanceMm: bullState.visit[0].distance === undefined ? null : bullState.visit[0].distance * 170 });
     if (bullOffResultOpen && result) recorder.meta('game-bulloff-result', { leg: result.leg, places: result.places.map(p => game.players[p].name) });
@@ -293,12 +319,14 @@ function cancelCompletion(): void {
   const active = completion.active;
   completion.cancel();
   completionStage = undefined;
+  automaticCompletion = false;
   // Při zrušení zachovat fyzický stav terče, ale nezapsat čekající hody.
   buffered.splice(0).forEach(payload => boardInput.handle(payload));
   if (active) caller.stop();
 }
 
 export function finishLegByBullOff(): boolean {
+  if (legCalibration.blocked('x01')) return false;
   const game = snapshot.game;
   if (!game || completion.active || bullOffResultOpen) return false;
   const next = startFinishBullOff(game);
@@ -315,7 +343,10 @@ export function continueAfterBullOff(review?: BullOffReview): void {
   if (review && next === game) return;
   if (review) recorder.meta('game-bulloff-review', { leg: state.lastBullOffResult.leg,
     places: review.places.map(p => game.players[p].name), corrections: review.corrections.map(({ player, choice }) => ({ player: game.players[player].name, choice })) });
-  bullOffResultOpen = false; boardInput.begin(); set(next); announceCurrentPlayer();
+  bullOffResultOpen = false; boardInput.begin();
+  const nextState = deriveState(next);
+  if (nextState.winner === undefined && nextState.leg > state.lastBullOffResult.leg) prepareLeg(nextState.leg);
+  set(next); announceCurrentPlayer();
 }
 
 export function cancelGameBullOff(): void {
@@ -353,9 +384,14 @@ export function correctBullOffThrow(player: number, round: number, choice: BullT
 // Ruční rozhodnutí rozhozu na střed (klepnutím na vítěze).
 export function decideBullOffWinner(player: number): void {
   if (!snapshot.game) return;
+  if (legCalibration.blocked('x01')) return;
+  const before = snapshot.state!;
+  const next = decideBullOff(snapshot.game, player);
   cancelCompletion();
   boardInput.begin();
-  set(decideBullOff(snapshot.game, player));
+  const after = deriveState(next);
+  if (after.winner === undefined && after.leg > before.leg) prepareLeg(after.leg);
+  set(next);
   announceCurrentPlayer();
   recorder.meta('game-bulloff-decision', { player: snapshot.game.players[player].name });
 }
@@ -371,6 +407,7 @@ export function useGame(): GameSnapshot {
 export function getGameSnapshot(): GameSnapshot { return snapshot; }
 
 function announceCurrentPlayer(gameStart = false): void {
+  if (legCalibration.blocked('x01')) return;
   caller.cancelPlayer();
   const state = snapshot.state;
   if (!state || bullOffResultOpen || state.winner !== undefined || state.visit.length || snapshot.completing) return;
@@ -383,4 +420,10 @@ function announceCurrentPlayer(gameStart = false): void {
       && current.winner === undefined && !current.visit.length && !snapshot.completing;
   }, gameStart);
   botRunner.waitFor(announcement);
+}
+
+function prepareLeg(leg: number, start = false): void {
+  legCalibration.prepare('x01', leg, () => {
+    boardInput.begin(); set(snapshot.game); announceCurrentPlayer(start);
+  });
 }

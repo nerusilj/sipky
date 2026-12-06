@@ -42,6 +42,14 @@ export function boardStartStopAction(status: string | undefined): 'start' | 'sto
   return status && boardStatusKey(status) === 'stopped' ? 'start' : 'stop';
 }
 
+export function isTakeoutInProgress(status: string | undefined): boolean {
+  return status !== undefined && boardStatusKey(status) === 'takeoutinprogress';
+}
+
+export function isBoardCalibrating(status: string | undefined): boolean {
+  return status !== undefined && boardStatusKey(status) === 'calibrating';
+}
+
 function boardStatusKey(status: string): string {
   return status.toLowerCase().replace(/[\s_-]+/g, '');
 }

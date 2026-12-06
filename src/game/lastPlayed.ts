@@ -5,10 +5,10 @@ const KEY = 'sipky.lastPlayedMode';
 const listeners = new Set<() => void>();
 let sessionMode: GameMode | undefined;
 
-export const GAME_MODE_LABELS: Record<GameMode, string> = { x01: 'X01', cricket: 'Cricket', shooter: 'Shooter' };
+export const GAME_MODE_LABELS: Record<GameMode, string> = { x01: 'X01', cricket: 'Cricket', shooter: 'Shooter', killer: 'Killer' };
 
 export function parseLastPlayedMode(value: string | null): GameMode | undefined {
-  return value === 'x01' || value === 'cricket' || value === 'shooter' ? value : undefined;
+  return value === 'x01' || value === 'cricket' || value === 'shooter' || value === 'killer' ? value : undefined;
 }
 
 export function getLastPlayedMode(): GameMode | undefined {

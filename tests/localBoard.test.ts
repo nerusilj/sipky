@@ -13,7 +13,7 @@ import { boardConnection } from '../src/connection.ts';
 import { endGame, enterDart, getGameSnapshot, startGame } from '../src/game/gameStore.ts';
 import { endCricket, enterCricketDart, getCricketSnapshot, startCricket } from '../src/game/cricketStore.ts';
 import { makeDart } from '../src/game/x01.ts';
-import { isAutodartsEnabled, isSoundEnabled, setSoundEnabled } from '../src/settings.ts';
+import { isAutodartsEnabled, isSoundEnabled, isTakeoutAutoResetEnabled, setSoundEnabled, setTakeoutAutoResetEnabled } from '../src/settings.ts';
 
 class FakeSocket implements ListenSocket {
   binaryType = 'blob';
@@ -205,6 +205,66 @@ test('ovládání Autodarts odešle jeden příkaz, načte stav a zobrazí odmí
   }
 });
 
+test('kalibrace načte živý stav, neodešle souběžný příkaz a dovolí nový pokus po chybě', async t => {
+  const sockets: FakeSocket[] = [];
+  t.mock.method(globalThis, 'WebSocket', function (url: string) {
+    const socket = new FakeSocket(url);
+    sockets.push(socket);
+    return socket;
+  });
+  let status = 'Throw';
+  t.mock.method(globalThis, 'fetch', async (url: string) => url.endsWith('/api/version')
+    ? new Response('2.1.0') : Response.json({ status }));
+  let finish!: () => void;
+  let failure: string | undefined;
+  const invoke = t.mock.fn(async () => {
+    if (failure) throw failure;
+    await new Promise<void>(resolve => { finish = resolve; });
+  });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { __TAURI_INTERNALS__: { invoke } } });
+  const liveStatus = (next: string) => sockets[0].onmessage!({ data: JSON.stringify({ type: 'state', data: { status: next } }) });
+
+  try {
+    await boardConnection.controlBoard('calibrate');
+    assert.equal(invoke.mock.callCount(), 0);
+    boardConnection.connect('board.local:3181');
+    sockets[0].onopen!();
+    await turn();
+
+    const calibration = boardConnection.controlBoard('calibrate');
+    assert.equal(boardConnection.get().commandPending, 'calibrate');
+    await boardConnection.controlBoard('calibrate');
+    await boardConnection.controlBoard('reset');
+    assert.equal(invoke.mock.callCount(), 1);
+    assert.deepEqual(invoke.mock.calls[0].arguments.slice(0, 2), ['send_board_command', { address: 'board.local:3181', action: 'calibrate' }]);
+    status = 'Calibrating';
+    finish();
+    await calibration;
+    assert.equal(boardConnection.get().commandPending, undefined);
+    assert.deepEqual(boardConnection.get().commandResult, { action: 'calibrate', error: undefined });
+    assert.deepEqual(boardStatusDisplay(boardConnection.get().boardStatus!), { label: 'Probíhá kalibrace', tone: 'purple' });
+    liveStatus('calibrating');
+    await boardConnection.controlBoard('calibrate');
+    assert.equal(invoke.mock.callCount(), 1);
+
+    liveStatus('throw');
+    failure = 'Autodarts příkaz odmítl (HTTP 409).';
+    await boardConnection.controlBoard('calibrate');
+    assert.deepEqual(boardConnection.get().commandResult, { action: 'calibrate', error: failure });
+    assert.equal(boardConnection.get().commandPending, undefined);
+    failure = undefined;
+    const retry = boardConnection.controlBoard('calibrate');
+    assert.equal(invoke.mock.callCount(), 3);
+    status = 'Throw';
+    finish();
+    await retry;
+    assert.deepEqual(boardConnection.get().commandResult, { action: 'calibrate', error: undefined });
+  } finally {
+    boardConnection.disconnect();
+    Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
 test('vypnutí Autodarts zachová ruční hru a zapnutí počká na čistý terč', async t => {
   const sockets: FakeSocket[] = [];
   t.mock.method(globalThis, 'WebSocket', function (url: string) {
@@ -283,6 +343,228 @@ test('vypnutí Autodarts zachová ruční hru a zapnutí počká na čistý ter�
     if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
+});
+
+test('automatický reset je výchozí vypnutý a přepínač se ukládá', t => {
+  assert.equal(isTakeoutAutoResetEnabled(), false);
+  const saved = new Map<string, string>();
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: () => null, setItem: (key: string, value: string) => saved.set(key, value),
+  } });
+  t.after(() => {
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+  try {
+    setTakeoutAutoResetEnabled(true);
+    assert.equal(isTakeoutAutoResetEnabled(), true);
+    assert.equal(saved.get('sipky.takeoutAutoResetEnabled'), 'true');
+    setTakeoutAutoResetEnabled(false);
+    assert.equal(isTakeoutAutoResetEnabled(), false);
+    assert.equal(saved.get('sipky.takeoutAutoResetEnabled'), 'false');
+  } finally { setTakeoutAutoResetEnabled(false); }
+});
+
+function autoResetSetup(t: test.TestContext, initialStatus = 'Throw') {
+  const autodartsEnabled = isAutodartsEnabled();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const sockets: FakeSocket[] = [];
+  t.mock.method(globalThis, 'WebSocket', function (url: string) {
+    const socket = new FakeSocket(url); sockets.push(socket); return socket;
+  });
+  t.mock.method(globalThis, 'fetch', async (url: string) => url.endsWith('/api/version')
+    ? new Response('2.1.0') : Response.json({ status: initialStatus }));
+  const invoke = t.mock.fn(async () => {});
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { __TAURI_INTERNALS__: { invoke } } });
+  t.after(() => {
+    setTakeoutAutoResetEnabled(false);
+    if (isAutodartsEnabled() !== autodartsEnabled) boardConnection.setEnabled(autodartsEnabled);
+    boardConnection.disconnect();
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const connect = (address = 'board.local') => { boardConnection.connect(address); sockets.at(-1)!.onopen!(); };
+  const message = (status: string, numbers?: number[]) => sockets.at(-1)!.onmessage!({ data: JSON.stringify({ type: 'state', data: {
+    status, ...(numbers ? { throws: numbers.map(n => ({ segmentNumber: n, multiplier: 1, segmentName: `S${n}` })) } : {}),
+  } }) });
+  connect();
+  return { sockets, invoke, message, connect };
+}
+
+test('reset počká 5 sekund, opakuje se nejvýše třikrát a nové vyjímání obnoví počet pokusů', async t => {
+  const { invoke, message } = autoResetSetup(t);
+  await turn();
+  message('takeoutInProgress');
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 0, 'vypnutá pojistka neodesílá příkazy');
+  setTakeoutAutoResetEnabled(true);
+  t.mock.timers.tick(4_000);
+  message('Takeout in progress');
+  // Neúspěšný reset ponechá terč v témže stavu.
+  invoke.mock.mockImplementation(async () => { throw 'HTTP 409'; });
+  t.mock.timers.tick(999);
+  assert.equal(invoke.mock.callCount(), 0);
+  t.mock.timers.tick(1);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 1);
+  assert.deepEqual(invoke.mock.calls[0].arguments.slice(0, 2), ['send_board_command', { address: 'board.local', action: 'reset' }]);
+  assert.deepEqual(boardConnection.get().commandResult, { action: 'reset', error: 'HTTP 409' });
+  for (const attempt of [2, 3]) {
+    t.mock.timers.tick(4_000);
+    message('takeoutInProgress');
+    t.mock.timers.tick(999);
+    assert.equal(invoke.mock.callCount(), attempt - 1);
+    t.mock.timers.tick(1);
+    await turn();
+    assert.equal(invoke.mock.callCount(), attempt);
+  }
+  t.mock.timers.tick(60_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 3, 'čtvrtý pokus se neodesílá ani při chybách');
+  message('Throw');
+  message('takeoutInProgress');
+  t.mock.timers.tick(5_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 4, 'nové vyjímání smí provést nový reset');
+});
+
+test('další reset závisí na stavu terče i po úspěšné HTTP odpovědi a zotavení zastaví pokusy', async t => {
+  const { invoke, message } = autoResetSetup(t, 'takeoutInProgress');
+  setTakeoutAutoResetEnabled(true);
+  await turn();
+  for (const attempt of [1, 2]) {
+    t.mock.timers.tick(5_000);
+    await turn();
+    assert.equal(invoke.mock.callCount(), attempt);
+  }
+  t.mock.timers.tick(4_999);
+  message('Throw');
+  t.mock.timers.tick(60_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 2, 'připravený terč třetí reset nepotřebuje');
+});
+
+test('automatické resety se nepřekrývají a nový odpočet začne až po dokončení příkazu', async t => {
+  const { invoke } = autoResetSetup(t, 'takeoutInProgress');
+  setTakeoutAutoResetEnabled(true);
+  await turn();
+  let finish!: () => void;
+  invoke.mock.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+  t.mock.timers.tick(5_000);
+  assert.equal(invoke.mock.callCount(), 1);
+  t.mock.timers.tick(20_000);
+  assert.equal(invoke.mock.callCount(), 1);
+  finish();
+  await turn();
+  t.mock.timers.tick(4_999);
+  assert.equal(invoke.mock.callCount(), 1);
+  t.mock.timers.tick(1);
+  assert.equal(invoke.mock.callCount(), 2);
+  finish();
+  await turn();
+});
+
+test('běžné čekání ani jiné stavy reset nespouštějí a návrat k hodu zruší odpočet', async t => {
+  const { invoke, message } = autoResetSetup(t);
+  await turn();
+  setTakeoutAutoResetEnabled(true);
+  for (const status of ['Takeout', 'Throw', 'Stopped', 'Calibrating', 'Starting', 'unknown']) {
+    message(status);
+    t.mock.timers.tick(10_000);
+    assert.equal(invoke.mock.callCount(), 0, status);
+  }
+  message('takeoutInProgress');
+  t.mock.timers.tick(4_999);
+  message('Throw');
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 0);
+  message('Takeout in progress');
+  t.mock.timers.tick(5_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 1);
+});
+
+test('vypnutí, odpojení i změna adresy ruší starý odpočet; počáteční GET může spustit nový', async t => {
+  const { invoke, message, connect } = autoResetSetup(t, 'takeoutInProgress');
+  setTakeoutAutoResetEnabled(true);
+  await turn();
+  t.mock.timers.tick(4_000);
+  setTakeoutAutoResetEnabled(false);
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 0);
+  setTakeoutAutoResetEnabled(true);
+  t.mock.timers.tick(4_000);
+  boardConnection.disconnect();
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 0);
+  connect();
+  await turn();
+  t.mock.timers.tick(4_000);
+  connect('other.local');
+  await turn();
+  t.mock.timers.tick(1_000);
+  assert.equal(invoke.mock.callCount(), 0, 'čas ze starého terče se nepřenáší');
+  t.mock.timers.tick(4_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 1);
+  assert.deepEqual(invoke.mock.calls[0].arguments.slice(0, 2), ['send_board_command', { address: 'other.local', action: 'reset' }]);
+  message('Throw');
+  message('takeoutInProgress');
+  t.mock.timers.tick(4_000);
+  boardConnection.setEnabled(false);
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 1, 'vypnuté Autodarts neodesílá reset');
+  boardConnection.setEnabled(true);
+});
+
+test('ruční příkaz má přednost a automatický reset se s ním nezdvojí', async t => {
+  const { invoke, message } = autoResetSetup(t, 'takeoutInProgress');
+  setTakeoutAutoResetEnabled(true);
+  await turn();
+  t.mock.timers.tick(4_000);
+  let finish!: () => void;
+  invoke.mock.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+  const reset = boardConnection.controlBoard('reset');
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 1);
+  finish();
+  await reset;
+  message('takeoutInProgress');
+  t.mock.timers.tick(10_000);
+  assert.equal(invoke.mock.callCount(), 1);
+});
+
+test('automatický reset ponechá skóre do prázdné zprávy terče a kolo se potvrdí právě jednou', async t => {
+  const { invoke, message } = autoResetSetup(t);
+  const sound = isSoundEnabled();
+  setSoundEnabled(false);
+  t.after(() => { endGame(); endCricket(); setSoundEnabled(sound); });
+  await turn();
+  const players = [{ id: 'a', name: 'A', color: '#fff' }, { id: 'b', name: 'B', color: '#aaa' }];
+  startGame({ startScore: 301, doubleOut: false, legsToWin: 1 }, players);
+  startCricket({ legsToWin: 1 }, players);
+  message('Throw', []);
+  message('Takeout', [20, 20, 20]);
+  const beforeX01 = getGameSnapshot().game;
+  const beforeCricket = getCricketSnapshot().game;
+  setTakeoutAutoResetEnabled(true);
+  message('takeoutInProgress', [20, 20, 20]);
+  t.mock.timers.tick(5_000);
+  await turn();
+  assert.equal(invoke.mock.callCount(), 1);
+  assert.deepEqual(getGameSnapshot().game, beforeX01);
+  assert.deepEqual(getCricketSnapshot().game, beforeCricket);
+  message('Throw', []);
+  for (let i = 0; i < 4; i++) { t.mock.timers.tick(1_000); await turn(); }
+  const afterX01 = getGameSnapshot().game;
+  const afterCricket = getCricketSnapshot().game;
+  assert.equal(afterX01?.visits.length, 1);
+  assert.equal(afterCricket?.visits.length, 1);
+  message('Throw', []);
+  assert.deepEqual(getGameSnapshot().game, afterX01);
+  assert.deepEqual(getCricketSnapshot().game, afterCricket);
 });
 
 test('připojí se, předá zprávy beze změny a nic neodešle', () => {

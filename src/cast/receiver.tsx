@@ -8,7 +8,10 @@ import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
 import { X01PlayerCard, X01Visit } from '../components/X01Scoreboard.tsx';
 import { CricketScoreboard, CricketVisit } from '../components/CricketScoreboard.tsx';
 import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
-import { shooterLengthText } from '../game/shooterPresentation.ts';
+import { shooterLengthText, shooterVariantText } from '../game/shooterPresentation.ts';
+import { KillerGuide, KillerScoreboard, KillerVisit } from '../components/KillerScoreboard.tsx';
+import { KILLER_VARIANT_LABELS } from '../game/killerPresentation.ts';
+import { cricketRulesLabel } from '../game/cricketPresentation.ts';
 import { TrophyIcon } from '../components/Icons.tsx';
 import { legsText } from '../game/x01Presentation.ts';
 import { gamePanelLayout } from '../game/panelLayout.ts';
@@ -26,6 +29,9 @@ import tvWordmark from './tv-wordmark.png';
 import '../styles.css';
 import './receiver.css';
 import '../shooter.css';
+import '../killer.css';
+import '../game-themes.css';
+import '../game-appearance.css';
 
 interface ReceiverContext {
   addCustomMessageListener(namespace: string, listener: (event: { data: unknown; senderId: string }) => void): void;
@@ -107,24 +113,36 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
     <p>{snapshot ? 'Čekám na zahájení hry' : 'Čekám na připojení'}</p>
   </div>;
 
-  if (game.mode === 'shooter') return <main className="page game tv-game shooter-game">
-    <div className="game-head"><div className="game-heading"><div><h1>Shooter</h1><p>{shooterLengthText(game.settings)} · kolo {game.round}</p></div></div>
+  if (game.mode === 'shooter') return <main className="page game tv-game shooter-game" data-game-mode="shooter">
+    <div className="game-head"><div className="game-heading"><div><h1>Shooter · {shooterVariantText(game.settings)}</h1><p>{shooterLengthText(game.settings)} · kolo {game.round}</p></div></div>
       <ShooterVisit score={game.score} /><div className="tv-header-status"><TvBrand />{autodarts}</div>
     </div>
-    {game.score.finished && <section className="shooter-result card"><TrophyIcon size={32} /><div><span className="eyebrow">{game.score.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span>
-      <h2>{game.score.winners.map(i => game.score.players[i].name).join(' · ')}</h2></div></section>}
-    <div className="shooter-workspace"><ShooterPlayers score={game.score} /><ShooterTarget score={game.score} clock={game.clock} /></div>
+    {game.score.finished && <section className="winner-panel card"><div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{game.score.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span>
+      <h2>{game.score.winners.map(i => game.score.players[i].name).join(' · ')}</h2></div></div></section>}
+    <div className="shooter-workspace"><ShooterPlayers score={game.score} readOnly /><ShooterTarget score={game.score} clock={game.clock} /></div>
+  </main>;
+
+  if (game.mode === 'killer') return <main className="page game tv-game killer-game" data-game-mode="killer">
+    <div className="game-head"><div className="game-heading"><div><h1>Killer · {KILLER_VARIANT_LABELS[game.settings.variant]}</h1>
+      <p>{legsText(game.settings.legsToWin)} · leg {game.leg} · {game.score.phase === 'selecting' ? 'výběr čísel' : `kolo ${game.round}`}</p></div></div>
+      <KillerVisit darts={game.darts} result={game.result} readOnly /><div className="tv-header-status"><TvBrand />{autodarts}</div>
+    </div>
+    {game.score.winner !== undefined && <Winner player={game.score.players[game.score.winner].player} />}
+    <KillerGuide score={game.score} result={game.result} />
+    <div className={`killer-workspace${snapshot.boardVisible && game.score.winner === undefined ? ' has-killer-side' : ''}`}><KillerScoreboard score={game.score} readOnly />
+      {snapshot.boardVisible && game.score.winner === undefined && <aside className="tv-board" aria-label="Živý terč"><Dartboard darts={game.darts} /></aside>}
+    </div>
   </main>;
 
   const x01 = game.mode === 'x01';
   const title = x01 ? game.result ? 'Výsledek rozhozu' : game.bull ? 'Rozhoz na střed'
     : `${game.settings.startScore} ${game.settings.doubleOut ? 'Double Out' : 'Straight Out'}`
-    : <>Cricket <span className="cricket-variant">s body</span></>;
+    : <>Cricket · {cricketRulesLabel(game.settings)}</>;
   const winner = x01 ? game.players.find(score => score.winner)?.player
     : game.winner === undefined ? undefined : game.score.players[game.winner]?.player;
   const liveBoard = snapshot.boardVisible && !winner;
 
-  return <main className="page game tv-game">
+  return <main className="page game tv-game" data-game-mode={game.mode}>
     <div className="game-head">
       <div className="game-heading"><div><h1>{title}</h1>
         <p>{legsText(game.settings.legsToWin)} · leg {game.leg} · kolo {game.round}
@@ -132,7 +150,7 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
           {x01 && game.finishersNeeded > 1 ? ` · zavřít musí ${game.finishersNeeded}` : ''}</p>
       </div></div>
       {x01 ? !game.bull && !game.result && <X01Visit state={game.visit} darts={game.darts} readOnly />
-        : <CricketVisit darts={game.darts} marks={game.marks} points={game.points} readOnly />}
+        : <CricketVisit darts={game.darts} marks={game.marks} points={game.points} scoring={game.settings.scoring} readOnly />}
       <div className="tv-header-status">
         <TvBrand />
         {autodarts}

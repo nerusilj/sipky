@@ -4,6 +4,7 @@
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
   --control-surface:#191e25;--control-hover:#242d37;--control-border:#465261;
   --control-danger:#ffb4ab;--control-danger-fill:#b52e31;--control-danger-hover:#ca3b3e;
+  --control-orange:#c94727;--control-orange-hover:#b43c20;
   --field-surface:#191e25;--field-border:#697583;--field-text:#f3f4f5;
 }
 /* Volitelná kompaktní hustota pro desktopové seznamy a jejich akce. */
@@ -26,8 +27,8 @@
 :root .ui-button.primary:hover:not(:disabled){background:var(--accent-light);border-color:var(--accent-light);color:var(--accent-ink)}
 :root .ui-button.secondary{background:var(--control-surface);border-color:transparent;color:var(--field-text)}
 :root .ui-button.secondary:hover:not(:disabled){background:var(--control-hover);border-color:transparent;color:#fff}
-:root .ui-button.primary-orange{background:var(--active-player-fill);border-color:var(--active-player-fill);color:#fff}
-:root .ui-button.primary-orange:hover:not(:disabled){background:color-mix(in srgb,var(--active-player-fill) 88%,white);border-color:color-mix(in srgb,var(--active-player-fill) 88%,white);color:#fff}
+:root .ui-button.primary-orange{background:var(--control-orange);border-color:var(--control-orange);color:#fff}
+:root .ui-button.primary-orange:hover:not(:disabled){background:var(--control-orange-hover);border-color:var(--control-orange-hover);color:#fff}
 :root .ui-button:is(.text-button,.end-confirm){background:transparent;border-color:transparent;color:var(--accent)}
 :root .ui-button:is(.text-button,.end-confirm):hover:not(:disabled){background:var(--accent-soft);border-color:transparent;color:var(--accent-light)}
 :root .ui-button.end-confirm:not(.new-game){color:var(--control-danger)}
@@ -38,8 +39,21 @@
 :root .ui-button.player-picker-added:disabled{background:var(--accent-soft);border-color:var(--accent-edge);color:var(--accent-light);opacity:1;cursor:default}
 :root .ui-button.setup-add-player{border-style:solid;border-color:var(--accent-edge)}
 :root .ui-button.home-cast-target{flex-wrap:wrap;column-gap:8px;row-gap:2px}
+/* Jemně tónované ikonové akce terče na Domů, s neutrálním nedostupným stavem. */
+:root .ui-button.board-command-icon{
+  width:var(--control-height);height:var(--control-height);flex:0 0 var(--control-height);padding:0;
+  background:var(--board-command-fill);border-color:var(--board-command-border);color:var(--board-command-ink);
+}
+.board-command-icon:is([data-command="start"],[data-command="reset"]){--board-command-fill:#14291e;--board-command-border:#315a40;--board-command-ink:#99d9b2;--board-command-hover:#1d3929;--board-command-active:#244632}
+.board-command-icon[data-command="stop"]{--board-command-fill:#301b20;--board-command-border:#674047;--board-command-ink:#ffb4ab;--board-command-hover:#41262c;--board-command-active:#4d2d34}
+.board-command-icon[data-command="calibrate"]{--board-command-fill:#172936;--board-command-border:#35546a;--board-command-ink:#afd1e6;--board-command-hover:#21394a;--board-command-active:#294659}
+:root .ui-button.board-command-icon:hover:not(:disabled){background:var(--board-command-hover);border-color:var(--board-command-ink);color:var(--board-command-ink)}
+:root .ui-button.board-command-icon:active:not(:disabled){background:var(--board-command-active)}
+:root .ui-button.board-command-icon:disabled{background:#1b2027;border-color:#353e49;color:#707b88;opacity:1}
 :root .ui-button.tool-menu-action{justify-content:flex-start;text-align:left;width:100%;padding-inline:12px}
-.roster-list .icon-action{width:44px;height:44px;border-radius:var(--control-radius)}
+.roster-list .icon-action{width:var(--control-height);height:var(--control-height);min-width:var(--control-height);min-height:var(--control-height);border-radius:var(--control-radius)}
+.roster-list .player-card:not(.editing){min-height:64px}
+.roster-list .player-card.editing{--control-height:44px}
 .roster-list .icon-action.delete{color:var(--control-danger)}
 .roster-list .icon-action.delete:hover:not(:disabled){background:#ffb4ab12;color:var(--control-danger)}
 
@@ -49,22 +63,31 @@
 .profile-fields{align-items:start;gap:var(--space-4)}
 .profile-fields>.player-avatar{align-self:start;margin-top:24px}
 .profile-name,.profile-fields .favorite-double-field{gap:var(--space-2);font-size:14px;line-height:1.5;color:var(--field-text)}
-:is(.profile-fields,.address-field) :is(input,select){
+:is(.profile-fields,.address-field,.filters,.caller-controls) :is(input,select){
   width:100%;min-width:0;height:var(--control-height);min-height:var(--control-height);padding:10px 12px;
   border:1px solid transparent;border-bottom-color:var(--field-border);border-radius:var(--control-radius);
   background:var(--field-surface);color:var(--field-text);font-family:inherit;font-size:14px;font-weight:400;line-height:1.5;
   transition:background .15s,border-color .15s;
 }
-:is(.profile-fields,.address-field) :is(input,select):hover:not(:disabled){background:var(--control-hover);border-bottom-color:var(--accent-light)}
-:is(.profile-fields,.address-field) :is(input,select):focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
-:is(.profile-fields,.address-field) input::placeholder{color:var(--muted);opacity:1}
+:is(.profile-fields,.address-field,.filters,.caller-controls) :is(input,select):hover:not(:disabled){background:var(--control-hover);border-bottom-color:var(--accent-light)}
+:is(.profile-fields,.address-field,.filters,.caller-controls) :is(input,select):focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
+:is(.profile-fields,.address-field,.filters,.caller-controls) input::placeholder{color:var(--muted);opacity:1}
 :is(.profile-fields,.address-field) input[aria-invalid=true]{border-color:var(--control-danger)}
 :is(.profile-fields,.address-field) input[aria-invalid=true]:focus-visible{outline-color:var(--control-danger)}
-:is(.profile-fields,.address-field) :is(input,select):disabled{opacity:.4;cursor:not-allowed}
+:is(.profile-fields,.address-field,.filters,.caller-controls) :is(input,select):disabled{opacity:.4;cursor:not-allowed}
 :is(.profile-fields,.address-field) .field-hint{color:var(--muted);font-size:12px;font-weight:400;line-height:1.5}
 .address-field .field-label{font-size:12px;line-height:1.5;letter-spacing:.5px;font-weight:400}
 .address-field input{max-width:none}
 .settings-page .voice-previews{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:16px;padding:16px 24px}
+.filters label{min-width:0;font-size:12px;font-weight:400;line-height:1.5;color:var(--muted)}
+.caller-controls input{width:96px}
+.caller-controls{align-items:flex-end}
+.caller-score-field{display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.5;color:var(--muted)}
+.caller-controls>.small{align-self:center}
+.caller-quick>.ui-button.playing{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.caller-quick>button{height:var(--control-height);min-width:52px;border-radius:var(--control-radius);font-size:14px}
+.inspector .pane-heading{height:auto;min-height:60px;flex-wrap:wrap;gap:8px;padding:12px 16px}
 .profile-fields .field-error{margin:0;color:var(--control-danger);font-size:12px;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 .profile-actions{flex-wrap:wrap;margin-top:var(--space-5);padding-top:var(--space-4);gap:var(--space-2)}
 .profile-form .avatar-picker{margin-top:var(--space-5)}
@@ -74,6 +97,14 @@
 @media(max-width:600px){
   .players-page .add-player.profile-form,.roster-list .player-card.editing{padding:var(--space-4)}
   .profile-fields{grid-template-columns:48px minmax(0,1fr);gap:var(--space-3)}
+}
+@media(max-width:760px){.filters{grid-template-columns:minmax(0,1fr);padding:16px}.dev-connection{gap:8px 12px}.dev-connection>code{flex-basis:100%}}
+@media(max-width:480px){
+  .roster-list .player-card:not(.editing){grid-template-columns:minmax(0,1fr) auto;padding:8px 12px;gap:4px 8px}
+  .roster-list .player-card:not(.editing)>.player-tag{grid-column:1;grid-row:1}
+  .roster-list .player-icons{grid-column:2;grid-row:1}
+  .roster-list .roster-double{grid-column:1/-1;grid-row:2;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;line-height:1.5}
+  .roster-list .roster-double dd{font-size:12px}
 }
 /* Přepínače sdílejí geometrii také v nastavení, přípravě hry a nabídce během hry. */
 .toggle{position:relative;display:inline-flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;min-height:44px;max-width:100%;font-size:14px;line-height:1.5;cursor:pointer;user-select:none}
@@ -93,4 +124,4 @@
 .toggle.disabled{cursor:not-allowed;color:var(--muted)}
 .toggle input:disabled+.toggle-track{background:#252b33;border-color:#3b444f}
 .toggle input:disabled+.toggle-track .toggle-knob{background:#76818e;color:#252b33}
-@media(prefers-reduced-motion:reduce){:root .ui-button,:is(.profile-fields,.address-field) :is(input,select),.toggle-track,.toggle-knob{transition:none}}
+@media(prefers-reduced-motion:reduce){:root .ui-button,:is(.profile-fields,.address-field,.filters,.caller-controls) :is(input,select),.toggle-track,.toggle-knob{transition:none}}

@@ -5,6 +5,7 @@ import { makeDart } from '../src/game/x01.ts';
 import { readCastMessage, shooterDisplay } from '../src/cast/protocol.ts';
 
 const players = ['Radek', 'Petr'].map((name, i) => ({ id: String(i), name, color: '#fff' }));
+const legacy = { finish: 'rounds', rounds: 10, seconds: 0 } as const;
 test('Shooter: los má pouze cíle 1–20 bez sousedního opakování a přežije replay', () => {
   for (const seed of [0, 1, 123456789, 0xffffffff]) {
     const values = Array.from({ length: 60 }, (_, i) => shooterTargets(seed, i)).flat();
@@ -22,7 +23,7 @@ test('Shooter: los má pouze cíle 1–20 bez sousedního opakování a přežij
 test('Shooter: S/D/T cíle jsou vždy jediný bod, neplatné zásahy a timeout jsou nula', () => {
   for (const multiplier of [1, 2, 3]) assert.equal(shooterHit(makeDart(17, multiplier), 17), true);
   for (const dart of [makeDart(16, 3), makeDart(0, 0), makeDart(25, 2), shooterMiss('timeout'), shooterMiss('skipped'), { ...makeDart(17, 1), bouncer: true }, { ...makeDart(17, 1), score: 34 }]) assert.equal(shooterHit(dart, 17), false);
-  let game = createShooter(DEFAULT_SHOOTER_SETTINGS, players, 321);
+  let game = createShooter(legacy, players, 321);
   for (let i = 0; i < 3; i++) game = addShooterDart(game, makeDart(deriveShooter(game).target!, i + 1));
   assert.deepEqual(deriveShooter(game).points, [3, 0]);
   assert.equal(deriveShooter(game).visitResult.closed, true);

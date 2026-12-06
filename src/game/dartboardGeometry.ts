@@ -1,5 +1,6 @@
 import type { Dart } from './x01.ts';
 export const BOARD_NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5] as const;
+export const DARTBOARD_COLORS = { surround: '#14181c', dark: '#191a17', light: '#ddd0b1', red: '#bd343a', green: '#2b7456', wire: '#d0d0bd', numbers: '#e5e5de' } as const;
 export const BOARD_RADIUS = 170;
 export const polar = (radius: number, degrees: number) => ({ x: radius * Math.sin(degrees * Math.PI / 180), y: -radius * Math.cos(degrees * Math.PI / 180) });
 export function ringSector(inner: number, outer: number, angle: number): string {

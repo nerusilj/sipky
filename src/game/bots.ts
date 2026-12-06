@@ -1,7 +1,6 @@
 import { makeDart } from './x01.ts';
 import type { Dart, GamePlayer, X01State } from './x01.ts';
 import type { CricketState } from './cricket.ts';
-import { CRICKET_TARGETS } from './cricket.ts';
 import { suggestCheckout } from './checkout.ts';
 import { BOARD_NUMBERS } from './dartboardGeometry.ts';
 
@@ -59,11 +58,22 @@ export function x01BotTarget(state: X01State): Dart {
   }
   return makeDart(20, 3);
 }
-export function cricketBotTarget(state: CricketState): Dart {
+export function cricketBotTarget(state: CricketState, random: () => number = Math.random): Dart {
   const own = state.marks[state.current];
-  const scoring = CRICKET_TARGETS.findIndex((_, index) => own[index] === 3 && state.marks.some((marks, player) => player !== state.current && marks[index] < 3));
-  const behind = state.points[state.current] < Math.max(...state.points);
-  const index = behind && scoring >= 0 ? scoring : own.findIndex(marks => marks < 3);
-  const target = CRICKET_TARGETS[index >= 0 ? index : Math.max(0, scoring)];
+  const visible = state.targets.flatMap((number, index) => state.revealed[index] ? [{ number, index }] : [])
+    .sort((a, b) => (b.number === 25 ? 0 : b.number) - (a.number === 25 ? 0 : a.number));
+  const needsPoints = state.settings.scoring === 'cutThroat' ? state.points[state.current] > Math.min(...state.points)
+    : state.settings.scoring === 'standard' && state.points[state.current] < Math.max(...state.points);
+  // V Cut Throat útoč jen na soupeře, kteří mají méně bodů než bot, jinak by se rozdíl nezmenšoval.
+  const scoring = visible.find(({ index }) => own[index] === 3 && state.marks.some((marks, player) => player !== state.current && marks[index] < 3
+    && (state.settings.scoring !== 'cutThroat' || state.points[player] < state.points[state.current])));
+  const closing = visible.find(({ index }) => own[index] < 3);
+  let target = (needsPoints && scoring ? scoring : closing)?.number;
+  if (target === undefined && state.settings.variant === 'hidden' && state.revealed.some(value => !value)) {
+    // Hledání používá pouze veřejně známé pokusy, nikdy obsah skrytých řádků.
+    const unknown = Array.from({ length: 20 }, (_, i) => i + 1).filter(number => !state.searched.includes(number));
+    target = unknown[Math.min(unknown.length - 1, Math.floor(random() * unknown.length))];
+  }
+  target ??= scoring?.number ?? 25;
   return makeDart(target, target === 25 ? 2 : 3);
 }

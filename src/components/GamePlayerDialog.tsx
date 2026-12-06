@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, PlusIcon, SearchIcon } from './Icons.tsx';
 import { DialogFooter, DialogHeader } from './DialogLayout.tsx';
 import InlineNotice from './InlineNotice.tsx';
+import { EmptyState, LoadingState } from './ContentState.tsx';
 import StatusIcon from './StatusIcon.tsx';
 import PlayerName from './PlayerName.tsx';
 import { MAX_NAME_LENGTH, nameError, normalizeName } from '../players/playerList.ts';
@@ -79,7 +80,7 @@ export default function GamePlayerDialog({ selected, limit, onAdd, onClose }: {
         </li>;
       })}</ul> : <>
 
-      {!loaded ? <p className="player-picker-empty">Načítám hráče…</p> : <>
+      {!loaded ? <LoadingState>Načítám hráče…</LoadingState> : <>
         {matches.length > 0 && <ul aria-label="Seznam hráčů">{matches.map(player => {
           const added = selected.includes(player.id);
           return <li key={player.id} className={added ? 'is-added' : ''}>
@@ -90,7 +91,7 @@ export default function GamePlayerDialog({ selected, limit, onAdd, onClose }: {
             </button>
           </li>;
         })}</ul>}
-        {!matches.length && <p className="player-picker-empty">{name ? 'Žádný hráč neodpovídá hledání.' : 'Zatím tu nejsou žádní hráči. Napište jméno a vytvořte prvního.'}</p>}
+        {!matches.length && !error && <EmptyState compact announce description={name ? 'Žádný hráč neodpovídá hledání.' : 'Zatím tu nejsou žádní hráči. Napište jméno a vytvořte prvního.'} />}
         {canCreate && <div className="player-picker-new">
           <div className="player-picker-create"><div className="new-player-identity"><PlayerAvatar player={{ name, avatarColor: color, avatarId }} size={36} /><div><strong>{name}</strong><span>Nový hráč</span></div></div>
             <button className="ui-button" disabled={readOnly || full} onClick={create}><PlusIcon size={18} />Vytvořit a přidat</button></div>

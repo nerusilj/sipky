@@ -1,0 +1,37 @@
+/* Společný vzhled rozehrané hry. Výchozí hodnoty vycházejí z X01. */
+.game-screen{
+  --game-score-font:ScoreDisplay,'Arial Narrow',sans-serif;
+  --game-name-size:22px;
+  --game-stat-size:20px;
+  --game-stat-value-size:22px;
+  --game-label-size:16px;
+  --game-panel-radius:18px;
+  --game-panel-gap:14px;
+}
+.game-screen :is(.score-remaining,.game-score-number){font-family:var(--game-score-font);font-weight:400;line-height:.9;letter-spacing:0;font-variant-numeric:tabular-nums}
+.game-screen .game-player-name{font-family:inherit;font-size:var(--game-name-size);font-weight:600;letter-spacing:0;text-transform:none;min-width:0;max-width:100%}
+.game-screen .game-player-card{border-radius:var(--game-panel-radius);background:var(--panel);box-shadow:none}
+.game-screen .game-player-card.active{background:var(--active-player-fill);border-color:transparent;color:#fff}
+.game-screen .game-player-card.active .game-player-name{color:#fff}
+.game-screen .cricket-active .game-player-name{color:#fff}
+.game-player-stats{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;color:#c0c7d1;font-size:var(--game-stat-size);font-variant-numeric:tabular-nums}
+.game-player-stats strong{font-size:var(--game-stat-value-size);font-weight:750;color:#f4f5f7;line-height:1.2}
+.game-player-stats>span{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+.game-player-stats .game-stat-label{font-size:var(--game-label-size)}
+.active .game-player-stats,.active .game-player-stats strong{color:#fff}
+.game-screen .game-head .game-heading p{font-size:14px;line-height:1.5}
+.game-screen .game-head .game-heading h1{font-size:24px}
+.game-screen .game-heading>div{min-width:0}
+.game-screen .game-heading p{overflow-wrap:anywhere}
+.game-screen .visit-total .visit-total-detail{font-size:16px;line-height:1.2;letter-spacing:0;text-transform:none;color:#fff}
+.game-screen .winner-panel .eyebrow,.game-screen .winner-result small,.game-screen .winner-result>span:last-child{font-size:14px}
+.game-screen .winner-result .player-tag{font-size:18px}
+.game-screen .game-player-card.killer-eliminated{background:#101318;border-color:#ffffff09;color:#88919f}
+.tv-stage{--game-name-size:28px;--game-stat-size:22px;--game-stat-value-size:24px;--game-label-size:20px}
+.tv-stage .game-head .game-heading h1{font-size:40px}
+.tv-stage .game-head .game-heading p{font-size:22px}
+.tv-stage .visit-total .visit-total-detail{font-size:20px}
+@media(max-width:760px){
+  .game-screen:not(.tv-stage){--game-name-size:20px;--game-stat-size:18px;--game-stat-value-size:20px}
+  .game-screen .game-head .game-heading h1{font-size:20px}
+}

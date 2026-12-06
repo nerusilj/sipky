@@ -1,0 +1,43 @@
+/* Identita hry je místní: společné ovládání a stavové barvy zůstávají nezávislé. */
+[data-game-mode="x01"]{
+  --game-accent:#ff7a2a;--game-accent-light:#ffbd9c;
+  --game-fill:#ee5836;--game-fill-hover:#d94b2c;
+  --game-tile-deep:#1f0f07;--game-tile-mid:#6e2c0b;
+}
+[data-game-mode="cricket"]{
+  --game-accent:#2fcf8a;--game-accent-light:#9ce8c4;
+  --game-fill:#147d52;--game-fill-hover:#106943;
+  --game-tile-deep:#07191a;--game-tile-mid:#0d4a36;
+}
+[data-game-mode="shooter"]{
+  --game-accent:#5b8fe0;--game-accent-light:#b3d0ff;
+  --game-fill:#386bb6;--game-fill-hover:#2e5999;
+  --game-tile-deep:#0b1424;--game-tile-mid:#163463;
+}
+[data-game-mode="killer"]{
+  --game-accent:#c08ef4;--game-accent-light:#e5d0fc;
+  --game-fill:#8050b4;--game-fill-hover:#6b409a;
+  --game-tile-deep:#160d24;--game-tile-mid:#472563;
+}
+[data-game-mode]{
+  --game-on-fill:#fff;
+  --game-soft:color-mix(in srgb,var(--game-accent) 9%,transparent);
+  --game-edge:color-mix(in srgb,var(--game-accent) 40%,transparent);
+  --active-player-fill:var(--game-fill);
+}
+
+/* Jen pravidla dané hry, nikoli Hráči/Bot nebo ostatní společné přepínače. */
+.game-setup[data-game-mode] :is(.setup-rules,.setup-score-panel) .segmented{--choice-color:var(--game-accent)}
+.game-setup[data-game-mode] :is(.setup-rules,.setup-score-panel) .segmented>button[aria-checked=true]{color:#0c1a23}
+.game-setup[data-game-mode] .setup-score-choice select.selected{border-color:var(--game-accent);color:var(--game-accent-light)}
+:root .ui-button.primary-game{background:var(--game-fill);border-color:var(--game-fill);color:var(--game-on-fill)}
+:root .ui-button.primary-game:hover:not(:disabled){background:var(--game-fill-hover);border-color:var(--game-fill-hover);color:var(--game-on-fill)}
+:root .ui-button.primary-game:active:not(:disabled){background:var(--game-fill-hover)}
+/* Fokus zůstává stejný jako na ostatním ovládání aplikace. */
+
+/* Herní souhrn, oprava hodu a sloupec právě hrajícího hráče. */
+.game-screen [data-game-mode] .game-head .visit-total:not(.bust),
+.game-screen [data-game-mode] .game-head .visit-total:not(.bust) span{color:var(--game-on-fill)}
+[data-game-mode] .visit-edit-icon{background:var(--game-fill);border-color:var(--game-fill);color:var(--game-on-fill)}
+.game-setup[data-game-mode] .game-setup-heading h2,
+.game[data-game-mode] .game-heading h1{color:var(--game-accent-light)}

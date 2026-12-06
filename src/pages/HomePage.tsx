@@ -2,14 +2,14 @@ import type { GameMode } from '../game/activeGame.ts';
 import { useEffect, useId, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import AutodartsLogo from '../components/AutodartsLogo.tsx';
-import { EjectIcon, PlayIcon, StopIcon } from '../components/Icons.tsx';
+import { BoardConnectionIcon, EjectIcon, PlayIcon, StopIcon } from '../components/Icons.tsx';
 import DisclosureLabel from '../components/DisclosureLabel.tsx';
 import InlineNotice from '../components/InlineNotice.tsx';
 import GameModeCards from '../components/GameModeCards.tsx';
 import { boardConnection, useConnection } from '../connection.ts';
 import type { BoardCommand } from '../connection.ts';
 import { isVerifiedBoardVersion, VERIFIED_BOARD_VERSIONS } from '../autodarts/boardVersion.ts';
-import { boardStartStopAction, boardStatusDisplay, STATE_LABELS } from '../autodarts/boardStatus.ts';
+import { boardStartStopAction, boardStatusDisplay, isBoardCalibrating, STATE_LABELS } from '../autodarts/boardStatus.ts';
 import type { useAppUpdate } from '../appUpdate.ts';
 import AppUpdatePanel from '../components/AppUpdatePanel.tsx';
 import HomeCast from '../components/HomeCast.tsx';
@@ -20,6 +20,7 @@ const BOARD_COMMANDS = {
   start: { label: 'Start', title: 'Spustit detekci hodů', Icon: PlayIcon },
   stop: { label: 'Stop', title: 'Zastavit detekci hodů', Icon: StopIcon },
   reset: { label: 'Reset', title: 'Vymazat rozpoznané šipky a ukončit čekání na jejich vytažení', Icon: EjectIcon },
+  calibrate: { label: 'Kalibrovat', title: 'Spustit automatickou kalibraci všech kamer terče', Icon: BoardConnectionIcon },
 } satisfies Record<BoardCommand, { label: string; title: string; Icon: typeof PlayIcon }>;
 
 export function sinceText(at: number | undefined, now: number): string {
@@ -30,8 +31,9 @@ export function sinceText(at: number | undefined, now: number): string {
   return minutes < 60 ? `před ${minutes} min` : `před ${Math.round(minutes / 60)} h`;
 }
 
-export default function HomePage({ onPlay, update, gameRunning }: {
+export default function HomePage({ onPlay, onSettings, update, gameRunning }: {
   onPlay: (mode: GameMode) => void;
+  onSettings: () => void;
   update: ReturnType<typeof useAppUpdate>;
   gameRunning: boolean;
 }) {
@@ -69,11 +71,14 @@ export default function HomePage({ onPlay, update, gameRunning }: {
         </div>
         <div className="home-board-actions">
           <div className="board-command-buttons" role="group" aria-label="Ovládání detekce Autodarts">
-            {([startStop, 'reset'] as const).map(action => {
+            {([startStop, 'reset', 'calibrate'] as const).map(action => {
               const { label, title, Icon } = BOARD_COMMANDS[action];
-              return <button className="ui-button" key={action === 'reset' ? 'reset' : 'start-stop'} type="button"
-                title={title} disabled={unavailable} onClick={() => void boardConnection.controlBoard(action)}>
-                <Icon size={16} />{label}
+              return <button className="ui-button board-command-icon" data-command={action}
+                key={action === 'start' || action === 'stop' ? 'start-stop' : action} type="button"
+                aria-label={label} title={`${label} — ${title}`} aria-busy={connection.commandPending === action}
+                disabled={unavailable || (action === 'calibrate' && isBoardCalibrating(connection.boardStatus))}
+                onClick={() => void boardConnection.controlBoard(action)}>
+                <Icon size={18} />
               </button>;
             })}
           </div>
@@ -98,7 +103,7 @@ export default function HomePage({ onPlay, update, gameRunning }: {
       </div>
     </section>}
     {isTauri() && <HomeCast disabled={update.installing} />}
-    <AppUpdatePanel update={update} gameRunning={gameRunning} />
+    <AppUpdatePanel update={update} gameRunning={gameRunning} onSettings={onSettings} />
     </div>
   </div>;
 }

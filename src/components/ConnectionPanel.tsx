@@ -6,20 +6,20 @@ import HomeStatus from './HomeStatus.tsx';
 import InlineNotice from './InlineNotice.tsx';
 import DisclosureSection from './DisclosureSection.tsx';
 
-export default function ConnectionPanel({ enabled, onEnabled, address, state, onAddress, onConnect, onDisconnect, error, onDismissError }: {
+export default function ConnectionPanel({ enabled, onEnabled, autoReset, onAutoReset, autoCalibration, onAutoCalibration, address, state, onAddress, onConnect, onDisconnect, error, onDismissError }: {
   enabled: boolean; onEnabled: (value: boolean) => void; address: string; state: ConnectionState;
+  autoReset: boolean; onAutoReset: (value: boolean) => void;
+  autoCalibration: boolean; onAutoCalibration: (value: boolean) => void;
   onAddress: (value: string) => void; onConnect: () => void; onDisconnect: () => void;
   error?: string; onDismissError?: () => void;
 }) {
   const id = useId();
   const active = state !== 'disconnected';
-  return <section className="connection card" aria-labelledby="connection-title">
-    <div className="caller-head">
-      <div><span className="eyebrow">PŘIPOJENÍ</span><h2 id="connection-title">Autodarts</h2></div>
-      <Toggle checked={enabled} onChange={onEnabled}>Používat Autodarts</Toggle>
-    </div>
+  return <DisclosureSection eyebrow="Připojení" title="Autodarts" className="settings-disclosure card" bodyClassName="settings-panel-body connection-body"
+    overview={<HomeStatus tone={!enabled ? 'neutral' : error ? 'error' : state === 'connected' ? 'positive' : state === 'disconnected' ? 'neutral' : state === 'reconnecting' ? 'warning' : 'pending'}>
+      {!enabled ? 'Ruční zadávání hodů' : error ? 'Chyba připojení' : STATE_LABELS[state]}</HomeStatus>}>
+    <Toggle checked={enabled} onChange={onEnabled}>Používat Autodarts</Toggle>
     {enabled ? <>
-    <HomeStatus tone={state === 'connected' ? 'positive' : state === 'disconnected' ? 'neutral' : state === 'reconnecting' ? 'warning' : 'pending'}>{STATE_LABELS[state].toUpperCase()}</HomeStatus>
     <p>Zadejte adresu terče. Hody se v rozehrané hře započítávají automaticky.</p>
     <div className="connection-grid">
       <label className="address-field"><span className="field-label" id={`${id}-label`}>ADRESA TERČE</span>
@@ -35,7 +35,13 @@ export default function ConnectionPanel({ enabled, onEnabled, address, state, on
       <button className="ui-button" onClick={onDisconnect} disabled={!active}>Odpojit</button>
       <span className="muted small">{state === 'reconnecting' ? 'Board Manager neodpovídá, spojení se automaticky obnovuje.' : 'Terč posílá zprávy jen při změně, například po hodu nebo vytažení šipek.'}</span>
     </div>
-    <DisclosureSection title="Technické podrobnosti" nested><p>Šipky čtou hody z místního Board Manageru přes /api/events. Start, Stop a Reset detekce jsou na úvodní kartě Autodarts. Účet Autodarts není potřeba.</p></DisclosureSection>
+    <Toggle checked={autoReset} onChange={onAutoReset}
+      description="Pokud stav Vyjímání šipek trvá déle než 5 sekund, provede se reset terče. Pokud zaseknutí trvá, následují až dva další pokusy s odstupem 5 sekund. Čekání na vyjmutí šipek se tím neomezuje. Reset může potvrdit odehrané kolo.">
+      Automatický reset při zaseknutém vyjímání šipek</Toggle>
+    <Toggle checked={autoCalibration} onChange={onAutoCalibration}
+      description="Před novým zápasem, odvetou i každým dalším legem počká na prázdný terč a provede kalibraci kamer. Hody, boti a časomíra počkají na dokončení. Při potížích lze kalibraci opakovat nebo přeskočit. Výchozí stav je vypnuto.">
+      Kalibrovat před každou hrou a legem</Toggle>
+    <DisclosureSection title="Technické podrobnosti" nested><p>Šipky čtou hody z místního Board Manageru přes /api/events. Start, Stop, Reset a Kalibrovat jsou na úvodní kartě Autodarts. Účet Autodarts není potřeba.</p></DisclosureSection>
     </> : <p>Hody se zadávají ručně herní klávesnicí.</p>}
-  </section>;
+  </DisclosureSection>;
 }

@@ -1,18 +1,19 @@
 import { useSyncExternalStore } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import { DEFAULT_BOARD_ADDRESS } from './autodarts/boardAddress.ts';
 import { LocalBoardClient } from './autodarts/LocalBoardClient.ts';
 import { fetchBoardVersion } from './autodarts/boardVersion.ts';
 import { fetchBoardStateSnapshot, playableBoardState } from './autodarts/boardState.ts';
-import { readBoardStatus } from './autodarts/boardStatus.ts';
+import { isBoardCalibrating, isTakeoutInProgress, readBoardStatus } from './autodarts/boardStatus.ts';
 import type { ConnectionState } from './autodarts/types.ts';
 import { messageStore } from './inspector/messageStore.ts';
 import { VisitTracker } from './caller/visitTracker.ts';
 import type { BoardEvent } from './caller/visitTracker.ts';
 import { feedActiveGame, resetGameBoardInputs } from './game/activeGame.ts';
 import { setShooterBoardConnected } from './game/shooterStore.ts';
+import { legCalibration } from './game/legCalibration.ts';
 import { recorder } from './recording.ts';
-import { isAutodartsEnabled, setAutodartsEnabled } from './settings.ts';
+import { isAutodartsEnabled, isTakeoutAutoResetEnabled, setAutodartsEnabled, subscribeSettings } from './settings.ts';
 
 export { useRecorder } from './recording.ts';
 
@@ -28,8 +29,10 @@ export function onBoardEvent(listener: (event: BoardEvent) => void): () => void 
 onBoardEvent(event => { if (event.kind === 'visit') recorder.meta('visit', { total: event.total, darts: event.darts.map(dart => dart.name) }); });
 
 const ADDRESS_KEY = 'sipky.boardAddress';
+const TAKEOUT_AUTO_RESET_MS = 5_000;
+const TAKEOUT_AUTO_RESET_ATTEMPTS = 3;
 
-export type BoardCommand = 'start' | 'stop' | 'reset';
+export type BoardCommand = 'start' | 'stop' | 'reset' | 'calibrate';
 
 export interface ConnectionSnapshot {
   address: string;
@@ -50,6 +53,17 @@ class BoardConnection {
   private connectionEpoch = 0;
   private stateRevision = 0;
   private stateRequest = 0;
+  private takeoutResetTimer?: ReturnType<typeof setTimeout>;
+  private takeoutResetAttempts = 0;
+
+  constructor() {
+    legCalibration.configure(isTauri(), async () => {
+      const error = await this.sendBoardCommand('calibrate', false);
+      if (error) throw error;
+    });
+    subscribeSettings(() => { this.syncTakeoutAutoReset(); this.syncCalibration(); });
+    legCalibration.subscribe(() => this.syncTakeoutAutoReset());
+  }
 
   get = () => this.snapshot;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -93,6 +107,7 @@ class BoardConnection {
       messageStore.append(message); recorder.message(message);
       this.update({ lastMessageAt: Date.now(), ...(isState ? { boardStatus: readBoardStatus(message.payload) } : {}) });
       feedActiveGame(message.payload);
+      if (isState) legCalibration.observe(message.payload);
       for (const event of visitTracker.handle(message.payload)) boardEventListeners.forEach(listener => listener(event));
     });
     next.connect();
@@ -111,9 +126,16 @@ class BoardConnection {
   }
 
   async controlBoard(action: BoardCommand): Promise<void> {
+    await this.sendBoardCommand(action, false);
+  }
+
+  private async sendBoardCommand(action: BoardCommand, automatic: boolean): Promise<string | undefined> {
     const { address, state, commandPending } = this.snapshot;
-    if (!isAutodartsEnabled() || state !== 'connected' || commandPending) return;
+    if (!isAutodartsEnabled() || state !== 'connected' || commandPending) return 'Terč není připravený přijmout příkaz.';
+    if (action === 'calibrate' && isBoardCalibrating(this.snapshot.boardStatus)) return;
     const epoch = this.connectionEpoch;
+    // Ruční příkaz ukončí případné automatické pokusy pro stejné vyjímání.
+    if (!automatic) this.takeoutResetAttempts = TAKEOUT_AUTO_RESET_ATTEMPTS;
     this.update({ commandPending: action, commandResult: undefined });
     let failure: string | undefined;
     try {
@@ -124,6 +146,7 @@ class BoardConnection {
     } finally {
       this.update({ commandPending: undefined, commandResult: this.connectionEpoch === epoch ? { action, error: failure } : undefined });
     }
+    return this.connectionEpoch === epoch ? failure : 'Spojení s terčem se během příkazu změnilo.';
   }
 
   private async refreshBoardState(address: string, epoch: number, initializeGame: boolean): Promise<void> {
@@ -132,6 +155,8 @@ class BoardConnection {
     const payload = await fetchBoardStateSnapshot(address);
     if (!payload || this.connectionEpoch !== epoch || this.stateRequest !== request || this.stateRevision !== revision) return;
     this.update({ boardStatus: readBoardStatus(payload) });
+    if (legCalibration.get()) feedActiveGame(payload);
+    legCalibration.observe(payload);
     if (!initializeGame) return;
     const playable = playableBoardState(payload);
     if (!playable) return;
@@ -141,8 +166,33 @@ class BoardConnection {
 
   private update(patch: Partial<ConnectionSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...patch };
+    this.syncTakeoutAutoReset();
+    this.syncCalibration();
     setShooterBoardConnected(this.snapshot.state === 'connected');
     this.listeners.forEach(listener => listener());
+  }
+
+  private syncCalibration(): void {
+    legCalibration.syncConnection(this.snapshot.state === 'connected', !!this.snapshot.commandPending);
+  }
+
+  private syncTakeoutAutoReset(): void {
+    const active = !legCalibration.get() && isAutodartsEnabled() && isTakeoutAutoResetEnabled()
+      && this.snapshot.state === 'connected' && isTakeoutInProgress(this.snapshot.boardStatus);
+    if (!active || this.snapshot.commandPending) {
+      clearTimeout(this.takeoutResetTimer);
+      this.takeoutResetTimer = undefined;
+      if (!active) this.takeoutResetAttempts = 0;
+      return;
+    }
+    if (this.takeoutResetTimer !== undefined || this.takeoutResetAttempts >= TAKEOUT_AUTO_RESET_ATTEMPTS) return;
+    this.takeoutResetTimer = setTimeout(() => {
+      this.takeoutResetTimer = undefined;
+      const attempt = ++this.takeoutResetAttempts;
+      recorder.meta('board-auto-reset', { reason: 'takeout-timeout', timeoutMs: TAKEOUT_AUTO_RESET_MS,
+        attempt, maxAttempts: TAKEOUT_AUTO_RESET_ATTEMPTS });
+      void this.sendBoardCommand('reset', true);
+    }, TAKEOUT_AUTO_RESET_MS);
   }
 }
 

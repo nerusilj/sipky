@@ -48,6 +48,8 @@ Pro běžnou opravu ponechte `scripts/linux-components.json` beze změny. Při z
 
 V prvním vydání po 0.1.8 s panelem **Verze aplikace** bude potřeba jednou nainstalovat nový DEB ručně. Panel potom kontroluje nejnovější stabilní vydání přímo v `nerusilj/sipky`. Tlačítko **Aktualizovat** je dostupné v nainstalované dělené verzi DEB pro x86_64. Vydání poskytuje `linux-components.json`, podle kterého aplikace dohledá chybějící nebo nekompatibilní zvuky a hlasatel. Stažené soubory ověří podle SHA-256 z GitHubu a předá je APT po potvrzení systémového dialogu. Po úspěšné instalaci aplikaci restartujte. Windows a AppImage zobrazují stav verze a odkaz na dostupné vydání.
 
+Ve zdrojích od 4. 12. 2026 je ruční **Zkontrolovat aktualizace** v **Nastavení → Systém → Pokročilé a informace o aplikaci** spolu s úplným stavem aktualizací a případným odkazem na vydání. Domů ukazuje panel pouze při nalezené nové verzi a neobsahuje odkaz na GitHub. Automatická kontrola po spuštění zůstává. Tato změna zatím není v balíčcích Windows 0.1.19 ani Linux 0.1.18.
+
 Po odeslání commitu na GitHub označte stejný commit tagem a odešlete tag. Pro první vydání je postup následující.
 
 ```sh

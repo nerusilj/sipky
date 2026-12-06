@@ -1,0 +1,46 @@
+.killer-setup-description{line-height:1.6;margin:0}
+.killer-setup .rule-group{min-width:0}
+.killer-guide{flex:none;padding:14px 18px;margin-bottom:16px;border-color:var(--line);border-radius:var(--game-panel-radius)}
+.killer-guide p{margin:0;color:#c0c7d1;font-size:var(--game-label-size);line-height:1.45;overflow-wrap:anywhere}
+.killer-targets{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}
+.killer-targets>span{display:inline-flex;gap:7px;align-items:baseline;color:var(--muted);font-size:var(--game-label-size);overflow-wrap:anywhere}
+.killer-targets strong{font-size:var(--game-stat-value-size);color:var(--game-accent-light)}
+.killer-workspace{display:flex;flex:1 1 0;gap:var(--game-panel-gap);min-height:0;min-width:0;overflow:auto;align-items:stretch}
+.killer-players{flex:1 1 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));grid-auto-rows:minmax(210px,1fr);align-content:start;gap:var(--game-panel-gap);min-width:0;min-height:0;overflow:auto;padding:2px;scrollbar-gutter:stable}
+.killer-player.card{display:flex;flex-direction:column;min-width:0;padding:14px 18px}
+.killer-player-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.killer-player-heading .player-tag{min-width:0;max-width:100%}
+.killer-player-heading .player-tag-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.killer-player-main{display:flex;flex:1;align-items:center;justify-content:center;gap:18px;margin-top:14px;min-width:0}
+.killer-number{font-size:96px;min-width:62px}
+.killer-player-status{display:grid;gap:8px;min-width:0}
+.killer-status{font-size:var(--game-label-size);color:#c0c7d1;line-height:1.3}
+.killer-status.is-killer{font-weight:750;color:var(--game-accent-light)}
+.killer-lives{display:flex;gap:3px;flex-wrap:wrap;max-width:100%}
+.killer-heart{width:24px;height:24px;flex:none;fill:transparent;stroke:#8893a1;stroke-width:1.5}
+.killer-heart.full{fill:var(--game-accent);stroke:var(--game-accent)}
+.killer-life-count{font-size:var(--game-stat-size);color:#c0c7d1;font-variant-numeric:tabular-nums}
+.killer-active .killer-status,.killer-active .killer-life-count,.killer-active .killer-status.is-killer{color:#fff}
+.killer-player.killer-active .player-tag.plain{color:#fff}
+.killer-active .killer-heart.full{fill:#fff;stroke:#fff}
+.killer-active .killer-heart:not(.full){stroke:#ffffff80}
+.killer-player.killer-eliminated{background:#101318;border-color:#ffffff09;color:#88919f}
+.killer-eliminated .player-avatar{filter:grayscale(1)}
+.killer-eliminated .killer-number{text-decoration:line-through;text-decoration-thickness:2px}
+.killer-side{flex:0 0 clamp(300px,29vw,400px);min-width:0;align-self:center}
+.killer-side>.keypad-docked{height:350px;width:100%}
+.tv-stage .killer-players{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);overflow:hidden;gap:18px;scrollbar-gutter:auto}
+.tv-stage .has-killer-side .killer-players{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tv-stage .killer-player{padding:24px}
+.tv-stage .killer-player-main{gap:24px;margin-top:20px}
+.tv-stage .killer-number{font-size:104px;min-width:80px}
+.tv-stage .killer-status{font-size:20px}
+.tv-stage .killer-heart{width:26px;height:26px}
+.tv-stage .killer-life-count{font-size:24px}
+.tv-stage .killer-guide{padding:18px 24px;margin-bottom:24px}
+.tv-stage .killer-guide p{font-size:26px}
+.tv-stage .killer-targets>span{font-size:20px}
+.tv-stage .killer-targets strong{font-size:27px}
+@media(max-width:850px){.killer-workspace{flex-direction:column}.killer-players{flex:none;overflow:visible;grid-auto-rows:minmax(210px,max-content);scrollbar-gutter:auto}.killer-side{flex:none;align-self:center;width:min(400px,100%)}.killer-guide{padding:12px 14px}}
+@media(max-width:600px){.killer-setup .segmented{max-width:100%;width:100%;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.killer-setup .segmented[aria-label="Přidělení čísel"]{grid-template-columns:repeat(2,minmax(0,1fr))}.killer-setup .segmented>button{padding-inline:6px;min-width:0}.killer-player.card{padding:12px 14px}.killer-targets{gap:6px 12px}.killer-game .winner-panel{max-height:180px;overflow:auto;flex:none}}
+@media(max-height:600px){.killer-guide{padding:8px 12px;margin-bottom:8px}.killer-targets{margin-top:4px}.killer-workspace{min-height:130px}.killer-players{grid-auto-rows:minmax(190px,1fr)}.killer-player-main{margin-top:6px}.killer-number{font-size:80px}.killer-side{align-self:flex-start}}

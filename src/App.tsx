@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import ConfirmLeaveDialog from './components/ConfirmLeaveDialog.tsx';
+import LegCalibrationDialog from './components/LegCalibrationDialog.tsx';
 import InlineNotice from './components/InlineNotice.tsx';
 import { WindowCloseGuard } from './windowClose.ts';
 import type { ComponentType } from 'react';
@@ -17,6 +18,8 @@ import DevPage from './pages/DevPage.tsx';
 import GamePage from './pages/GamePage.tsx';
 import CricketPage from './pages/CricketPage.tsx';
 import ShooterPage from './pages/ShooterPage.tsx';
+import KillerPage from './pages/KillerPage.tsx';
+import { useKiller } from './game/killerStore.ts';
 import { useShooterGame } from './game/shooterStore.ts';
 import { useCricket } from './game/cricketStore.ts';
 import { endAnyGame, isAnyGameRunning } from './game/activeGame.ts';
@@ -45,6 +48,7 @@ export default function App() {
   const [leave, setLeave] = useState<'close' | 'newGame'>();
   const [closeError, setCloseError] = useState<string>();
   const closeGuard = useRef<WindowCloseGuard | undefined>(undefined);
+  const content = useRef<HTMLElement>(null);
   const update = useAppUpdate();
   const { installingRef } = update;
   const showDev = useShowDev();
@@ -55,8 +59,12 @@ export default function App() {
   const { game } = useGame();
   const { game: cricket } = useCricket();
   const shooter = useShooterGame();
-  const hasGame = !!game || !!cricket || !!shooter;
+  const { game: killer } = useKiller();
+  const hasGame = !!game || !!cricket || !!shooter || !!killer;
   const gameScreen = current === 'game' && hasGame;
+  useLayoutEffect(() => {
+    if (content.current) { content.current.scrollTop = 0; content.current.scrollLeft = 0; }
+  }, [current, mode, setupRevision, gameScreen]);
   const fullscreen = useGameFullscreen(gameScreen);
   const gameTitle = hasGame ? 'Zpět do hry'
     : lastPlayedMode ? `Příprava poslední hry: ${GAME_MODE_LABELS[lastPlayedMode]}` : 'Vybrat herní režim';
@@ -123,18 +131,20 @@ export default function App() {
         disabled={update.installing}
         onClick={() => id === 'game' ? openLastGame() : setSection(id)}><Icon /><span>{label}</span></button>)}
     </nav></>}
-    <main className="content">
-      {current === 'home' && <HomePage onPlay={newGame} update={update} gameRunning={isAnyGameRunning()} />}
+    <main className="content" ref={content}>
+      {current === 'home' && <HomePage onPlay={newGame} onSettings={() => setSection('settings')} update={update} gameRunning={isAnyGameRunning()} />}
       {current === 'game' && !hasGame && <div className="game-setup-navigation">
+        <div className="page-heading"><div><h1>Hra</h1><p>Vyberte herní režim, hráče a pravidla.</p></div></div>
         <GameModeCards compact selected={mode} onSelect={newGame} disabled={update.installing} />
       </div>}
-      {current === 'game' && (mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}
+      {current === 'game' && (mode === 'killer' ? <KillerPage key={setupRevision} {...gameActions} /> : mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}
       {current === 'players' && <PlayersPage />}
-      {current === 'settings' && <SettingsPage onGame={hasGame ? () => setSection('game') : undefined} />}
+      {current === 'settings' && <SettingsPage onGame={hasGame ? () => setSection('game') : undefined} update={update} gameRunning={isAnyGameRunning()} />}
       {current === 'dev' && <DevPage onSettings={() => setSection('settings')} />}
     </main>
     <Confetti />
     <EffectOverlay />
+    <LegCalibrationDialog />
     {leave && <ConfirmLeaveDialog key={leave} action={leave} error={closeError}
       onCancel={() => { closeGuard.current?.cancel(); setLeave(undefined); setSection('game'); }}
       onConfirm={async () => {

@@ -3,9 +3,10 @@ import PlayerAvatar from '../components/PlayerAvatar.tsx';
 import type { AvatarId } from '../players/avatars.ts';
 import PlayerName from '../components/PlayerName.tsx';
 import InlineNotice from '../components/InlineNotice.tsx';
+import { EmptyState, LoadingState } from '../components/ContentState.tsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Ref } from 'react';
-import { PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons.tsx';
+import { PencilIcon, PlayersIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons.tsx';
 import { FINISHING_DOUBLES, MAX_NAME_LENGTH, nameError } from '../players/playerList.ts';
 import type { Player } from '../players/playerList.ts';
 import { changePlayerProfile, createPlayer, deletePlayer, usePlayers } from '../players/players.ts';
@@ -35,8 +36,8 @@ export default function PlayersPage() {
   const searchKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('cs');
   const matching = sorted.filter(player => searchKey(player.name).includes(searchKey(query)));
   return <div className="page players-page">
-    <div className="page-heading"><div><span className="eyebrow">VAŠE SESTAVA</span><h1>Hráči <span className="roster-count">{players.length}</span></h1><p>Vyberte hráči avatar nebo iniciály. Ve hře ho poznáte na první pohled.</p></div>
-      <button className={`ui-button roster-add ${addOpen ? '' : 'primary'}`} aria-expanded={addOpen} aria-controls="create-player-panel" onClick={() => setAddOpen(open => !open)} disabled={readOnly}><PlusIcon size={18} />Přidat hráče</button>
+    <div className="page-heading"><div><h1>Hráči <span className="roster-count">{players.length}</span></h1><p>Vyberte hráči avatar nebo iniciály. Ve hře ho poznáte na první pohled.</p></div>
+      <button className={`ui-button roster-add ${addOpen ? '' : 'primary'}`} aria-expanded={addOpen} aria-controls="create-player-panel" onClick={() => setAddOpen(open => !open)} disabled={!loaded || readOnly}><PlusIcon size={18} />Přidat hráče</button>
     </div>
     {error && <InlineNotice tone="error" className="page-notice">{error}</InlineNotice>}
     {addOpen && <form id="create-player-panel" className="settings-card card add-player profile-form" aria-labelledby="add-title" onSubmit={event => { event.preventDefault(); add(); }}>
@@ -53,10 +54,10 @@ export default function PlayersPage() {
       </div>
     </form>}
     {players.length > 0 && <label className="players-search"><SearchIcon size={20} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Vyhledat hráče" aria-label="Vyhledat hráče" /></label>}
-    {!loaded ? <p className="muted">Načítám hráče…</p> : sorted.length === 0 ? <div className="card coming-soon">
-      <p>Přidejte prvního hráče.</p></div>
-      : <ul className="player-grid roster-list" aria-label="Správa hráčů">{matching.map(player => <PlayerRow key={player.id} player={player} players={players} readOnly={readOnly} />)}</ul>}
-    {loaded && players.length > 0 && !matching.length && <p className="search-empty" role="status">Žádný hráč neodpovídá hledání.</p>}
+    {!loaded ? <LoadingState>Načítám hráče…</LoadingState> : sorted.length === 0
+      ? !error && <EmptyState icon={<PlayersIcon />} description="Přidejte prvního hráče." />
+      : matching.length ? <ul className="player-grid roster-list compact-controls" aria-label="Správa hráčů">{matching.map(player => <PlayerRow key={player.id} player={player} players={players} readOnly={readOnly} />)}</ul>
+      : <EmptyState icon={<SearchIcon />} description="Žádný hráč neodpovídá hledání." announce />}
   </div>;
 }
 

@@ -20,7 +20,7 @@ Pozor: `/api/state` z tohoto zařízení neobsahuje klíč `throws`, pokud nejso
 
 - Aplikace poslouchá `ws://<host>:<port>/api/events`. Po připojení volá `GET /api/version` a `GET /api/state`. Počáteční stav se ignoruje, pokud mezitím přišla novější živá zpráva. Slouží k obnovení již zapíchnutých šipek. Verze se zobrazí, pokud vypadá jako číslo verze.
 - Nikdy nevolá `/api/config` ani `/api/system`: vracejí API klíč terče a TLS klíč.
-- Úvodní řádek Autodarts nabízí Stop nebo Start podle stavu detekce a samostatný Reset. Reset je v X01 a Cricketu dostupný také ikonou uvnitř spodního panelu herního ovládání. Po stisku tlačítka odešlou Šipky místní HTTP požadavek. Po přijetí příkazu si znovu načtou stav detekce. Rozehraná hra dál zpracovává živé zprávy.
+- Úvodní řádek Autodarts nabízí Stop nebo Start podle stavu detekce, samostatný Reset a Kalibrovat. Reset je v X01 a Cricketu dostupný také ikonou uvnitř spodního panelu herního ovládání. Po stisku tlačítka odešlou Šipky místní HTTP požadavek. Po přijetí příkazu si znovu načtou stav detekce. Rozehraná hra dál zpracovává živé zprávy.
 
 ## Formát zpráv a záznamy skutečného terče
 
@@ -87,5 +87,32 @@ Lokální příkazy používá komunitní klient darts-caller a ovládání na B
 | Start | `PUT /api/detection/start` | Zapne detekci hodů. |
 | Stop | `PUT /api/detection/stop` | Vypne detekci hodů. |
 | Reset | `POST /api/reset` | Vyčistí zjištěné šipky a vrátí detekci do stavu připraveného k hodu. |
+| Kalibrovat | `POST /api/config/calibration/auto` | Spustí automatickou kalibraci všech kamer terče. |
+
+Kalibraci používá také [autodarts-caller](https://github.com/kevinbevers/autodarts-caller/blob/master/autodarts-caller.py) (`calibrate_board`); význam ovladače popisuje [oficiální dokumentace Autodarts Desktop](https://docs.autodarts.com/getting-started/detection/autodarts-desktop/#the-home-page). Šipky mají Kalibrovat přímo vedle Resetu. Všechny příkazy jsou nedostupné bez spojení, mimo nativní aplikaci a během odesílání jiného příkazu. Kalibrovat je navíc neaktivní, dokud terč hlásí `Calibrating` / `calibrating`; stejnou ochranu má společná vrstva spojení. Přijetí HTTP příkazu není potvrzením dokončené kalibrace, její průběh ukazuje živý stav **Probíhá kalibrace**. Chyba se zobrazí stejně jako u Resetu a dovoluje opakování. Tento příkaz nečte konfiguraci ani klíče a nevyžaduje cloud. Skutečný účinek kalibrace z nového tlačítka na fyzickém terči zatím není ověřený.
 
 HomeDarts popisuje reset zaseknutého vytažení na 2.0.2 a restart detekce přes Stop a Start na 2.1. Při zkoušce resetu na cílovém terči mimo zápas sledujte HTTP odpověď, následný `status`, prázdný seznam zásahů a rozpoznání další šipky. V rozehraných Šipkách může prázdný stav z resetu potvrdit dosavadní kolo. Ověření ovládání ze Šipek na fyzickém terči zbývá provést. [Popsaná ověření HomeDarts](https://dennis-otto.github.io/homedarts-for-autodarts/entities.html#a-takeout-the-board-never-finishes)
+
+## Volitelná kalibrace před každou hrou a legem
+
+V **Nastavení → Připojení / Autodarts** je přepínač **Kalibrovat před každou hrou a legem**. Výchozí stav je vypnuto, volba se pamatuje po restartu (`sipky.legAutoCalibrationEnabled`). Funguje v nativní aplikaci při zapnutém Autodarts. Při vypnutém Autodarts ani ve webovém náhledu přípravu nevynucuje.
+
+Po zapnutí čeká nový zápas a odveta ve všech čtyřech režimech na kalibraci. **X01, Cricket a Killer** ji spustí také při automatickém přechodu do dalšího legu, včetně hry dokola. Shooter má jeden leg, kalibruje tedy při novém zápase / odvetě. Běžné střídání hráčů, nové kolo, Killerův výběr čísel, oprava či Zpět ji nespouštějí. Po rozhozu s přehledem výsledků čeká X01 až na potvrzení výsledku a pokračování do dalšího legu. Po vítězství v celém zápase se nekalibruje.
+
+Společná brána `src/game/legCalibration.ts` nejprve vyžaduje **prázdný terč se stavem Throw**, bez vyjímání a s platným snapshotem. Dokud jsou šipky v terči nebo běží jiný příkaz, kalibraci neodesílá. Potom provede stejný POST jako ruční Kalibrovat. **HTTP přijetí není dokončení**: brána musí vidět `Calibrating` / `calibrating` a následný platný prázdný `Throw`. Když už kalibrace běží, pouze ji vyčká. Neúplný snapshot, zastavená detekce či neplatné šipky připravenost nepotvrzují. Stav se čte ze živých zpráv a z platného obnovení GET po příkazu; opožděný GET dál nesmí přepsat novější živý stav. Pokud terč při velmi rychlé kalibraci nepošle rozpoznatelný přechod, aplikace dokončení nepředpokládá a nabídne pokračování po vypršení limitu.
+
+Dialog zobrazuje přípravu legu. **Hody z terče, ruční zadání, boti, úvodní hláška a časomíra Shooteru** do uvolnění čekají; fyzický stav se dál sleduje, staré šipky se nepřebírají. Během přípravy neběží pojistka automatického resetu. Po chybě příkazu, odpojení nebo **30 sekundách celkového čekání** zůstane volba **Zkusit znovu** / **Pokračovat bez kalibrace**, bez automatického opakování. Přeskočit lze i v průběhu; již odeslanou kalibraci v Autodarts to nezastaví a běžný vstup dál respektuje fyzický stav terče. Ukončení / nahrazení hry ruší čekající přípravu a její opožděné odpovědi nesmějí starou hru obnovit. Vypnutí volby nebo Autodarts uvolní čekání.
+
+Automatické testy pokrývají stavový průběh, skutečnou cestu spojení přes simulované Tauri, souběh s automatickým resetem i integraci všech her. Dialog je vizuálně ověřený v odděleném IAB se simulovaným příkazem v běžném i úzkém okně; přepínač také v nativním Windows okně. **Skutečné trvání a průběh kalibrace na fyzickém terči zbývá ověřit.** Instalační balíčky Windows 0.1.19 a Linux 0.1.18 tuto automatizaci neobsahují.
+
+## Volitelný automatický reset při zaseknutém vyjímání
+
+V **Nastavení → Připojení / Autodarts** je přepínač **Automatický reset při zaseknutém vyjímání šipek**. Výchozí stav je vypnuto, volba se pamatuje i po restartu aplikace (`sipky.takeoutAutoResetEnabled`).
+
+Při zapnuté funkci se po 5 sekundách souvislého stavu **Vyjímání šipek** (`Takeout in progress` / `takeoutInProgress`) odešle stejný `POST /api/reset` jako při ručním resetu. Stav **Vyjměte šipky** (`Takeout`), ve kterém se pouze čeká na příchod hráče k terči, odpočet nespouští. Pojistka funguje v celé aplikaci včetně hry a načítá i stav z počátečního GET. Opakované zprávy stejného stavu čas neprodlužují.
+
+Pro jedno souvislé vyjímání se odešlou nejvýše **tři automatické resety**. Pokud vyjímání trvá i po dokončení příkazu a načtení stavu, začne další 5sekundový odpočet. Opakování tedy závisí na stavu terče, ne pouze na úspěchu HTTP odpovědi; při chybě se rovněž pokračuje do limitu tří pokusů. Příkazy se nepřekrývají. Po třetím pokusu se další reset pro stejné zaseknutí neposílá.
+
+Další vyjímání po změně stavu může spustit nové tři pokusy. Vypnutí pojistky či Autodarts, změna stavu, odpojení i připojení k jiné adrese ruší původní odpočet. Ruční Start / Stop / Reset má přednost a potlačí zbývající automatické pokusy pro probíhající vyjímání. Každý automatický pokus se zapisuje jako `meta: "board-auto-reset"` s důvodem `takeout-timeout`, limitem 5000 ms a pořadím `attempt` / maximem `maxAttempts: 3`.
+
+Jde o reset terče, nikoli restart služby Board Manageru ani posloupnost Stop / Start. Samotné odeslání příkazu nepřepíná hráče a nemaže skóre; prázdná zpráva z terče se nadále zpracuje běžnou herní cestou a může potvrdit odehrané kolo. Účinek na zaseknutí konkrétního fyzického terče je nutné ověřit při hře; automatické testy používají simulované spojení a příkazy Tauri.

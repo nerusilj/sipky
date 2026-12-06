@@ -14,8 +14,12 @@ const CONFETTI_KEY = 'sipky.confettiEnabled';
 const DEV_KEY = 'sipky.showDev';
 const GAME_VIEW_KEY = 'sipky.gameView';
 const AUTODARTS_KEY = 'sipky.autodartsEnabled';
+const TAKEOUT_AUTO_RESET_KEY = 'sipky.takeoutAutoResetEnabled';
+const LEG_AUTO_CALIBRATION_KEY = 'sipky.legAutoCalibrationEnabled';
 const BOARD_VISIBLE_KEY = 'sipky.boardVisible';
 let autodartsEnabled = read(AUTODARTS_KEY) !== 'false';
+let takeoutAutoResetEnabled = read(TAKEOUT_AUTO_RESET_KEY) === 'true';
+let legAutoCalibrationEnabled = read(LEG_AUTO_CALIBRATION_KEY) === 'true';
 let boardVisible = read(BOARD_VISIBLE_KEY) === 'true';
 export type GameView = 'tiles' | 'rows' | 'focus';
 const storedGameView = read(GAME_VIEW_KEY);
@@ -127,6 +131,20 @@ export function useCallerEnabled(): boolean { return useSyncExternalStore(subscr
 export function setAutodartsEnabled(value: boolean): void { autodartsEnabled = value; write(AUTODARTS_KEY, String(value)); }
 export function isAutodartsEnabled(): boolean { return autodartsEnabled; }
 export function useAutodartsEnabled(): boolean { return useSyncExternalStore(subscribeSettings, isAutodartsEnabled); }
+
+export function setTakeoutAutoResetEnabled(value: boolean): void {
+  takeoutAutoResetEnabled = value;
+  write(TAKEOUT_AUTO_RESET_KEY, String(value));
+}
+export function isTakeoutAutoResetEnabled(): boolean { return takeoutAutoResetEnabled; }
+export function useTakeoutAutoResetEnabled(): boolean { return useSyncExternalStore(subscribeSettings, isTakeoutAutoResetEnabled); }
+
+export function setLegAutoCalibrationEnabled(value: boolean): void {
+  legAutoCalibrationEnabled = value;
+  write(LEG_AUTO_CALIBRATION_KEY, String(value));
+}
+export function isLegAutoCalibrationEnabled(): boolean { return legAutoCalibrationEnabled; }
+export function useLegAutoCalibrationEnabled(): boolean { return useSyncExternalStore(subscribeSettings, isLegAutoCalibrationEnabled); }
 
 export function setBoardVisible(value: boolean): void { boardVisible = value; write(BOARD_VISIBLE_KEY, String(value)); }
 export function useBoardVisible(): boolean { return useSyncExternalStore(subscribeSettings, () => autodartsEnabled && boardVisible); }

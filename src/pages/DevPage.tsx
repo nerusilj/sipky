@@ -1,6 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import EventLog from '../components/EventLog.tsx';
 import InlineNotice from '../components/InlineNotice.tsx';
+import { LoadingState } from '../components/ContentState.tsx';
+import HomeStatus from '../components/HomeStatus.tsx';
 import type { NoticeTone } from '../components/StatusIcon.tsx';
 import Toggle from '../components/Toggle.tsx';
 import EventDetails from '../components/EventDetails.tsx';
@@ -69,12 +71,11 @@ export default function DevPage({ onSettings }: { onSettings: () => void }) {
   }
   return <div className="page">
     {autodartsEnabled ? <>
-    <div className="page-heading"><div><span className="eyebrow orange">DEV · POZOROVAT. ZAZNAMENAT. POROZUMĚT.</span><h1>Inspektor událostí</h1><p>Surové zprávy z Board Manageru beze změny a bez interpretace.</p></div>
+    <div className="page-heading"><div><h1>Inspektor událostí</h1><p>Surové zprávy z Board Manageru beze změny a bez interpretace.</p></div>
       <div className="readonly"><span aria-hidden="true">◈</span><div><strong>Pouze čtení</strong><span>Bez zásahů do terče a hry</span></div></div>
     </div>
     <div className="dev-connection card">
-      <span className={`dot ${connection.state === 'connected' ? '' : 'amber-dot'}`}></span>
-      <strong>{STATE_LABELS[connection.state]}</strong><code>ws://{connection.address}/api/events</code>
+      <HomeStatus tone={connection.state === 'connected' ? 'positive' : connection.state === 'disconnected' ? 'neutral' : connection.state === 'reconnecting' ? 'warning' : 'pending'}>{STATE_LABELS[connection.state]}</HomeStatus><code>ws://{connection.address}/api/events</code>
       <span className="spacer"></span>
       <button onClick={onSettings} className="ui-button text-button">Změnit adresu</button>
       {active ? <button className="ui-button" onClick={() => boardConnection.disconnect()}>Odpojit</button> : <button className="ui-button primary" onClick={connect}>Připojit</button>}
@@ -95,7 +96,7 @@ export default function DevPage({ onSettings }: { onSettings: () => void }) {
       <strong>Hráči</strong>
       <code>{recording.enabled ? 'Dokumenty/Sipky/hraci.json' : 'localStorage prohlížeče (vývoj)'}</code>
       <span className="spacer"></span>
-      <span className="muted">{players.loaded ? `${players.players.length} hráčů${players.readOnly ? ' · jen ke čtení' : ''}` : 'načítám…'}</span>
+      {players.loaded ? <span className="muted">{players.players.length} hráčů{players.readOnly ? ' · jen ke čtení' : ''}</span> : <LoadingState inline>načítám…</LoadingState>}
       {players.error && <InlineNotice tone="error" className="rec-notice">{players.error}</InlineNotice>}
     </div>
     {autodartsEnabled && <>

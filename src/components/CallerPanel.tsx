@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import InlineNotice from './InlineNotice.tsx';
+import { EmptyState, LoadingState } from './ContentState.tsx';
 import { caller, useCaller } from '../caller/caller.ts';
 import { MAX_VISIT_SCORE, scoreAnnouncement } from '../caller/czechNumbers.ts';
 import { VOICES } from '../caller/voices.ts';
@@ -15,6 +16,7 @@ export default function CallerPanel() {
   const enabled = useCallerEnabled();
   const voice = useCallerVoice();
   const [value, setValue] = useState('100');
+  const scoreId = useId();
   const total = Number(value);
   const valid = value.trim() !== '' && Number.isInteger(total) && total >= 0 && total <= MAX_VISIT_SCORE;
   return <section className="caller card" aria-labelledby="caller-title">
@@ -23,15 +25,17 @@ export default function CallerPanel() {
       <span className="muted small">Hlas {VOICES[voice].name} · {enabled ? 'hlášení zapnuto' : 'hlášení vypnuto'} · změna v Nastavení</span>
     </div>
     <div className="caller-controls">
-      <input type="number" min={0} max={MAX_VISIT_SCORE} step={1} value={value} aria-label="Součet kola"
-        onChange={event => setValue(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && valid) void caller.play(total); }} />
+      <label className="caller-score-field" htmlFor={scoreId}>Součet kola
+        <input id={scoreId} type="number" min={0} max={MAX_VISIT_SCORE} step={1} value={value} aria-describedby={`${scoreId}-hint`}
+          onChange={event => setValue(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && valid) void caller.play(total); }} />
+      </label>
       <button className="ui-button primary" disabled={!valid} onClick={() => void caller.play(total)}>▶ Přehrát</button>
-      <span className="muted small">{valid ? `„${scoreAnnouncement(total)}“` : `Zadejte 0–${MAX_VISIT_SCORE}`}</span>
+      <span id={`${scoreId}-hint`} className="muted small">{valid ? `„${scoreAnnouncement(total)}“` : `Zadejte 0–${MAX_VISIT_SCORE}`}</span>
       <span className="spacer"></span>
       {state.sequence ? <button className="ui-button" onClick={() => caller.stop()}>■ Zastavit</button>
         : <button className="ui-button" onClick={() => void caller.playRange(0, MAX_VISIT_SCORE)}>Přehrát vše 0–{MAX_VISIT_SCORE}</button>}
     </div>
-    <div className="caller-quick">{QUICK.map(n => <button key={n} className={state.playing === String(n) ? 'playing' : ''} onClick={() => void caller.play(n)}>{n}</button>)}</div>
+    <div className="caller-quick">{QUICK.map(n => <button key={n} className={`ui-button${state.playing === String(n) ? ' playing' : ''}`} onClick={() => void caller.play(n)}>{n}</button>)}</div>
     <div className="caller-effects">
       <span className="field-label">EFEKTY</span>
       {EFFECT_IDS.map(id => {
@@ -45,7 +49,7 @@ export default function CallerPanel() {
       <span className="caller-effect"><strong>Konfety a fanfára</strong><span className="muted small">Platné zavření hry</span>
         <button className="ui-button" onClick={() => celebrate()}>▶ Vyzkoušet</button></span>
     </div>
-    {state.playing !== undefined && <p className="small muted">Hraje: {state.playing}</p>}
+    {state.playing !== undefined && <LoadingState inline>Hraje: {state.playing}</LoadingState>}
     {state.error && <InlineNotice tone="error" className="notice-block">{state.error}</InlineNotice>}
     <div className="caller-log">
       <span className="field-label">OHLÁŠENÁ KOLA</span>
@@ -54,7 +58,7 @@ export default function CallerPanel() {
         <span className="caller-darts">{visit.darts.map(dart => dart.name).join(' · ')}{visit.effect && <em> · {visit.effect}</em>}</span>
         <strong>{visit.total}</strong>
         <button className="ui-button text-button" onClick={() => void caller.play(visit.total)} aria-label={`Přehrát ${visit.total}`}>▶</button>
-      </li>)}</ol> : <p className="small muted">Zatím žádné ohlášené kolo.</p>}
+      </li>)}</ol> : <EmptyState compact description="Zatím žádné ohlášené kolo." />}
     </div>
   </section>;
 }

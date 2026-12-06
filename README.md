@@ -1,8 +1,8 @@
-# Šipky · v0.1.18
+# Šipky · v0.1.20
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
-Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s tlumeným modrým akcentem. Obsahuje X01, klasický Cricket s body, správu hráčů a inspektor událostí terče.
+Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3 / 5 / 8 sekund. Linuxové vydání 0.1.20 zahrnuje dosavadní rozšíření, sjednocení vzhledu podle X01 a opravy časomíry; podrobnosti v [poznámkách vydání](docs/releases/0.1.20.md). Samostatná Windows EXE zůstává ve verzi 0.1.19.
 
 **Stav: hry automaticky zpracovávají lokální Autodarts Board Manager (`ws://<host>:3180/api/events`).** Zpracování je ověřené záznamy 1 167 skutečných událostí z 11. 10. 2026 i přehráním přes WebSocket v prohlížeči. Účet Autodarts ani cloud nejsou potřeba. Windows aplikace se sestavuje včetně místního hlasatele. Podrobný návod a rozsah najdete v [herním režimu](docs/herni-rezim.md).
 
@@ -26,6 +26,8 @@ pnpm test
 Rozpracované změny a stav vydání shrnuje [PREDANI.md](PREDANI.md). Postup pro Linux je v [návodu k sestavení](docs/linux.md).
 
 ## Spuštění na Windows
+
+Nejnovější místní samostatné kontrolní sestavení je **0.1.19** ve složce `outputs/windows/0.1.19/`. Spouští se přímo přes její `sipky.exe`, při běhu nepotřebuje Node.js ani Vite. Pro přenos zachovejte celou složku včetně `tts` a `sounds`; potřebný je Microsoft Edge WebView2 Runtime. Jde o debug sestavení bez instalátoru. Původní EXE v `outputs/windows/` a zástupce na ploše zůstávají starší; nové Linux vydání se tím nevytvořilo.
 
 Po instalaci závislostí připravte lokální hlasový runtime podle [návodu k hlasateli](docs/hlasatel.md). V adresáři projektu potom spusťte aplikaci z PowerShellu.
 
@@ -72,17 +74,17 @@ Používejte jeden správce balíčků. Součástí dodávky je `pnpm-lock.yaml`
 ## Co funguje v základu
 
 - Horní lišta se stavem Autodarts a menu Domů, Hra, Hráči, Nastavení a volitelné DEV. Turnaje zatím nejsou součástí aplikace.
-- Domů nabízí hry X01 a Cricket a stav připojení terče.
+- Domů nabízí hry X01, Cricket, Shooter, Killer a stav připojení terče. Shooter je ve zdrojích dostupný bez DEV: Klasický podle Karella Premium Silver (stejný cíl na celé kolo, S/D/T za 1/2/3 a střed 2/4) i původní Nový cíl po šipce. Kola nebo závod na 15 bodů, volitelný čas, opravy, boti a TV; podrobnosti [Shooter](docs/shooter.md). Samostatná Windows EXE 0.1.19 a Linux vydání 0.1.18 toto dokončení ještě neobsahují.
 - **X01 (rychlá volba 301/501, další 101/201/401/601/701)** (dlaždice na Domů nebo sekce Hra):
   - Nastavení: až 8 hráčů, náhodné / zvolené pořadí, 1–5 vítězných legů nebo hra dokola, Double / Straight Out, pořadí dalšího legu, limit kol a počet hráčů, kteří musí zavřít.
   - Přehoz pod nulou, při Double Out i zbytek 1 a nula bez doublu. Po limitu kol rozhoduje rozhoz na střed se souřadnicemi terče a opakováním při shodě.
   - Živé snapshoty průběžně přepočítají všechny šipky, včetně oprav třetí šipky, přehozu či zavření. Běžné kolo potvrdí prázdný terč. Duplicitní reset ani prázdné vytažení nepřidají kolo. U rozhozu se mimo střed tah předá automaticky, u BULLu a 25 se čeká na vytažení příslušné šipky.
   - Zpět odebírá šipky i přes hranici kola a legu. Stav hry se dopočítává z odehraných kol (`src/game/x01.ts`).
   - Nad kartami je společný pás tří šipek a oranžový součet aktuálního kola. Karty ukazují zbytek a checkout. Průměry, body, počty šipek a průběh všech legů se otevírají ikonou Statistiky. Dole uprostřed jsou Zpět, Klávesnice a Další hráč podle stavu hry. Kliknutím na hod v horním pásu lze šipku opravit.
-  - Ruční zadání ohlásí uzavřené kolo a počká na Další hráč; Autodarts přepíná po vytažení šipek. Kliknutím na hod v horním pruhu lze opravit právě tuto šipku, včetně první po třetím hodu. Zpět funguje i po konci zápasu. Prázdné ruční kolo vyžaduje potvrzení.
+  - Ručně zadaný nebo opravený tah po dokončení (tři šipky, přehoz nebo zavření) automaticky předá hráče po zobrazení a doznění hlášení. Čistě fyzický tah bez ručního zásahu dál čeká na vytažení šipek. Kliknutím na hod v horním pruhu lze opravit konkrétní šipku. Zpět zruší čekající předání a funguje i po konci zápasu. Kratší či prázdný ruční tah lze dál potvrdit tlačítkem Další hráč.
   - Během hry hlasatel hlásí body vyhodnoceného kola (přehoz = zvukový signál a „BUST!“) a efekty reagují na vyhodnocená kola.
   - Aplikace je sdílená: po spuštění se otevře Domů, rozehraný zápas se neobnovuje. Zavření okna nebo zahájení nové hry při běžícím zápase vyžaduje potvrzení. Pamatují se hráči a sestava pro příští hru.
-- **Cricket s body:** čísla 20–15 a BULL, 1–8 hráčů, zápas na 1–5 legů nebo dokola. Společná tabulka zásahů, živé body a legy, MPR, historie, klávesnice, opravy horních šipek, terč a hlášení jména dalšího hráče bez hlášení výsledku kola. Standardní pravidla a ovládání popisuje [Cricket](docs/cricket.md). Cut Throat ani No Score zatím nejsou implementovány.
+- **Cricket:** nezávislé volby **Body sobě / Body soupeřům / Bez bodů** a **Klasický (15–20) / Low (1–6) / Random / Hidden**, vždy s BULLem. 1–8 hráčů, zápas na 1–5 legů nebo dokola, společná tabulka zásahů, MPR, historie, klávesnice, opravy, terč a hlášení jména bez výsledku kola. Hidden odhaluje čísla zásahem všem; boti tajná čísla neznají. Podrobnosti a rozdíl zdrojů oproti vydání popisuje [Cricket](docs/cricket.md). Pro nové varianty na TV je nutný aktualizovaný receiver, který zatím není nasazený.
 - **Ukončení legu rozhozem:** během X01 použijte tlačítko **Rozhoz na střed** v horní liště. Mezi koly lze nechat všechny nezavřené hráče hodit jednu šipku. BULL a 25 mají přednost, u ostatních zásahů rozhoduje vzdálenost. Shodné skupiny se rozstřelují samostatně. Lze zapsat nezachycené MIMO, opravit zásah i konečné pořadí nebo zrušit rozhoz a vrátit se do legu. Dříve zavření si ponechají pořadí a další leg začne až po potvrzení. Podrobnosti jsou v [návodu k rozhozu](docs/rozhoz-na-stred.md).
 - **Hra s botem:** v nové hře zvolte Přidat hráče → Bot. Lehká, střední a těžká obtížnost fungují v X01 i Cricketu a lze je kombinovat s lidmi do celkového limitu osmi účastníků. Bot hází a předává tah automaticky; Zpět ho pozastaví, Další obnoví. Boti se nezapisují do evidence hráčů. Podrobnosti: [Boti](docs/boti.md).
 - **Hráči:** přidání, přejmenování a smazání (s potvrzením). Hráč má jméno a přidělenou barvu avataru. Jména se nesmí opakovat, bez ohledu na velikost písmen a diakritiku. Desktopová aplikace ukládá hráče do `Dokumenty/Sipky/hraci.json` bezpečně přes dočasný soubor a přejmenování. Když se soubor nepodaří načíst, úpravy se zablokují, aby se nepřepsal. Při vývoji v prohlížeči jsou hráči jen v localStorage.

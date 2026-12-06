@@ -26,7 +26,6 @@
 .statistics-toolbar select{height:40px;min-width:64px;max-width:100%;padding:8px 12px;border:1px solid transparent;border-bottom-color:var(--field-border);border-radius:var(--control-radius);background:var(--field-surface);color:var(--field-text);font-size:14px}
 .statistics-toolbar select:hover{background:var(--control-hover)}
 .statistics-toolbar select:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
-.statistics-body .statistics-empty{margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--control-radius);color:var(--muted);font-size:14px;line-height:1.5}
 @supports selector(::-webkit-scrollbar){
   .statistics-scroll{scrollbar-color:auto;scrollbar-width:auto}
   .statistics-scroll::-webkit-scrollbar{width:8px;height:8px}

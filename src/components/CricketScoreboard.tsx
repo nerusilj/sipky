@@ -16,28 +16,29 @@ function CricketMarks({ count }: { count: number }) {
 
 export function CricketScoreboard({ score, readOnly }: { score: ReturnType<typeof cricketScore>; readOnly?: boolean }) {
   return <div className="cricket-table-scroll card" tabIndex={readOnly ? undefined : 0} role="region" aria-label="Tabulka Cricketu">
-    <table className="cricket-table" style={readOnly ? undefined : { minWidth: 82 + score.players.length * 150 }}>
+    <table className="cricket-table" style={readOnly ? undefined : { minWidth: 82 + score.players.length * 190 }}>
       <thead><tr>
-        <th scope="col" className="cricket-target-heading"><span className="eyebrow">ČÍSLO</span></th>
+        <th scope="col" className="cricket-target-heading"><span>Číslo</span></th>
         {score.players.map(({ player, points, legsWon, darts, mpr }, i) => {
           const active = i === score.active;
           return <th key={player.id} scope="col" className={active ? 'cricket-active' : ''} aria-current={active ? 'true' : undefined}>
-            <PlayerName {...player} avatarSeed={player.id} avatarSize={32} />
+            <PlayerName {...player} avatarSeed={player.id} avatarSize={40} className="game-player-name" />
             <div className="cricket-score">
-              <strong aria-label={`${player.name}: ${points} bodů`}>{points}</strong>
-              <span className="cricket-legs" title="Vyhrané legy" aria-label={`${legsWon} vyhraných legů`}>{legsWon}</span>
+              {score.scoring !== 'noScore' && <strong className="game-score-number" aria-label={`${player.name}: ${points} ${score.scoring === 'cutThroat' ? 'trestných bodů' : 'bodů'}`}>{points}</strong>}
+              {score.scoring === 'noScore' && <span>Legy</span>}
+              <span className="cricket-legs player-legs-badge" title="Vyhrané legy" aria-label={`${legsWon} vyhraných legů`}>{legsWon}</span>
             </div>
             <div className="cricket-player-metrics">
-              <span title="Počet hozených šipek v legu"><VisitDartIcon />{darts}</span>
-              <span title="Průměr platných zásahů na tři šipky v legu">MPR {decimal(mpr)}</span>
+              <span title="Počet hozených šipek v legu"><VisitDartIcon /><strong>{darts}</strong></span>
+              <span title="Průměr platných zásahů na tři šipky v legu">MPR <strong>{decimal(mpr)}</strong></span>
             </div>
           </th>;
         })}
       </tr></thead>
-      <tbody>{CRICKET_TARGETS.map((target, row) => {
+      <tbody>{(score.targets ?? CRICKET_TARGETS).map((target, row) => {
         const closed = score.players.every(({ marks }) => marks[row] === 3);
-        return <tr key={target} className={closed ? 'cricket-target-closed' : ''}>
-          <th scope="row" title={closed ? 'Zavřeno všemi hráči – již neboduje' : undefined}>{target === 25 ? 'BULL' : target}</th>
+        return <tr key={row} className={closed ? 'cricket-target-closed' : ''}>
+          <th scope="row" aria-label={target === null ? `Skryté číslo ${row + 1}` : undefined} title={closed ? 'Zavřeno všemi hráči' : target === null ? 'Číslo odhalíte zásahem' : undefined}>{target === null ? '?' : target === 25 ? 'BULL' : target}</th>
           {score.players.map(({ player, marks }, i) => <td key={player.id} className={i === score.active ? 'cricket-active' : ''}>
             <CricketMarks count={marks[row]} />
           </td>)}
@@ -47,9 +48,10 @@ export function CricketScoreboard({ score, readOnly }: { score: ReturnType<typeo
   </div>;
 }
 
-export function CricketVisit({ darts, marks, points, selected, closed, onSelect, readOnly }: {
+export function CricketVisit({ darts, marks, points, selected, closed, onSelect, readOnly, scoring = 'standard' }: {
   darts: Dart[]; marks: number; points: number; selected?: number; closed?: boolean;
   onSelect?: (index: number) => void; readOnly?: boolean;
+  scoring?: ReturnType<typeof cricketScore>['scoring'];
 }) {
   return <section className="visit-strip" aria-label="Aktuální hody" aria-live="polite">
     {[0, 1, 2].map(i => {
@@ -63,6 +65,6 @@ export function CricketVisit({ darts, marks, points, selected, closed, onSelect,
         {content}{selected === i && <span className="visit-edit-icon"><PencilIcon size={15} /></span>}
       </button>;
     })}
-    <div className="visit-total" aria-label={`Kolo: ${marks} zásahů, ${points} bodů`}><strong>{marks}</strong>{points > 0 && <span>+{points} b.</span>}</div>
+    <div className="visit-total" aria-label={`Kolo: ${marks} zásahů${scoring === 'noScore' ? '' : `, ${points} ${scoring === 'cutThroat' ? 'rozdaných bodů' : 'bodů'}`}`}><strong>{marks}</strong>{scoring !== 'noScore' && points > 0 && <span className="visit-total-detail">+{points}</span>}</div>
   </section>;
 }

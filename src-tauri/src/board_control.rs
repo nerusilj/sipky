@@ -8,6 +8,7 @@ pub(crate) enum BoardCommand {
     Start,
     Stop,
     Reset,
+    Calibrate,
 }
 
 impl BoardCommand {
@@ -16,6 +17,7 @@ impl BoardCommand {
             Self::Start => (Method::PUT, "/api/detection/start"),
             Self::Stop => (Method::PUT, "/api/detection/stop"),
             Self::Reset => (Method::POST, "/api/reset"),
+            Self::Calibrate => (Method::POST, "/api/config/calibration/auto"),
         };
         let address = address.trim();
         let (host, port) = address.split_once(':').unwrap_or((address, "3180"));
@@ -55,10 +57,12 @@ mod tests {
 
     #[test]
     fn commands_use_only_their_local_endpoints() {
+        assert!(matches!(serde_json::from_str::<BoardCommand>("\"calibrate\"").unwrap(), BoardCommand::Calibrate));
         for (action, method, path) in [
             (BoardCommand::Start, Method::PUT, "/api/detection/start"),
             (BoardCommand::Stop, Method::PUT, "/api/detection/stop"),
             (BoardCommand::Reset, Method::POST, "/api/reset"),
+            (BoardCommand::Calibrate, Method::POST, "/api/config/calibration/auto"),
         ] {
             let (actual_method, url) = action.request("board.local").unwrap();
             assert_eq!(actual_method, method);

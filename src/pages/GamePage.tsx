@@ -81,8 +81,8 @@ function GameSetup() {
     saveLastSetup({ startScore: score, playerIds: chosen.map(player => player.id), randomOrder, legsToWin, doubleOut, nextLegOrder: legOrder, maxRounds, minFinishers: finishers, checkoutSetupEnabled });
     rememberLastPlayedMode('x01');
   }
-  return <div className="page game-setup">
-    <div className="page-heading game-setup-heading"><div><h1>Nová hra X01</h1><p>Vyberte počáteční skóre, hráče a pravidla.</p></div></div>
+  return <div className="page game-setup" data-game-mode="x01">
+    <div className="page-heading game-setup-heading"><div><h2>Nová hra X01</h2><p>Vyberte počáteční skóre, hráče a pravidla.</p></div></div>
     <section className="settings-card card setup-section setup-score-panel" aria-label="Počáteční skóre">
       <div className="setup-score-choice">
         <SegmentedControl label="Počáteční skóre" value={score} onChange={chooseScore} options={QUICK_SCORES.map(value => ({ value, label: value }))} />
@@ -129,7 +129,7 @@ function GameSetup() {
     </DisclosureSection>
     <div className="setup-start">
       <span className="muted">{chosen.length ? `${score} · ${legsText(legsToWin)} · ${chosen.length} ${chosen.length === 1 ? 'hráč' : chosen.length < 5 ? 'hráči' : 'hráčů'}${randomOrder && chosen.length > 1 ? ' · pořadí se vylosuje' : ''}` : 'Vyberte alespoň jednoho hráče.'}</span>
-      <button className="ui-button primary-orange setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button>
+      <button className="ui-button primary-game setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button>
     </div>
   </div>;
 }
@@ -183,7 +183,7 @@ function GameBoard({ state, ...actions }: { state: X01State } & GameToolbarActio
     multiplier={manualMultiplier} onMultiplier={setManualMultiplier} onHit={hit}
     disabled={editIndex === undefined || !!completing} completing={!!completing} />;
   useEffect(() => { setConfirmSkip(false); }, [state.history.length, state.current, state.leg, state.bullOff?.round, completing]);
-  return <div className="page game">
+  return <div className="page game" data-game-mode="x01">
     <div className="game-head">
       <div className="game-heading">
         <button className="icon-button game-exit" aria-label={finished ? 'Nová hra' : 'Konec hry'} title={finished ? 'Nová hra' : 'Konec hry'}

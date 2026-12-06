@@ -6,13 +6,17 @@ import InlineNotice from './InlineNotice.tsx';
 
 const checkTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function AppUpdatePanel({ update, gameRunning }: {
+export default function AppUpdatePanel({ update, gameRunning, location = 'home', onSettings }: {
   update: ReturnType<typeof useAppUpdate>;
   gameRunning: boolean;
+  location?: 'home' | 'settings';
+  onSettings?: () => void;
 }) {
   const { desktop, version, status, checking, installing, installedUpdate, lastCheckedAt, error, check, install } = update;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
+  const inSettings = location === 'settings';
+  if (!inSettings && !status?.updateAvailable) return null;
   const message = installedUpdate ? `Verze ${installedUpdate} je nainstalovaná. Restartujte Šipky.`
     : installing ? 'Stahuji a instaluji aktualizaci. Potvrďte instalaci v systémovém dialogu.'
     : checking ? 'Kontroluji aktualizace…'
@@ -21,19 +25,19 @@ export default function AppUpdatePanel({ update, gameRunning }: {
     : status ? 'Aplikace je aktuální'
     : desktop ? 'Stav aktualizací neověřen' : 'Webový náhled';
 
-  return <section className="home-update card" aria-label="Verze aplikace a aktualizace">
+  return <section className={`home-update ${inSettings ? 'settings-update' : 'card'}`} aria-label="Verze aplikace a aktualizace">
     <div className="home-board-row">
       <div className="home-board-info">
         <strong>Verze aplikace {version}</strong>
         <HomeStatus tone={installedUpdate ? 'notice' : installing || checking ? 'pending' : error ? 'error'
           : status?.updateAvailable ? 'notice' : status ? 'positive' : 'neutral'}>{message}</HomeStatus>
       </div>
-      {desktop && <div className="home-board-actions">
+      {desktop && !inSettings && <div className="home-board-actions">
         <button type="button" className="disclosure-action" aria-expanded={detailsOpen} aria-controls={detailsId}
           onClick={() => setDetailsOpen(open => !open)}><DisclosureLabel label="Podrobnosti" /></button>
       </div>}
     </div>
-    {desktop && <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
+    {desktop && <div id={detailsId} hidden={!inSettings && !detailsOpen} className="home-panel-details">
       <div className="home-board-row home-detail-row">
         <div className="home-board-info">
           {lastCheckedAt !== undefined && <p>Poslední úspěšná kontrola <time dateTime={new Date(lastCheckedAt).toISOString()}>{checkTime.format(lastCheckedAt)}</time></p>}
@@ -42,8 +46,9 @@ export default function AppUpdatePanel({ update, gameRunning }: {
           {status?.canInstall && <button type="button" className="ui-button primary" disabled={installing || gameRunning} onClick={() => void install()}>
             Aktualizovat
           </button>}
-          {status?.updateAvailable && !status.canInstall && <a className="ui-button text-button" href={status.releaseUrl} target="_blank" rel="noreferrer">Otevřít vydání na GitHubu</a>}
-          <button type="button" className="ui-button text-button" disabled={checking || installing} onClick={() => void check()}>Zkontrolovat aktualizace</button>
+          {inSettings && status?.updateAvailable && !status.canInstall && <a className="ui-button text-button" href={status.releaseUrl} target="_blank" rel="noreferrer">Otevřít vydání na GitHubu</a>}
+          {inSettings && <button type="button" className="ui-button text-button" disabled={checking || installing} onClick={() => void check()}>Zkontrolovat aktualizace</button>}
+          {!inSettings && !status?.canInstall && onSettings && <button type="button" className="ui-button text-button" onClick={onSettings}>Otevřít nastavení</button>}
         </div>}
       </div>
       {gameRunning && status?.canInstall && !installedUpdate && <InlineNotice className="notice-block">Aktualizaci lze spustit po skončení hry.</InlineNotice>}

@@ -3,6 +3,7 @@ import { connectTelevision, disconnectTelevision, findTelevisions, useLocalCast 
 import DisclosureLabel from './DisclosureLabel.tsx';
 import HomeStatus from './HomeStatus.tsx';
 import InlineNotice from './InlineNotice.tsx';
+import { EmptyState } from './ContentState.tsx';
 
 export default function HomeCast({ disabled }: { disabled: boolean }) {
   const { remembered, connected, devices, busy, error } = useLocalCast();
@@ -48,7 +49,7 @@ export default function HomeCast({ disabled }: { disabled: boolean }) {
                 </li>)}
               </ul>
             </div>}
-            {devices?.length === 0 && <InlineNotice className="home-notice">Žádná televize nebyla nalezena. Zkontrolujte, že jsou notebook a Chromecast ve stejné síti.</InlineNotice>}
+            {devices?.length === 0 && !busy && !error && <EmptyState compact description="Žádná televize nebyla nalezena. Zkontrolujte, že jsou notebook a Chromecast ve stejné síti." />}
           </>}
         </div>
         {!connected && <div className="home-board-actions">

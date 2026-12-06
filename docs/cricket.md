@@ -1,8 +1,31 @@
-# Cricket s body
+# Cricket — bodování a varianty čísel
 
-Vývojová verze nabízí klasický Cricket pro 1–8 hráčů. Jiné varianty jako Cut Throat nebo No Score zatím nenabízí. Instalace 0.1.3 vznikla před dokončením tohoto režimu a Cricket ještě neobsahuje.
+Aktuální zdroje nabízejí Cricket pro 1–8 hráčů se třemi způsoby bodování a čtyřmi variantami čísel, celkem 12 kombinací. Rozšíření z 3. 12. 2026 je pouze ve zdrojích; samostatná Windows EXE 0.1.19 i Linux vydání 0.1.18 stále obsahují původní klasický Cricket s body sobě.
 
-## Pravidla
+## Volby před hrou
+
+V **Pravidla hry → Upravit** jsou nezávislé výběry **Bodování**, **Varianta** a **Konec zápasu**. Název Upravit zůstává stejný i po rozbalení. Popis pod pravidly vysvětluje aktuální kombinaci a zůstává viditelný i při zavřeném panelu. Poslední volby se ukládají do `sipky.lastCricketSetup`. Starší sestavy bez nových voleb se načtou jako Klasický / Body sobě.
+
+| Bodování | Body po vlastním zavření čísla | Vítězství |
+| --- | --- | --- |
+| Body sobě | Body získává hráč, pokud alespoň jeden soupeř nemá číslo zavřené. | Zavřít všechno a mít alespoň tolik bodů jako každý soupeř. |
+| Body soupeřům (Cut Throat) | Každý soupeř, který číslo ještě nemá zavřené, dostane jeho hodnotu jako trestné body. | Zavřít všechno a mít nejnižší skóre; shoda stačí. |
+| Bez bodů (No Score) | Body se nepřidávají a přesah při zavírání není platný zásah pro MPR. | První zavření všech čísel. |
+
+Cut Throat kontroluje vítězství po každé šipce i u již zavřených hráčů. Hráč tak může vyhrát při soupeřově tahu, když soupeři navzájem zvýší trestné body. Pokud se takto současně kvalifikuje více hráčů se stejným skóre, vyhrává ten, kdo zavřel všechna čísla dříve. Rozhodující hod zůstává v historii skutečnému házejícímu; leg a výsledek patří vítězi.
+
+| Varianta | Cílová čísla |
+| --- | --- |
+| Klasický | 20, 19, 18, 17, 16, 15 a BULL. |
+| Low | 6, 5, 4, 3, 2, 1 a BULL. Odpovídá **Low Pitch Cricket (G07)** z [návodu Karella Premium Silver, str. 10](https://cdn.webshopapp.com/shops/249910/files/432565981/bedienungsanleitung-dartboard-karella-premium-silver.pdf#page=10). |
+| Random | Šest různých čísel z 1–20 a BULL. Společný výběr pro všechny hráče, nový pro každý leg. |
+| Hidden | Šest náhodných čísel z 1–20 skrytých jako `?`, BULL viditelný. První platný zásah odhalí číslo všem a rovnou se započítá. Bez bonusu za odhalení. |
+
+Random / Hidden vycházejí z jednoho seedu uloženého v zápase (`randomSeed`) a čísla legu. Přepočet, nové zprávy terče, opravy, serializace ani Zpět nelosují znovu; návrat do starého legu obnoví jeho původní čísla. Odveta má nový seed. Náhodné losování může přirozeně zopakovat některá čísla. Hidden řádky nejsou před odhalením seřazené podle hodnoty, takže poloha neprozrazuje číslo. Oprava či Zpět odhalení ruší, pokud v historii nezůstal jiný platný zásah stejného čísla. Bouncer neodhaluje.
+
+Pro všechny kombinace zůstává bez limitu kol, 1–5 vítězných legů nebo hra dokola a střídání začínajícího hráče. V sólo tréninku stačí zavřít všechna čísla.
+
+## Základ klasického Cricketu s body sobě
 
 Hrají se čísla 20, 19, 18, 17, 16, 15 a BULL. Single znamená jeden zásah, double dva, triple tři. Vnější střed je jeden zásah, vnitřní dva.
 
@@ -18,16 +41,28 @@ Oranžový sloupec označuje aktivního hráče. Značky /, X a zakroužkované 
 
 - Klávesnice se zapíná spodní ikonou. Zůstane otevřená i při střídání hráčů a nahradí zobrazený terč.
 - Kliknutím na kteroukoli už zadanou šipku nahoře lze opravit právě ji. Ostatní šipky zůstanou zachované a celé kolo se přepočítá.
-- Při ručním zadávání se po třetí šipce čeká na Další, výsledek kola se hlasem neoznamuje. Vítězný hod po krátkém zobrazení automaticky připíše leg a případně vyhlásí vítěze.
-- Při vstupu z Autodarts se hráč přepne až po prázdném terči. Zahájení vytahování ani třetí šipka samy nepřepnou hráče. Před vytažením je možné opravit i zdánlivě vítězný hod. Ruční opravy rozpoznaných šipek se nepřepisují dalšími snapshoty.
+- Ručně zadaný nebo opravený tah se po třetí šipce nebo vítězném hodu automaticky potvrdí po krátkém zobrazení. Výsledek kola se hlasem neoznamuje. Vítězný hod připíše leg a případně vyhlásí vítěze. První dvě šipky bez zavření hráče nepřepnou; kratší tah lze potvrdit tlačítkem Další hráč.
+- Čistě fyzický tah bez ručního zásahu čeká na prázdný terč; samotné tři šipky ani zahájení vytahování jej nepotvrdí. Ruční opravy přežijí další snapshoty a další hody se přijímají až do dokončení tahu. Po automatickém předání se zbývající staré šipky nepřevezmou dalšímu hráči; fyzický příjem čeká na vyprázdnění terče.
 - Zpět vrací jednotlivé šipky i přes hranici kola, legu a výsledku zápasu. Ruční návrat do předchozího kola přepne vstup do ručního režimu.
 
 ## Statistiky
+
+Statistiky vždy patří jedné kombinaci v aktuálním zápase, varianty se neslučují. V režimu Bez bodů se sloupec bodů ani velké skóre nezobrazuje; místo skóre je popsaný počet legů. Cut Throat v souhrnu ukazuje **obdržené body**, zatímco horní pás a historie ukazují **celkově rozdané body** všem příjemcům. Historie navíc vypisuje jednotlivé příjemce a jejich přírůstky. Například 60 bodů dvěma soupeřům znamená 120 rozdaných bodů, ale jen 3 platné zásahy. MPR se počtem soupeřů nenásobí.
+
+V Hidden se do počtu šipek počítá také hledání čísel. Jeho MPR proto není přímo porovnatelné s ostatními variantami.
 
 Hlavička hráče ukazuje body, vyhrané legy, počet hozených šipek aktuálního legu a MPR. MPR je počet platných zásahů přepočtený na tři šipky. Nepočítají se zásahy do čísel zavřených všemi hráči ani nevyužitelný přesah při zavírání posledním hráčem. Předčasně potvrzené nevítězné kolo se pro statistiky počítá jako tři šipky; vítězné kolo podle skutečně potřebných šipek. Rozehrané kolo ukazuje průběžné hodnoty.
 
 Ikona statistik otevírá souhrn celého zápasu a historii kol včetně šipek, zásahů a získaných bodů. Při zahájení hry zazní „Hra začíná!“ před jménem prvního hráče. Hlasatel dále oznamuje dynamická jména hráčů; počty zásahů ani získané body v Cricketu nehlásí. Efekty specifické pro X01, například přehoz nebo Ambrožovka, se na Cricket nepoužijí.
 
 ## Ověření
+
+`tests/cricketVariants.test.ts` pokrývá všech 12 kombinací, Low, distribuci a příjem trestných bodů, výhru mimo vlastní tah, No Score MPR, losování a návrat mezi legy, odhalování a opravy Hidden, migraci sestav, neprozrazující TV snapshot, cíle a dokončení botů i vstup Autodarts 2.1 s opravou a jediným potvrzením. Starší testy klasického Cricketu a přehrání skutečných záznamů zůstávají zachované. Přesné poslední výsledky jsou v `PREDANI.md`.
+
+## Boti a TV
+
+Boti respektují skutečná čísla varianty a způsob bodování. V Cut Throat při zaostávání útočí na otevřené číslo soupeře s nižším skóre, v Bez bodů jen zavírají. V Hidden vybírají z odhalených čísel a při hledání používají pouze veřejně známé pokusy; tajný výběr k cílení nepoužívají.
+
+TV snapshot přenáší u neodhalených čísel pouze `null`, nikoli skutečné číslo či seed. Receiver má dynamické řádky, názvy variant a stejné bodování jako aplikace. **Před použitím nových variant na fyzické TV musí být nasazený aktualizovaný receiver.** Starší receiver vykresluje pevnou tabulku 15–20 a nové varianty neumí. V této etapě se nic nepublikuje ani nenasazuje.
 
 Samostatné testy pokrývají pravidla, bodovou shodu, nižší skóre po zavření všech čísel, více hráčů, MPR, vítězství, legy, návrat zpět, ruční i automatické opravy, čekání na vytažení a zpracování rychlých následujících zpráv. Přehrání skutečných záznamů terče ověřuje přesně 41 a 195 potvrzených kol. Živá hra s fyzickým terčem musí být ještě vyzkoušena.

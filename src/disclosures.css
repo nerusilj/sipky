@@ -13,6 +13,7 @@
 .section-disclosure-summary:focus-visible{outline:2px solid var(--accent-light);outline-offset:-3px;border-radius:8px}
 .section-disclosure-title{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
 .section-disclosure-heading{font-size:16px;font-weight:600;line-height:1.5}
+.section-disclosure-category{color:var(--muted);font-size:12px;font-weight:400;line-height:1.5}
 .section-disclosure-overview{display:flex;flex-direction:column;gap:4px}
 .section-disclosure-chevron{display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--accent);transform:rotate(90deg);transition:transform .15s}
 .section-disclosure[open]>.section-disclosure-summary>.section-disclosure-chevron{transform:rotate(270deg)}
@@ -27,6 +28,18 @@
 .settings-disclosure-body .caller-head{gap:12px}
 .settings-disclosure-body .caller-head h3{font-size:18px;letter-spacing:-.4px;margin:6px 0 10px}
 .settings-disclosure-body .app-information{margin-top:16px;padding-top:16px}
+.settings-page>.settings-disclosure{margin:0 0 12px}
+.settings-page>.settings-disclosure>.section-disclosure-summary{min-height:88px;padding-block:12px}
+.settings-disclosure>.section-disclosure-summary .section-disclosure-overview{align-items:flex-start}
+.settings-panel-body{display:flex;flex-direction:column;gap:16px}
+.settings-panel-body>p{font-size:14px;line-height:1.5}
+.settings-panel-body>.voice-options{margin-top:0}
+.settings-category-description{font-size:12px;line-height:1.5;color:var(--muted)}
+.settings-update{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.settings-update>.home-board-row{padding:0;min-height:0}
+.settings-update>.home-panel-details{padding:12px 0 0;margin:0;border:0}
+.connection-body>.connection-grid{margin:0}
+.connection-body>.section-disclosure--nested{margin-top:0}
 @media(max-width:600px){
   .section-disclosure{--disclosure-padding:16px}
   .section-disclosure--nested{--disclosure-padding:12px}

@@ -56,7 +56,7 @@ const board = (...numbers: number[]) => ({ type: 'state', data: { connected: tru
   event: numbers.length ? 'Throw detected' : 'Takeout finished', status: 'Throw', numThrows: numbers.length,
   throws: numbers.map(n => ({ segment: S(n) })) } });
 
-test('ruční třetí šipka ohlásí skóre, ale hráč čeká na tlačítko Další', async () => {
+test('ruční třetí šipka ohlásí skóre a automaticky předá tah po doznění', async () => {
   start();
   try {
     [12, 13, 14].forEach(n => store.enterDart(S(n)));
@@ -69,11 +69,6 @@ test('ruční třetí šipka ohlásí skóre, ale hráč čeká na tlačítko Da
     await wait(550); assert.equal(AudioStub.instances.length, 1);
     await wait(500); assert.equal(store.getGameSnapshot().state?.current, 0);
     AudioStub.instances[0].finish(); await wait(400);
-    assert.equal(store.getGameSnapshot().state?.current, 0);
-    assert.equal(store.getGameSnapshot().state?.history.length, 0);
-    store.nextPlayer();
-    assert.equal(store.getGameSnapshot().completing, 'showing');
-    await wait(1100);
     assert.equal(store.getGameSnapshot().state?.current, 1);
     assert.equal(store.getGameSnapshot().state?.history[0].scored, 39);
     assert.equal(store.getGameSnapshot().game?.current.length, 0);
@@ -250,7 +245,7 @@ test('oprava třetí šipky před hlášením zruší původní součet', async 
   } finally { store.endGame(); }
 });
 
-test('oprava první šipky zachová další dvě, přepočítá skóre a před Další nepřepne hráče', async () => {
+test('oprava první šipky zachová další dvě, přepočítá skóre a automaticky předá tah', async () => {
   start();
   try {
     [12, 13, 14].forEach(n => store.enterDart(S(n)));
@@ -263,8 +258,8 @@ test('oprava první šipky zachová další dvě, přepočítá skóre a před D
     assert.equal(AudioStub.instances.length, 1);
     assert.match(AudioStub.instances[0].url, /score\/87\.wav$/);
     AudioStub.instances[0].finish(); await wait(600);
-    assert.equal(store.getGameSnapshot().state?.current, 0);
-    assert.equal(store.getGameSnapshot().state?.history.length, 0);
+    assert.equal(store.getGameSnapshot().state?.current, 1);
+    assert.equal(store.getGameSnapshot().state?.history[0].scored, 87);
   } finally { store.endGame(); }
 });
 
@@ -282,7 +277,7 @@ test('oprava první šipky během hlášení zastaví původní součet a ohlás
   } finally { store.endGame(); }
 });
 
-test('ruční oprava šipky z Autodarts přežije snapshoty a hráč se přepne až po vytažení', async () => {
+test('ruční oprava šipky z Autodarts přežije snapshoty a po třetí šipce předá tah bez vytažení', async () => {
   start();
   try {
     store.feedGameFromBoard(board());
@@ -293,13 +288,17 @@ test('ruční oprava šipky z Autodarts přežije snapshoty a hráč se přepne 
     assert.equal(store.getGameSnapshot().boardPhase, 'takeout');
     await wait(550);
     assert.match(AudioStub.instances[0].url, /score\/47\.wav$/);
-    AudioStub.instances[0].finish(); await wait(250);
-    assert.equal(store.getGameSnapshot().state?.current, 0);
-    store.feedGameFromBoard(board());
-    await wait(1100);
+    AudioStub.instances[0].finish(); await wait(600);
     assert.equal(store.getGameSnapshot().state?.current, 1);
     assert.equal(store.getGameSnapshot().state?.history[0].scored, 47);
     assert.equal(AudioStub.instances.length, 1);
+    store.feedGameFromBoard(board(12, 13, 14));
+    assert.equal(store.getGameSnapshot().game?.current.length, 0);
+    assert.equal(store.getGameSnapshot().boardPhase, 'blocked');
+    store.feedGameFromBoard(board());
+    store.feedGameFromBoard(board(20));
+    assert.equal(store.getGameSnapshot().state?.history.length, 1);
+    assert.equal(store.getGameSnapshot().game?.current[0].score, 20);
   } finally { store.endGame(); }
 });
 
@@ -335,7 +334,7 @@ test('MIMO má tlumený efekt ručně i z terče, opakovaný snapshot ho nepřeh
   } finally { store.endGame(); }
 });
 
-test('přehoz má pouze tlumený zvuk bez hlasu a nuly; ruční kolo čeká na Další', async () => {
+test('přehoz má pouze tlumený zvuk bez hlasu a nuly; ruční kolo se potvrdí automaticky', async () => {
   await prepareBustVisit();
   try {
     AudioStub.holdCue = 'bust';
@@ -347,7 +346,7 @@ test('přehoz má pouze tlumený zvuk bez hlasu a nuly; ruční kolo čeká na D
     assert.equal(AudioStub.all.length, 1, 'po zvuku se žádná hláška nepřidá');
     assert.equal(store.getGameSnapshot().state?.history.length, 1);
     assert.equal(store.getGameSnapshot().state?.visitResult.bust, true);
-    store.nextPlayer(); await wait(1100);
+    await wait(1100);
     assert.equal(store.getGameSnapshot().state?.history.length, 2);
     assert.equal(store.getGameSnapshot().state?.history[1].scored, 0);
     assert.equal(store.getGameSnapshot().state?.remaining[0], 121);
