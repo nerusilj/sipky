@@ -25,7 +25,7 @@ Rozbalovací **Podrobnosti** na Domů (Autodarts, televize a aktualizace) a **Up
 
 ## Killer ve zdrojích
 
-Čtvrtý samostatný režim **Killer** je dostupný bez DEV pro 2–8 hráčů. Nabízí Snadný / Klasický / Double, 3/5/7 životů, přidělení čísel losem nebo jedním hodem a 1–5 vítězných legů nebo hru dokola. Klasický vychází z G17 Karella Premium Silver. Společný výběr hráčů a ovládání zůstávají stejné; vlastní čísla, životy a aktivace jsou na herních kartách i TV. Podrobnosti, doplněná pravidla a rozsah ověření: [Killer](killer.md). V samostatné Windows EXE 0.1.19 ani Linux vydání 0.1.18 zatím není.
+Čtvrtý samostatný režim **Killer** je dostupný bez DEV pro 2–8 hráčů. Nabízí Snadný / Klasický / Double, 3/5/7 životů, přidělení čísel losem nebo jedním hodem a 1–5 vítězných legů nebo hru dokola. Klasický vychází z G17 Karella Premium Silver. Společný výběr hráčů a ovládání zůstávají stejné; vlastní čísla, životy a aktivace jsou na herních kartách i TV. Podrobnosti, doplněná pravidla a rozsah ověření: [Killer](killer.md). Je součástí Linux vydání 0.1.21; samostatná Windows EXE 0.1.19 jej zatím neobsahuje.
 
 ## Pravidla a opravy
 

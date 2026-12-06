@@ -103,7 +103,7 @@ Společná brána `src/game/legCalibration.ts` nejprve vyžaduje **prázdný ter
 
 Dialog zobrazuje přípravu legu. **Hody z terče, ruční zadání, boti, úvodní hláška a časomíra Shooteru** do uvolnění čekají; fyzický stav se dál sleduje, staré šipky se nepřebírají. Během přípravy neběží pojistka automatického resetu. Po chybě příkazu, odpojení nebo **30 sekundách celkového čekání** zůstane volba **Zkusit znovu** / **Pokračovat bez kalibrace**, bez automatického opakování. Přeskočit lze i v průběhu; již odeslanou kalibraci v Autodarts to nezastaví a běžný vstup dál respektuje fyzický stav terče. Ukončení / nahrazení hry ruší čekající přípravu a její opožděné odpovědi nesmějí starou hru obnovit. Vypnutí volby nebo Autodarts uvolní čekání.
 
-Automatické testy pokrývají stavový průběh, skutečnou cestu spojení přes simulované Tauri, souběh s automatickým resetem i integraci všech her. Dialog je vizuálně ověřený v odděleném IAB se simulovaným příkazem v běžném i úzkém okně; přepínač také v nativním Windows okně. **Skutečné trvání a průběh kalibrace na fyzickém terči zbývá ověřit.** Instalační balíčky Windows 0.1.19 a Linux 0.1.18 tuto automatizaci neobsahují.
+Automatické testy pokrývají stavový průběh, skutečnou cestu spojení přes simulované Tauri, souběh s automatickým resetem i integraci všech her. Dialog je vizuálně ověřený v odděleném IAB se simulovaným příkazem v běžném i úzkém okně; přepínač také v nativním Windows okně. **Skutečné trvání a průběh kalibrace na fyzickém terči zbývá ověřit.** Linux vydání 0.1.21 tuto automatizaci obsahuje; Windows balíček 0.1.19 zůstává starší.
 
 ## Volitelný automatický reset při zaseknutém vyjímání
 

@@ -1,6 +1,6 @@
 # Shooter
 
-Dokončený ve zdrojích 4. 12. 2026. **Shooter je dostupný z Domů a Hra bez DEV.** Verze zdrojů zůstává 0.1.19. Samostatná Windows EXE v `outputs/windows/0.1.19/` ani Linux vydání 0.1.18 tyto nové varianty a zpřístupnění neobsahují; instalační balíčky se nyní nesestavovaly.
+**Shooter je dostupný z Domů a Hra bez DEV.** Nové varianty, losovací terč a časomíra 3 / 5 / 8 s jsou součástí [Linux vydání 0.1.21](https://github.com/nerusilj/sipky/releases/tag/v0.1.21) z 6. 12. 2026. Samostatná Windows EXE v `outputs/windows/0.1.19/` zůstává starší.
 
 ## Varianty a podklady
 

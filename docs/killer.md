@@ -1,6 +1,6 @@
 # Killer
 
-Nový samostatný režim pro **2–8 různých hráčů**, včetně botů. Je dostupný na Domů i v přípravě Hra bez zapínání DEV. Změna ze 4. 12. 2026 je pouze ve zdrojích; samostatná Windows EXE 0.1.19 a Linux vydání 0.1.18 Killer neobsahují.
+Nový samostatný režim pro **2–8 různých hráčů**, včetně botů. Je dostupný na Domů i v přípravě Hra bez zapínání DEV. Killer je součástí Linux vydání 0.1.21 z 6. 12. 2026; samostatná Windows EXE 0.1.19 jej zatím neobsahuje.
 
 ## Pravidla a původ
 

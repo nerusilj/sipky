@@ -74,7 +74,7 @@ Používejte jeden správce balíčků. Součástí dodávky je `pnpm-lock.yaml`
 ## Co funguje v základu
 
 - Horní lišta se stavem Autodarts a menu Domů, Hra, Hráči, Nastavení a volitelné DEV. Turnaje zatím nejsou součástí aplikace.
-- Domů nabízí hry X01, Cricket, Shooter, Killer a stav připojení terče. Shooter je ve zdrojích dostupný bez DEV: Klasický podle Karella Premium Silver (stejný cíl na celé kolo, S/D/T za 1/2/3 a střed 2/4) i původní Nový cíl po šipce. Kola nebo závod na 15 bodů, volitelný čas, opravy, boti a TV; podrobnosti [Shooter](docs/shooter.md). Samostatná Windows EXE 0.1.19 a Linux vydání 0.1.18 toto dokončení ještě neobsahují.
+- Domů nabízí hry X01, Cricket, Shooter, Killer a stav připojení terče. Shooter je ve zdrojích dostupný bez DEV: Klasický podle Karella Premium Silver (stejný cíl na celé kolo, S/D/T za 1/2/3 a střed 2/4) i původní Nový cíl po šipce. Kola nebo závod na 15 bodů, volitelný čas, opravy, boti a TV; podrobnosti [Shooter](docs/shooter.md). Linux vydání 0.1.21 toto dokončení obsahuje; samostatná Windows EXE 0.1.19 zůstává starší.
 - **X01 (rychlá volba 301/501, další 101/201/401/601/701)** (dlaždice na Domů nebo sekce Hra):
   - Nastavení: až 8 hráčů, náhodné / zvolené pořadí, 1–5 vítězných legů nebo hra dokola, Double / Straight Out, pořadí dalšího legu, limit kol a počet hráčů, kteří musí zavřít.
   - Přehoz pod nulou, při Double Out i zbytek 1 a nula bez doublu. Po limitu kol rozhoduje rozhoz na střed se souřadnicemi terče a opakováním při shodě.

@@ -1,8 +1,24 @@
 # Sestavení pro Xubuntu x86_64
 
+## Vydání 0.1.21 — 6. 12. 2026
+
+Nejnovější stabilní vydání je **[0.1.21](https://github.com/nerusilj/sipky/releases/tag/v0.1.21)**. Obsahuje dokončený Shooter s velkým losovacím terčem, automatickým odpočtem a časem 3 / 5 / 8 sekund na šipku, Killer, 12 kombinací Cricketu, společný vzhled podle X01 a nové ovládání / kalibraci Autodarts. [Poznámky vydání](releases/0.1.21.md).
+
+[GitHub Actions 47655250557](https://github.com/nerusilj/sipky/actions/runs/47655250557) na Ubuntu 24.04 provedl **370 Node a 13 Rust testů**, produkční frontend, sestavení a kontrolu všech tří DEB včetně skutečné syntézy obou hlasů. Zdrojový commit `d94f58e`, tag `v0.1.21`, větev `codex/release-0.1.21`. WSL se nepoužilo.
+
+Všechny potřebné balíčky jsou přímo u tohoto vydání: aplikace **9 866 002 B**, zvuky 1.0.1 **26 843 608 B** a hlasatel 1.0.0 **434 933 792 B**, doplněné manifestem a kontrolními součty. Původní starší Releases doplňků již nejsou dostupné, proto byly doplňky sestavené z nezměněných zdrojů a připnutých modelů přímo pro tento release. Jejich verze zůstávají stejné a již nainstalované kompatibilní doplňky se znovu nestahují.
+
+Pro aktualizaci s kompatibilními doplňky stačí:
+
+```bash
+sudo apt install ./sipky_0.1.21_amd64.deb
+```
+
+Při první instalaci stáhněte všechny tři DEB ze stejného vydání a nainstalujte je společně. GitHub digesty všech příloh odpovídají publikovanému SHA256SUMS. Lokálně v `outputs/linux/0.1.21/` jsou manifest, součty, instalační poznámky a `github-release-verification.json`; kvůli timeoutům hostového připojení zde nejsou úplné DEB. Stav `PUBLISHED_VERIFIED_IN_CI` výslovně odlišuje úspěšné sestavení / ověření na Linux runneru od místní kopie a od fyzické instalace na cílovém Linuxu. Windows balíček zůstává 0.1.19, TV hosting se neaktualizoval.
+
 ## Vydání 0.1.18 — 29. 11. 2026
 
-Nejnovější stabilní vydání je **[0.1.18](https://github.com/nerusilj/sipky/releases/tag/v0.1.18)**. Zahrnuje sjednocené ovládání, dialogy, formuláře, přepínače, stavové zprávy, rozbalovací sekce a tabulky statistik podle principů Carbonu. Přehled je v [poznámkách vydání](releases/0.1.18.md). [GitHub Actions 46266079075](https://github.com/nerusilj/sipky/actions/runs/46266079075) úspěšně dokončil sestavení, 13 Rust testů, 241 Node testů, produkční frontend a kontrolu DEB. Zdrojový commit `eea90c4`, tag `v0.1.18`, větev `codex/release-0.1.18`. WSL se nepoužilo.
+Historické stabilní vydání **[0.1.18](https://github.com/nerusilj/sipky/releases/tag/v0.1.18)**. Zahrnuje sjednocené ovládání, dialogy, formuláře, přepínače, stavové zprávy, rozbalovací sekce a tabulky statistik podle principů Carbonu. Přehled je v [poznámkách vydání](releases/0.1.18.md). [GitHub Actions 46266079075](https://github.com/nerusilj/sipky/actions/runs/46266079075) úspěšně dokončil sestavení, 13 Rust testů, 241 Node testů, produkční frontend a kontrolu DEB. Zdrojový commit `eea90c4`, tag `v0.1.18`, větev `codex/release-0.1.18`. WSL se nepoužilo.
 
 Aplikace má **9 858 568 B** (přibližně 9,9 MB). Stažený DEB, manifest a kontrolní součty v `outputs/linux/0.1.18/` mají ověřené SHA-256 proti GitHubu i SHA256SUMS, metadata DEB a závislosti. Důkaz `github-release-verification.json`, stav `build-status.txt` COMPLETE. Fyzická instalace na cílovém Linuxu zbývá.
 
@@ -48,7 +64,7 @@ Pro běžnou opravu ponechte `scripts/linux-components.json` beze změny. Při z
 
 V prvním vydání po 0.1.8 s panelem **Verze aplikace** bude potřeba jednou nainstalovat nový DEB ručně. Panel potom kontroluje nejnovější stabilní vydání přímo v `nerusilj/sipky`. Tlačítko **Aktualizovat** je dostupné v nainstalované dělené verzi DEB pro x86_64. Vydání poskytuje `linux-components.json`, podle kterého aplikace dohledá chybějící nebo nekompatibilní zvuky a hlasatel. Stažené soubory ověří podle SHA-256 z GitHubu a předá je APT po potvrzení systémového dialogu. Po úspěšné instalaci aplikaci restartujte. Windows a AppImage zobrazují stav verze a odkaz na dostupné vydání.
 
-Ve zdrojích od 4. 12. 2026 je ruční **Zkontrolovat aktualizace** v **Nastavení → Systém → Pokročilé a informace o aplikaci** spolu s úplným stavem aktualizací a případným odkazem na vydání. Domů ukazuje panel pouze při nalezené nové verzi a neobsahuje odkaz na GitHub. Automatická kontrola po spuštění zůstává. Tato změna zatím není v balíčcích Windows 0.1.19 ani Linux 0.1.18.
+Ve zdrojích od 4. 12. 2026 je ruční **Zkontrolovat aktualizace** v **Nastavení → Systém → Pokročilé a informace o aplikaci** spolu s úplným stavem aktualizací a případným odkazem na vydání. Domů ukazuje panel pouze při nalezené nové verzi a neobsahuje odkaz na GitHub. Automatická kontrola po spuštění zůstává. Tato změna je součástí Linux vydání 0.1.21; Windows balíček 0.1.19 zůstává starší.
 
 Po odeslání commitu na GitHub označte stejný commit tagem a odešlete tag. Pro první vydání je postup následující.
 

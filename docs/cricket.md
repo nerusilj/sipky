@@ -1,6 +1,6 @@
 # Cricket — bodování a varianty čísel
 
-Aktuální zdroje nabízejí Cricket pro 1–8 hráčů se třemi způsoby bodování a čtyřmi variantami čísel, celkem 12 kombinací. Rozšíření z 3. 12. 2026 je pouze ve zdrojích; samostatná Windows EXE 0.1.19 i Linux vydání 0.1.18 stále obsahují původní klasický Cricket s body sobě.
+Aktuální zdroje nabízejí Cricket pro 1–8 hráčů se třemi způsoby bodování a čtyřmi variantami čísel, celkem 12 kombinací. Rozšíření je součástí Linux vydání 0.1.21 z 6. 12. 2026; samostatná Windows EXE 0.1.19 zůstává u původního klasického Cricketu s body sobě.
 
 ## Volby před hrou
 
