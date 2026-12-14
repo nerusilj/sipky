@@ -2,6 +2,12 @@ name: Televizní obrazovka
 
 on:
   workflow_dispatch:
+    inputs:
+      artifact_commit:
+        description: 'Volitelný commit s ověřeným receiverem v tv-release (jinak sestavit ze zdrojů)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -22,11 +28,29 @@ jobs:
         with:
           node-version: '24'
       - name: Sestavit televizní obrazovku
+        if: inputs.artifact_commit == ''
         run: |
           npm install --global pnpm@11.25.0
           pnpm install --frozen-lockfile
           pnpm build:cast
           cp dist-cast/receiver.html dist-cast/index.html
+      - name: Ověřit odkaz na připravenou obrazovku
+        if: inputs.artifact_commit != ''
+        env:
+          TV_ARTIFACT_COMMIT: ${{ inputs.artifact_commit }}
+        run: '[[ "$TV_ARTIFACT_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v4
+        if: inputs.artifact_commit != ''
+        with:
+          ref: ${{ inputs.artifact_commit }}
+          path: prepared-tv
+          persist-credentials: false
+      - name: Převzít ověřenou televizní obrazovku
+        if: inputs.artifact_commit != ''
+        run: |
+          (cd prepared-tv/tv-release && sha256sum --check SHA256SUMS)
+          mkdir -p dist-cast
+          cp -a prepared-tv/tv-release/. dist-cast/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist-cast
