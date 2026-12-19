@@ -1,0 +1,7 @@
+{
+  "version": "0.1.25",
+  "sourceCommit": "ae1ea4488b2128654eec54c8b208e13ea9dc6884",
+  "builtAt": "2026-12-19T19:10:38.065Z",
+  "kind": "chromecast-shooter-fix",
+  "compatibleWindowsVersion": "0.1.24"
+}
