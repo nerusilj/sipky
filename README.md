@@ -1,10 +1,12 @@
-# Šipky · Windows + TV test 0.1.24 / Linux 0.1.21
+# Šipky · Windows 0.1.24 / TV 0.1.25 / Linux 0.1.21
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
 Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3–10 sekund. Linuxové vydání 0.1.21 zahrnuje dosavadní rozšíření, sjednocení vzhledu podle X01 a opravy časomíry; podrobnosti v [poznámkách vydání](docs/releases/0.1.21.md). Kompletní [Windows + TV test 0.1.24](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24) obsahuje samostatnou aplikaci, zvuky, offline hlasy a aktuální nasazený Chromecast receiver.
 
 **Stav: hry automaticky zpracovávají lokální Autodarts Board Manager (`ws://<host>:3180/api/events`).** Zpracování je ověřené záznamy 1 167 skutečných událostí z 11. 10. 2026 i přehráním přes WebSocket v prohlížeči. Účet Autodarts ani cloud nejsou potřeba. Windows aplikace se sestavuje včetně místního hlasatele. Podrobný návod a rozsah najdete v [herním režimu](docs/herni-rezim.md).
+
+TV přijímač má navazující [opravu 0.1.25](docs/releases/0.1.25.md): omezené panely Shooteru podle X01 a ruleta bez překreslování celého terče každý snímek. Stačí odpojit a znovu připojit TV; funguje s Windows 0.1.24.
 
 ## Předpoklady
 
