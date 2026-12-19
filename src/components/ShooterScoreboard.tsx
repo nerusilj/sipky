@@ -9,7 +9,7 @@ import { shooterDartLabel, shooterDartPoints, shooterShotSeconds, shooterTargetL
 import type { ShooterScore } from '../game/shooterPresentation.ts';
 import { shooterWheelTarget } from '../game/shooterPresentation.ts';
 import type { ShooterClock } from '../game/shooterStore.ts';
-import { gamePanelLayout } from '../game/panelLayout.ts';
+import { gamePanelLayout, tvPanelLayout } from '../game/panelLayout.ts';
 
 export function shooterClockText(clock: ShooterClock): string {
   switch (clock.phase) {
@@ -34,18 +34,22 @@ export function shooterClockText(clock: ShooterClock): string {
 export function ShooterPlayers({ score, readOnly = false }: { score: ShooterScore; readOnly?: boolean }) {
   const activePlayer = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [tileHeight, setTileHeight] = useState(() => gamePanelLayout(1260, 674).tileHeight);
+  const [size, setSize] = useState({ width: 1260, height: 674 });
   useLayoutEffect(() => {
-    const viewport = list.current?.parentElement;
-    if (readOnly || !viewport) return;
-    const update = (width: number, height: number) => setTileHeight(gamePanelLayout(width, Math.max(1, height - 4)).tileHeight);
-    update(viewport.clientWidth, viewport.clientHeight);
-    const observer = new ResizeObserver(() => update(viewport.clientWidth, viewport.clientHeight));
+    const viewport = readOnly ? list.current : list.current?.parentElement;
+    if (!viewport) return;
+    const update = () => {
+      const width = Math.max(1, viewport.clientWidth - (readOnly ? 4 : 0)), height = Math.max(1, viewport.clientHeight - 4);
+      setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [readOnly]);
+  const layout = readOnly ? tvPanelLayout(size.width, size.height, score.players.length) : gamePanelLayout(size.width, size.height);
   useEffect(() => { if (!readOnly) activePlayer.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [score.current, score.finished, readOnly]);
-  return <div ref={list} className={`shooter-players${!readOnly ? ' game-player-list--tiles' : ''}${score.players.length > 1 ? ' shooter-players--many' : ''}${score.players.length > 6 ? ' shooter-players--crowded' : ''}`} style={{ '--shooter-player-count': score.players.length, '--shooter-player-rows': Math.ceil(score.players.length / 2), '--game-player-columns': Math.min(2, score.players.length), '--game-tile-height': `${tileHeight}px` } as CSSProperties} aria-label="Skóre hráčů">{score.players.map((player, i) => {
+  return <div ref={list} className={`shooter-players game-player-list--tiles${score.players.length > 1 ? ' shooter-players--many' : ''}${score.players.length > 6 ? ' shooter-players--crowded' : ''}`} style={{ '--game-player-columns': readOnly ? layout.columns : Math.min(2, score.players.length), '--game-tile-width': `${layout.tileWidth}px`, '--game-tile-height': `${layout.tileHeight}px` } as CSSProperties} aria-label="Skóre hráčů">{score.players.map((player, i) => {
     const active = !score.finished && i === score.current;
     const attempts = score.attempts[i];
     const hits = score.hitCounts?.[i] ?? score.points[i];
@@ -104,7 +108,7 @@ export function ShooterTarget({ score, clock, showConnectionStatus = true }: { s
   const showClock = !suspended && !drawing && !sounding && !announcing && clock.phase !== 'running' && clock.phase !== 'off' && clock.phase !== 'finished' && clock.phase !== 'bot' && (showConnectionStatus || clock.phase !== 'offline');
   const clockLabel = score.finished ? 'Hra dokončena' : completed && clock.phase === 'off' ? 'Kolo dokončeno' : clock.phase === 'off' ? '' : shooterClockText(clock);
   return <section className={`shooter-target shooter-target--wheel card${drawing ? ' shooter-target--drawing' : ''}${clock.phase === 'timeout' ? ' shooter-expired' : ''}`} aria-label="Vylosovaný cíl">
-    <ShooterDrawWheel clock={clock} seconds={seconds} target={target} rotateBoard={score.settings.rotateBoard} rotationKey={rotationKey} />
+    <ShooterDrawWheel clock={clock} seconds={seconds} target={target} rotateBoard={score.settings.rotateBoard} rotationKey={rotationKey} timerKey={`${score.round}:${score.current}:${dartIndex}`} />
     {(showClock || score.finished || completed && !suspended && !drawing && !sounding && !announcing) && <div className="shooter-clock shooter-wheel-status" role="status">
       {clockLabel && <span>{clockLabel}</span>}
     </div>}

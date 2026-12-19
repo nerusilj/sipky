@@ -42,7 +42,7 @@ const NAV: { id: Section; label: string; Icon: ComponentType<{ size?: number }> 
 
 export default function App() {
   const [section, setSection] = useState<Section>('home');
-  const [mode, setMode] = useState<GameMode>('x01');
+  const [mode, setMode] = useState<GameMode>();
   const [pendingMode, setPendingMode] = useState<GameMode>('x01');
   const [setupRevision, setSetupRevision] = useState(0);
   const [leave, setLeave] = useState<'close' | 'newGame'>();
@@ -70,7 +70,7 @@ export default function App() {
     : lastPlayedMode ? `Příprava poslední hry: ${GAME_MODE_LABELS[lastPlayedMode]}` : 'Vybrat herní režim';
   const openLastGame = () => {
     if (hasGame) { setSection('game'); return; }
-    if (!lastPlayedMode) { setSection('home'); return; }
+    if (!lastPlayedMode) { setMode(undefined); setSection('game'); return; }
     setSetupRevision(revision => revision + 1);
     setMode(lastPlayedMode); setSection('game');
   };
@@ -137,7 +137,7 @@ export default function App() {
         <div className="page-heading"><div><h1>Hra</h1><p>Vyberte herní režim, hráče a pravidla.</p></div></div>
         <GameModeCards compact selected={mode} onSelect={newGame} disabled={update.installing} />
       </div>}
-      {current === 'game' && (mode === 'killer' ? <KillerPage key={setupRevision} {...gameActions} /> : mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}
+      {current === 'game' && mode && (mode === 'killer' ? <KillerPage key={setupRevision} {...gameActions} /> : mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}
       {current === 'players' && <PlayersPage />}
       {current === 'settings' && <SettingsPage onGame={hasGame ? () => setSection('game') : undefined} update={update} gameRunning={isAnyGameRunning()} />}
       {current === 'dev' && <DevPage onSettings={() => setSection('settings')} />}

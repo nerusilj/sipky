@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gamePanelLayout } from '../src/game/panelLayout.ts';
+import { gamePanelLayout, tvPanelLayout } from '../src/game/panelLayout.ts';
 
 test('panely drží rozumné meze a vejdou se do řádku s nejvýše třemi sloupci', () => {
   for (const width of [240, 320, 500, 734, 900, 1108, 1400, 1920, 4000]) {
@@ -31,4 +31,18 @@ test('tři sloupce přejdou na dva a pak na jeden před zmenšením pod čitelno
   assert.equal(gamePanelLayout(733, 700).columns, 1);
   assert.equal(gamePanelLayout(320, 700).tileWidth, 320);
   assert.equal(gamePanelLayout(2000, 2000).tileWidth, 480);
+});
+
+test('TV: 1–8 panelů zachová výšku X01 bez natažení a vejde se bez posouvání', () => {
+  for (const height of [600, 850, 900]) for (let count = 1; count <= 8; count++) {
+    const width = count > 4 ? 956 : count > 1 ? 636 : 336;
+    const layout = tvPanelLayout(width, height, count);
+    const rows = Math.ceil(count / layout.columns);
+    assert.equal(layout.tileHeight, gamePanelLayout(width, height).tileHeight);
+    assert.ok(layout.tileHeight >= 270 && layout.tileHeight <= 360);
+    assert.ok(rows <= 2);
+    assert.ok(rows * layout.tileHeight + (rows - 1) * 14 <= height);
+    assert.ok(layout.columns * layout.tileWidth + (layout.columns - 1) * 14 <= width);
+    if (count === 1) assert.ok(layout.tileHeight < height);
+  }
 });

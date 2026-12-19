@@ -204,3 +204,7 @@ Panel Shooteru se nikdy neroztahuje na celou výšku okna podle počtu hráčů.
 Shooter od zdrojové úpravy 19. 12. 2026 přidává po skutečném hodu jednorázové zelené / červené rozsvícení vnějšího okraje, samostatnou SVG vrstvu nad časovým prstencem. r=274, měkký široký obrys 10 SVG / opacity .25 a jasný obrys 5 SVG, zelená #24cb82 při bodovaném zásahu / červená #ff6a6a při netrefě. Jeden 650ms průběh bez změny velikosti nebo blikající smyčky. Zlatý vybraný cíl i jeho číslo a standardní barvy terče zůstávají. V režimu omezeného pohybu stálá opacity .8 po stejnou krátkou dobu. Hráčské panely a typografie beze změny.
 
 Rozstřel při remíze Shooteru používá přímo BullOffArena / BullOffResults z X01, bez vlastní geometrie nebo menšího písma. Běžné karty / ruleta se během rozstřelu nahradí touto společnou arénou; horní tři hody Shooteru jsou skryté. Výsledky mají označení SHOOTER · ROZHOZ NA STŘED a tlačítko Zobrazit výsledek hry; X01 ponechává své dosavadní popisky.
+
+## TV Shooter: výška panelů a pohyb rulety — 19. 12. 2026
+
+Shooter sdílí s X01 tvPanelLayout a společné game-player-list--tiles. TV používá pevné vypočtené řádky 270–360 jednotek, nejvýše dvě řady a podle potřeby více sloupců; jedna karta nikdy nezaplní celou výšku okna. Terč a světlo jsou samostatné statické SVG v HTML vrstvách. Rotace přes Web Animations API používá původní cubic ease-out 3200 ms, meč po směru / volitelný terč proti směru, bílé jádro / zlatý obal a výsledek zůstávají. Žádné React setState v rAF; světlo ani terč se při každém TV snapshotu nerestartují.

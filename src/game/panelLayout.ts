@@ -13,3 +13,13 @@ export function gamePanelLayout(availableWidth: number, availableHeight: number)
   const tileHeight = Math.floor(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, (height - GAP) / 2)));
   return { columns, tileWidth, tileHeight, scoreSize: Math.round(tileHeight * .36), viewportHeight: height };
 }
+
+// TV nemá ruční posouvání: přidá sloupce pro nejvýše dva řádky,
+// výšku panelů dál určuje stejný prostorový výpočet jako X01.
+export function tvPanelLayout(availableWidth: number, availableHeight: number, playerCount: number) {
+  const layout = gamePanelLayout(availableWidth, availableHeight);
+  const columns = Math.max(1, Math.ceil(playerCount / 2), Math.min(layout.columns, playerCount));
+  const tileWidth = columns > layout.columns
+    ? Math.max(1, Math.floor((availableWidth - GAP * (columns - 1)) / columns)) : layout.tileWidth;
+  return { ...layout, columns, tileWidth };
+}

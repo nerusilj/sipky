@@ -2,6 +2,10 @@
 
 **Aktuální nasazení 19. 12. 2026: Windows + TV test 0.1.24.** [Vydání a kompletní Windows balíček](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Fyzický Chromecast, zvuk a Autodarts čekají na uživatelské vyzkoušení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
 
+## Oprava TV Shooteru 0.1.25 — 19. 12. 2026
+
+Navazující TV aktualizace zachovává kompatibilitu s Windows 0.1.24. Panely Shooteru sdílejí výpočet velikosti X01, výška již neroste s volným místem / malým počtem hráčů. Pro 1–8 hráčů zůstávají nejvýše dvě řady, všechny karty viditelné; výška je stejných 270–360 jednotek podle prostoru. Světelná ruleta používá samostatné kompozitní vrstvy terče / světla a jedinou Web Animations animaci na los. Geometrie / filtry se nepřekreslují přes React každý snímek a příchozí zprávy animaci nerestartují. Zachovaný zlatý výsledek, BULL a protisměrný volitelný terč. Prstenec má vlastní animaci bez změny pravidel nebo protokolu. Po nasazení TV odpojit / znovu připojit; výkon fyzického zařízení musí ověřit uživatel. Podrobnosti [TV 0.1.25](releases/0.1.25.md).
+
 ## Připojení v Šipkách
 
 1. Zapněte televizi a Chromecast. Notebook a Chromecast připojte ke stejné místní síti.

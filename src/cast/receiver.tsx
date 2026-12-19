@@ -14,7 +14,7 @@ import { KILLER_VARIANT_LABELS } from '../game/killerPresentation.ts';
 import { cricketRulesLabel } from '../game/cricketPresentation.ts';
 import { TrophyIcon } from '../components/Icons.tsx';
 import { legsText } from '../game/x01Presentation.ts';
-import { gamePanelLayout } from '../game/panelLayout.ts';
+import { tvPanelLayout } from '../game/panelLayout.ts';
 import Confetti from '../components/Confetti.tsx';
 import { EffectVisual } from '../components/EffectOverlay.tsx';
 import { preloadBeerNumbers } from '../components/BeerNumber.tsx';
@@ -88,13 +88,10 @@ function X01Players({ players }: { players: X01PlayersDisplay }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const layout = gamePanelLayout(size.width, size.height);
-  // V TV zobrazení musí zůstat všichni hráči viditelní i bez posouvání.
-  const columns = Math.max(1, Math.ceil(players.length / 2), Math.min(layout.columns, players.length));
-  const tileWidth = columns > layout.columns ? Math.floor((size.width - 14 * (columns - 1)) / columns) : layout.tileWidth;
+  const layout = tvPanelLayout(size.width, size.height, players.length);
   const style = {
-    '--game-columns': columns,
-    '--game-tile-width': `${tileWidth}px`,
+    '--game-columns': layout.columns,
+    '--game-tile-width': `${layout.tileWidth}px`,
     '--game-tile-height': `${layout.tileHeight}px`,
     '--game-score-size': `${layout.scoreSize}px`,
   } as CSSProperties;
@@ -122,7 +119,7 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
     {game.score.finished && !game.result && <section className="winner-panel card"><div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{game.score.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span>
       <h2>{game.score.winners.map(i => game.score.players[i].name).join(' · ')}</h2></div></div></section>}
     {game.result ? <BullOffResults state={game.result} caption="SHOOTER · ROZHOZ NA STŘED" /> : game.bull ? <BullOffArena {...game.bull} autodartsEnabled={snapshot.autodartsEnabled} />
-      : <div className={`shooter-workspace${game.score.players.length > 1 ? ' shooter-workspace--many' : ''}`}><ShooterPlayers score={game.score} readOnly /><ShooterTarget score={game.score} clock={game.clock} /></div>}
+      : <div className={`shooter-workspace${game.score.players.length > 1 ? ' shooter-workspace--many' : ''}${game.score.players.length > 4 ? ' shooter-workspace--wide' : ''}`}><ShooterPlayers score={game.score} readOnly /><ShooterTarget score={game.score} clock={game.clock} /></div>}
   </main>;
 
   if (game.mode === 'killer') return <main className="page game tv-game killer-game" data-game-mode="killer">

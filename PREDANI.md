@@ -2,6 +2,21 @@
 
 Aktualizováno 19. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
+## TV Shooter: omezené panely a animace bez překreslování — připravovaná TV 0.1.25
+
+- Uživatel na skutečné TV nahlásil natažené panely a trhaný los. Příčina panelů: readOnly obcházelo měření X01 a TV CSS používalo řádky 1fr. Shooter nově sdílí tvPanelLayout s X01, výška 270–360 podle prostoru a nezávisle na počtu hráčů, na TV nejvýše dvě řady / 1–4 sloupce a širší sloupec hráčů pro 5–8. Veřejný TV receiver 0.1.24 tuto opravu zatím neobsahuje.
+- Ruleta nově statické memo SVG vrstvy / předpočítaná geometrie, pohyb HTML vrstev přes Web Animations API. Shodná cubic ease-out 3200 ms, protisměr terče / světla a stabilní návaznost mezi losy, BULL se stáhne v posledních 20 %. Příchozí TV snapshoty animaci nerestartují. Prstenec má vlastní SVG animaci, bez React rAF renderů, nový timerKey identifikuje skutečnou šipku. Cleanup ruší i inicializuje animation refs pro StrictMode. Protokol / store / fyzické hody beze změny.
+- **466/466 Node testů**, 37,53 s (.test-tmp/tv-shooter-smooth-full.log), pnpm check a 33/33 cílených. Nový funkční test TV layoutu 1–8 hráčů / různé plochy: výška shodná s X01, nejvýše dvě řady, všechny karty uvnitř plochy.
+- Skutečný zdrojový receiver v prohlížeči přes testovací Cast rozhraní: 1–8 hráčů pro 720p / Full HD (reálně 1293×727 / 1939×1091), všechny výšky 360, všichni uvnitř seznamu, bez přetečení statistik / dokumentu. 38 snapshotů / los, pouze 1 animace světla + 1 terče, 228–234 rAF měřicích snímků za 3,9 s, průměr 16,7–17,2 ms; žádné každosnímkové SVG transform mutace (0–2 za los). Cíl 8, BULL, navazující 20 a vypnutý terč: správné směry / zastavení, BULL r=54, při vypnutí 0 změn terče. Konzole bez chyb / varování; viewport obnovený a tab zavřený. Toto není měření fyzického Chromecastu.
+- Před TV buildem zvýšeno na **0.1.25** v package / Tauri / Cargo / TV meta. Plán: pouze sestavit / ověřit / nasadit TV přijímač, bez nového Windows / Linux instalačního balíčku. Windows 0.1.24 se nepřepisuje, navazující oprava navigace i společné komponenty jsou pro desktop zatím ve zdrojích. Nasazení TV 0.1.25 v tomto zápisu ještě **není potvrzené**.
+
+## Hra bez historie: výběr režimů v sekci Hra — zdroje po 0.1.24
+
+- Na pokyn uživatele tlačítko **Hra** bez posledního skutečně spuštěného režimu otevře výběr X01 / Cricket / Shooter / Killer přímo v sekci Hra. Nevrací na Domů, žádná hra není automaticky vybraná a příprava / Začít hru se objeví až po zvolení režimu. Použitá stávající společná GameModeCards, názvy a geometrie zachované.
+- App.mode může být prázdný, nový start i otevření poslední hry dál nastaví konkrétní režim. S historií zůstává příprava poslední skutečně spuštěné hry, při existující hře návrat do hry. Herní pravidla / TV přijímač beze změny.
+- **pnpm check**, **3/3 tests/lastPlayed.test.ts**, **git diff --check** prošly. Izolovaný prohlížeč s prázdnou historií na samostatném originu 127.0.0.1:1423: Hra → jen čtyři nevybrané režimy bez přípravy / Začít hru; výběr a odpovídající příprava všech čtyř her; opakované Hra a návrat přes Domů znovu čistý výběr. Konzole bez chyb / varování, kontrolní tab zavřený. Plná herní sada kvůli třířádkové změně navigace neopakovaná.
+- **Pouze zdroje**, bez nového nativního / instalačního buildu nebo publikace. Vydané Windows + TV zůstávají **0.1.24** a tuto navazující úpravu zatím neobsahují; před novým sestavením zvýšit verzi. Běžící samostatná Windows aplikace nebyla měněná. Upravený také docs/herni-rezim.md. Starší historický popis „bez historie na Domů“ je tímto nahrazený.
+
 ## Vydané Windows + TV 0.1.24 — 19. 12. 2026
 
 - **Vydání dokončené:** https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24 — prerelease, tag **tv-v0.1.24**. Kompletní Windows ZIP **481 800 439 B**, TV receiver ZIP **33 114 682 B**, SHA256SUMS.txt a release-manifest.json. Všechny čtyři přílohy mají ověřenou velikost a GitHub SHA256 proti místním souborům. Linuxové DEB nebyly sestavované; stable / latest stále **v0.1.21**, ověřeno API. Verze 0.1.23 bylo pouze nezveřejněné kontrolní sestavení, kvůli následné opravě zvýšeno na 0.1.24.
