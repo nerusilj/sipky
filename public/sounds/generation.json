@@ -2200,6 +2200,18 @@
       "voice": "martin",
       "seed": 501,
       "output": "public/sounds/cs/martin/fun/gameon.wav"
+    },
+    "public/sounds/cs/eliska/target/bull.wav": {
+      "text": "Bul.",
+      "voice": "eliska",
+      "seed": 525,
+      "output": "public/sounds/cs/eliska/target/bull.wav"
+    },
+    "public/sounds/cs/martin/target/bull.wav": {
+      "text": "Bul.",
+      "voice": "martin",
+      "seed": 525,
+      "output": "public/sounds/cs/martin/target/bull.wav"
     }
   }
 }

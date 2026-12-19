@@ -40,4 +40,4 @@
 .game-screen [data-game-mode] .game-head .visit-total:not(.bust) span{color:var(--game-on-fill)}
 [data-game-mode] .visit-edit-icon{background:var(--game-fill);border-color:var(--game-fill);color:var(--game-on-fill)}
 .game-setup[data-game-mode] .game-setup-heading h2,
-.game[data-game-mode] .game-heading h1{color:var(--game-accent-light)}
+.game[data-game-mode] .game-heading h1{color:#f3f4f5}

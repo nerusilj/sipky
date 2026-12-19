@@ -1,5 +1,8 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setImmediate as turn } from 'node:timers/promises';
+import { TURN_SOUNDS } from '../src/caller/turnSounds.ts';
 
 const storage = new Map<string, string>([['sipky.soundEnabled', 'false']]);
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
@@ -24,6 +27,38 @@ const { isSoundEnabled, setSoundEnabled, isCallerEnabled, getCallerVoice, isEffe
 const { setCallerEnabled, setCallerVoice, setEffectsEnabled } = await import('../src/settings.ts');
 const { reactToVisit } = await import('../src/reactions.ts');
 const { dismissEffect, getActiveEffect } = await import('../src/effects/effects.ts');
+
+test('nový tón Shooteru trvá přesně jako skutečné MIMO a přirozeně dohasne, plná výherní fanfára zůstane celá', async () => {
+  const wav = readFileSync(new URL('../public/sounds/game/miss.wav', import.meta.url));
+  let dataSize = 0;
+  for (let offset = 12; offset + 8 <= wav.length;) {
+    const size = wav.readUInt32LE(offset + 4);
+    if (wav.toString('ascii', offset, offset + 4) === 'data') { dataSize = size; break; }
+    offset += 8 + size + size % 2;
+  }
+  assert.ok(dataSize > 0);
+  assert.equal(TURN_SOUNDS.shooterHit.durationMs, dataSize / wav.readUInt32LE(28) * 1000);
+  const hitWav = readFileSync(new URL('../public/sounds/game/shooter-hit.wav', import.meta.url));
+  assert.equal(hitWav.readUInt32LE(40) / hitWav.readUInt32LE(28) * 1000, TURN_SOUNDS.shooterHit.durationMs);
+  assert.ok(hitWav.subarray(-4410).every(byte => byte === 0), 'tón dozněl před koncem souboru, nevzniká useknutí');
+  const originalSound = isSoundEnabled();
+  try {
+    mock.timers.enable({ apis: ['setTimeout'] }); setSoundEnabled(true);
+    let finished = false;
+    const hit = caller.enqueueTurnSound('shooterHit').then(() => { finished = true; });
+    await turn();
+    const audio = AudioStub.instances.at(-1)!;
+    assert.equal(audio.url, '/sounds/game/shooter-hit.wav');
+    mock.timers.tick(849); await turn();
+    assert.equal(finished, false); assert.equal(audio.paused, false);
+    mock.timers.tick(1); await hit;
+    assert.equal(finished, true); assert.equal(audio.paused, true);
+    const win = caller.enqueueTurnSound('checkout'); await turn();
+    const full = AudioStub.instances.at(-1)!;
+    mock.timers.tick(850); await turn(); assert.equal(full.paused, false);
+    full.finish(); await win;
+  } finally { caller.stop(); mock.timers.reset(); setSoundEnabled(originalSound); AudioStub.instances = []; }
+});
 
 test('Radkovina zobrazí animaci a ohlásí pouze součet 29 oběma hlasy; Ambrožovka má dál vlastní hlášku', async () => {
   const voiceBefore = getCallerVoice(), callerBefore = isCallerEnabled(), soundBefore = isSoundEnabled();

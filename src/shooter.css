@@ -1,7 +1,25 @@
 /* Shooter sdílí klávesnici, terč a herní lišty s X01/Cricketem. */
 .shooter-rule-note{color:var(--game-accent-light)}
+.game-screen .game-head .visit-strip.shooter-visit{grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr)) minmax(0,.85fr)}
+.shooter-progress{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;padding:6px 8px;container-type:inline-size;color:#fff;text-align:center;border-inline-end:1px solid #ffffff14}
+.shooter-progress>strong{white-space:nowrap}
+.game-screen .game-head .shooter-visit :is(.shooter-progress>strong,.visit-slot>strong,.visit-total>strong){font-family:inherit;font-size:clamp(18px,3vw,36px);font-weight:850;line-height:1;letter-spacing:-1px}
+.shooter-throw-symbol{display:inline-flex;align-items:center;justify-content:center}
+.game-screen .game-head .shooter-visit .shooter-throw-symbol>svg{width:1em;height:1em;flex:none}
+.shooter-progress-caption{font-size:var(--game-label-size);font-weight:600;line-height:1.15;overflow-wrap:normal}
+.shooter-progress--last{background:#e5ad4a;color:#1b1408}
+.tv-stage.game-screen .game-head .shooter-visit :is(.shooter-progress>strong,.visit-slot>strong,.visit-total>strong){font-size:42px}
+@media(max-width:600px){
+  .game-screen:not(.tv-stage) .game-head .shooter-visit .visit-slot[aria-pressed=true]{padding-inline:6px;padding-block:4px 28px}
+  .game-screen:not(.tv-stage) .shooter-visit .visit-edit-icon{top:auto;bottom:3px;right:50%;transform:translateX(50%)}
+}
 .shooter-workspace{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:var(--game-panel-gap);flex:1 1 0;min-height:0;min-width:0;overflow:auto;align-items:stretch}
 .shooter-with-keypad{grid-template-columns:minmax(240px,280px) minmax(0,1fr) minmax(280px,360px)}
+.game-screen:not(.tv-stage) .shooter-workspace{grid-template-columns:minmax(440px,1.05fr) minmax(260px,.95fr);grid-template-rows:minmax(0,1fr)}
+.game-screen:not(.tv-stage) .shooter-with-keypad{grid-template-columns:minmax(480px,1.2fr) minmax(260px,.85fr) minmax(280px,.85fr)}
+.game-screen:not(.tv-stage) .shooter-workspace>.shooter-target{grid-column:2;grid-row:1}
+.game-screen:not(.tv-stage) .shooter-workspace>.shooter-players{grid-column:1;grid-row:1}
+.game-screen:not(.tv-stage) .shooter-workspace>.shooter-keypad{grid-column:3;grid-row:1}
 .shooter-players{display:grid;grid-template-rows:repeat(var(--shooter-player-count),minmax(168px,1fr));gap:var(--game-panel-gap);min-width:0;min-height:0;overflow:auto;align-content:start;padding:2px;scrollbar-gutter:stable}
 .shooter-player{display:flex;flex-direction:column;gap:10px;padding:14px 18px;min-width:0;min-height:168px;border:1px solid var(--line)}
 .shooter-player .player-tag{min-width:0;max-width:100%}
@@ -19,35 +37,71 @@
 .shooter-target-number>strong.shooter-bull-target{font-size:clamp(72px,9vw,140px)}
 .shooter-rules-description{line-height:1.7}
 .shooter-setup .segmented{max-width:100%}
-.shooter-setup .shooter-time-choice{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.shooter-setup .shooter-rounds-choice{display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.shooter-setup .shooter-rounds-choice>button{padding-inline:6px;min-width:0}
+.shooter-setup .shooter-time-choice{display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+.shooter-setup .shooter-time-choice>button:nth-child(-n+2){grid-column:span 2}
 .shooter-rule-note{font-size:16px;line-height:1.5}
 .shooter-time-draw{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:var(--game-label-size)}
 .shooter-time-draw>strong{font-size:64px;color:#fff}
 .shooter-target:has(.shooter-time-draw){min-height:420px}
 .shooter-target.shooter-target--drawing{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:4px;min-height:320px;background:var(--panel)}
-.shooter-draw-wheel{position:relative;display:grid;grid-template-rows:minmax(0,1fr);justify-items:center;align-items:center;width:100%;height:100%;min-height:0}
-.shooter-draw-heading{position:absolute;top:12px;left:14px;z-index:1;font-size:22px;font-weight:600;line-height:1.3;color:#f4f5f7}
-.shooter-wheel-svg{display:block;width:100%;height:100%;max-width:760px;min-height:0;overflow:visible}
-.shooter-wheel-halo{fill:none;stroke:var(--game-edge);stroke-width:4}
+.shooter-draw-wheel{--wheel-sweep:#ffca50;--wheel-sweep-core:#fffef8;--wheel-result:#ffd66b;--wheel-result-edge:#fff0b0;position:relative;display:grid;grid-template-rows:minmax(0,1fr);justify-items:center;align-items:center;width:100%;height:100%;min-height:0}
+.shooter-wheel-svg{display:block;width:100%;height:100%;max-width:960px;min-height:0;overflow:visible}
+.shooter-wheel-halo{fill:var(--wheel-surround);stroke:var(--game-edge);stroke-width:1}
+.shooter-wheel-track{fill:none;stroke:var(--game-edge);stroke-width:6;opacity:.65}
+.shooter-wheel-lights circle{fill:var(--game-edge)}
+.shooter-wheel-lights .is-major{fill:var(--wheel-wire);opacity:.5}
 .shooter-wheel-rim{fill:var(--wheel-surround);stroke:var(--wheel-wire);stroke-width:1}
-.shooter-wheel-rotor{transform-box:view-box;transform-origin:50% 50%;transition:transform 100ms linear}
+/* Světelný bod obíhá terč; volitelné otočení celé skupiny řídí SVG. */
+.shooter-draw-wheel.is-concealed .shooter-wheel-targets{opacity:.35}
+.shooter-wheel-sector{transform-box:view-box;transform-origin:240px 240px;transform:scale(1);transition:transform 240ms cubic-bezier(.2,.7,.25,1),filter 240ms ease,opacity 240ms ease}
+.shooter-wheel-sector.is-chosen{transform:scale(1.15);filter:drop-shadow(0 0 3px #ffd36b99) drop-shadow(0 3px 4px #000b)}
+.shooter-draw-wheel.is-revealed .shooter-wheel-sector:not(.is-chosen){opacity:.8}
+.shooter-wheel-sector>path{transition:opacity 260ms}
+.shooter-draw-wheel.is-selecting .shooter-wheel-sector>path{opacity:.85}
+.shooter-draw-wheel.is-selecting .shooter-wheel-sector text{opacity:.9}
 .shooter-wheel-sector>path:first-child{fill:var(--wheel-dark);stroke:var(--wheel-wire);stroke-width:.7}
 .shooter-wheel-sector.is-light>path:first-child{fill:var(--wheel-light)}
 .shooter-wheel-sector :is(.shooter-wheel-triple,.shooter-wheel-double){fill:var(--wheel-red);stroke:var(--wheel-wire);stroke-width:.7}
 .shooter-wheel-sector.is-light :is(.shooter-wheel-triple,.shooter-wheel-double){fill:var(--wheel-green)}
-.shooter-wheel-sector text{font-family:var(--game-score-font);font-size:28px;font-weight:400;fill:var(--wheel-numbers)}
-.shooter-wheel-hub{fill:var(--wheel-surround);stroke:var(--wheel-wire);stroke-width:1}
-.shooter-wheel-center,.shooter-wheel-center-time,.shooter-wheel-reduced-placeholder{font-family:var(--game-score-font);font-weight:400;fill:#fff}
-.shooter-wheel-center{font-size:64px}.shooter-wheel-center.is-bull{font-size:44px}
-.shooter-wheel-center-time{font-size:30px;fill:var(--wheel-numbers)}
-.shooter-wheel-reduced-placeholder{display:none;font-size:64px}
-.shooter-wheel-pointer{fill:#fff;stroke:var(--game-fill);stroke-width:3;stroke-linejoin:round}
-.shooter-wheel-sector.is-chosen>path:first-child{fill:var(--game-accent);stroke:#fff;stroke-width:3}
-.shooter-wheel-sector.is-chosen text{fill:var(--game-accent-light)}
-.is-revealed .shooter-wheel-halo{stroke:var(--game-accent-light);filter:drop-shadow(0 0 9px var(--game-accent))}
-.is-revealed .shooter-draw-heading{color:var(--game-accent-light)}
-@media(max-width:800px){.shooter-draw-wheel{grid-template-rows:auto minmax(0,1fr);gap:8px}.shooter-draw-heading{position:static;font-size:20px}.shooter-target.shooter-target--drawing{padding:10px}}
-@media(prefers-reduced-motion:reduce){.shooter-wheel-rotor{transition:none}.shooter-draw-wheel:not(.is-revealed) .shooter-wheel-rotor{transform:none!important}.shooter-draw-wheel:not(.is-revealed) :is(.shooter-wheel-center,.shooter-wheel-center-time){display:none}.shooter-draw-wheel:not(.is-revealed) .shooter-wheel-reduced-placeholder{display:block}}
+.shooter-wheel-sector text{font-family:var(--game-score-font);font-size:44px;font-weight:400;fill:var(--wheel-numbers)}
+.shooter-wheel-bull{filter:saturate(.75)}
+.shooter-wheel-bull circle{stroke:var(--wheel-wire);stroke-width:1}
+.shooter-wheel-bull-outer{fill:var(--wheel-green)}
+.shooter-wheel-bull-inner{fill:var(--wheel-red)}
+.shooter-wheel-bull.is-chosen{opacity:1;filter:drop-shadow(0 0 9px #ffd36b99)}
+.shooter-wheel-bull.is-chosen circle{fill:var(--wheel-result);stroke:var(--wheel-result-edge);stroke-width:3}
+.shooter-wheel-bull.is-chosen .shooter-wheel-bull-inner{stroke-opacity:.35}
+.shooter-wheel-bull-result{font-family:var(--game-score-font);font-size:38px;font-weight:400;fill:#211807}
+.shooter-wheel-sector.is-chosen>path:first-child{fill:#3d2c12;stroke:var(--wheel-result);stroke-width:2}
+.shooter-wheel-sector.is-chosen :is(.shooter-wheel-triple,.shooter-wheel-double){fill:#b68020;stroke:var(--wheel-result);stroke-width:1.5}
+.shooter-wheel-number-band{fill:var(--wheel-result);stroke:var(--wheel-result-edge);stroke-width:2}
+.shooter-wheel-sector .shooter-wheel-result-outline{fill:none;stroke:var(--wheel-result-edge);stroke-width:3.2;stroke-linejoin:round}
+.shooter-wheel-sector.is-chosen text{fill:#211807}
+.shooter-wheel-beam{fill:var(--wheel-sweep)}
+.shooter-wheel-blade path{fill:none;stroke-linecap:round}
+.shooter-wheel-blade-glow{stroke:var(--wheel-sweep);stroke-width:14}
+.shooter-wheel-blade-core{stroke:var(--wheel-sweep-core);stroke-width:4}
+.shooter-wheel-comet path{fill:none;stroke:var(--wheel-sweep);stroke-linecap:round}
+.shooter-wheel-comet .shooter-wheel-comet-core{stroke:var(--wheel-sweep-core)}
+.shooter-wheel-comet-head{fill:var(--wheel-sweep)}
+.shooter-wheel-comet-head-core{fill:var(--wheel-sweep-core)}
+.shooter-wheel-pulse{fill:none;stroke:var(--wheel-result);stroke-width:3;opacity:0;transform-origin:240px 240px}
+.shooter-draw-wheel.is-revealed .shooter-wheel-pulse{animation:shooter-wheel-landing 600ms ease-out}
+@keyframes shooter-wheel-landing{from{opacity:.85;transform:scale(.97)}to{opacity:0;transform:scale(1.04)}}
+.shooter-wheel-timer{fill:none;stroke-width:6;pointer-events:none}
+.shooter-wheel-timer-track{stroke:#43dbe51c}
+.shooter-wheel-timer-remaining{stroke:#43dbe5;stroke-linecap:round;transition:stroke 200ms ease}
+.shooter-wheel-timer.is-urgent .shooter-wheel-timer-remaining{stroke:#ff6a6a}
+.shooter-wheel-shot-feedback{--shot-color:#24cb82;fill:none;stroke:var(--shot-color);pointer-events:none;animation:shooter-shot-feedback 650ms ease-out both}
+.shooter-wheel-shot-feedback.is-miss{--shot-color:#ff6a6a}
+.shooter-wheel-shot-halo{stroke-width:10;opacity:.25}
+.shooter-wheel-shot-edge{stroke-width:5}
+@keyframes shooter-shot-feedback{0%{opacity:0}12%{opacity:1}45%{opacity:.9}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.shooter-wheel-shot-feedback{animation:none;opacity:.8}}
+@media(max-width:800px){.shooter-target.shooter-target--drawing{padding:4px}}
+@media(prefers-reduced-motion:reduce){.shooter-draw-wheel:not(.is-revealed) .shooter-wheel-targets{opacity:.35}.shooter-wheel-sector,.shooter-wheel-sector>path{transition:none}.shooter-draw-wheel.is-revealed .shooter-wheel-pulse{animation:none}}
 @media(max-height:800px){
   .game-screen:not(.tv-stage) .shooter-target:has(.shooter-time-draw){min-height:370px;padding:20px}
   .game-screen:not(.tv-stage) .shooter-target-number>strong{font-size:132px}
@@ -57,34 +111,43 @@
 .shooter-target-board .live-dartboard{width:100%;height:100%;min-height:0}
 .shooter-target-board .live-dartboard-svg{display:block;width:100%;height:100%;max-height:100%}
 .shooter-clock{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line);min-height:45px;text-align:center;color:var(--muted);font-size:var(--game-label-size)}
-.shooter-clock>strong{font-size:56px;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
-.shooter-clock>strong small{font-size:24px}
-.shooter-clock progress{flex:0 0 100%;width:100%;height:5px;appearance:none;border:0;border-radius:8px;background:#ffffff12;accent-color:var(--game-accent)}
-.shooter-clock progress::-webkit-progress-bar{background:#ffffff12;border-radius:8px}
-.shooter-clock progress::-webkit-progress-value{background:var(--game-accent);border-radius:8px}
 .shooter-expired{border-color:#ff736a}
 .shooter-expired .shooter-clock{color:#ff9b92}
 .shooter-hit strong{color:#24cb82}
 .shooter-visit .visit-slot:disabled{opacity:1;cursor:default}
 .shooter-keypad{display:flex;align-items:center;min-width:0}
 .shooter-keypad>.keypad-surface{width:100%;max-width:none}
-.shooter-clock-actions{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:12px;flex:none;font-size:var(--game-label-size);color:var(--muted)}
-.shooter-clock-actions button{min-width:160px}
 .tv-stage .shooter-workspace{grid-template-columns:340px minmax(0,1fr);gap:28px}
-.tv-stage .shooter-workspace:has(.shooter-players--many){grid-template-columns:640px minmax(0,1fr)}
+.tv-stage .shooter-workspace--many{grid-template-columns:640px minmax(0,1fr)}
 .tv-stage .shooter-players{grid-template-rows:repeat(var(--shooter-player-count),minmax(0,1fr));overflow:hidden;scrollbar-gutter:auto}
 .tv-stage .shooter-players--many{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--shooter-player-rows),minmax(0,1fr))}
 .tv-stage .shooter-target{padding:32px 44px;grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}
+.tv-stage .shooter-target.shooter-target--drawing{grid-template-columns:minmax(0,1fr);padding:4px}
 .tv-stage .shooter-target-number>strong{font-size:260px}
 .tv-stage .shooter-target-label{font-size:24px}
 .tv-stage .shooter-target-board{max-width:620px}
 .tv-stage .shooter-target-board .live-dartboard-svg{max-height:100%}
 .tv-stage .shooter-player{padding:12px 20px;min-height:0}
 .tv-stage .shooter-player-points{font-size:104px}
-.tv-stage .shooter-players--many .shooter-player-points{font-size:80px}
+.tv-stage .shooter-players--crowded .shooter-player-points{font-size:80px}
 .tv-stage .shooter-clock{font-size:22px;min-height:65px}
-.tv-stage .shooter-clock>strong{font-size:72px}
 @media(max-width:1150px){.shooter-with-keypad{grid-template-columns:minmax(240px,.8fr) minmax(170px,1fr) minmax(280px,1fr)}.shooter-with-keypad .shooter-target{grid-template-columns:1fr;padding:20px}.shooter-with-keypad .shooter-target-board{display:none}.shooter-with-keypad .shooter-target-number>strong{font-size:100px}}
-@media(max-width:800px){.shooter-workspace,.shooter-with-keypad{display:flex;flex-direction:column;overflow:auto}.shooter-workspace .shooter-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));grid-template-rows:none;grid-auto-rows:minmax(168px,auto);flex:none;overflow:visible;scrollbar-gutter:auto}.shooter-target{min-height:280px;flex:1 0 auto;padding:20px}.shooter-with-keypad .shooter-target{min-height:200px}.shooter-target-number>strong{font-size:132px}.shooter-player-points{font-size:80px}.shooter-clock-actions{flex-wrap:wrap}}
-@media(max-width:600px){.shooter-setup .setup-rules .segmented{width:100%;grid-auto-flow:row;grid-template-columns:minmax(0,1fr);overflow:visible}.shooter-setup .setup-rules .segmented[aria-label="Počet kol"]{grid-template-columns:repeat(3,minmax(0,1fr))}.shooter-setup .setup-rules .segmented>button{padding-inline:6px;min-width:0}.shooter-target{grid-template-columns:minmax(0,1fr);gap:14px}.shooter-target-board{max-width:280px}}
+@media(max-width:800px){.shooter-workspace,.shooter-with-keypad{display:flex;flex-direction:column;overflow:auto}.shooter-workspace .shooter-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));grid-template-rows:none;grid-auto-rows:minmax(168px,auto);flex:none;overflow:visible;scrollbar-gutter:auto}.shooter-target{min-height:280px;flex:1 0 auto;padding:20px}.shooter-with-keypad .shooter-target{min-height:200px}.shooter-target-number>strong{font-size:132px}.shooter-player-points{font-size:80px}}
+@media(max-width:600px){.shooter-setup .setup-rules .segmented{width:100%;grid-auto-flow:row;grid-template-columns:minmax(0,1fr);overflow:visible}.shooter-setup .setup-rules .segmented[aria-label="Počet kol"]{grid-template-columns:repeat(4,minmax(0,1fr))}.shooter-setup .setup-rules .segmented>button{padding-inline:6px;min-width:0}.shooter-target{grid-template-columns:minmax(0,1fr);gap:14px}.shooter-target-board{max-width:280px}}
 @media(max-width:600px){.shooter-setup .shooter-time-choice{grid-template-columns:repeat(2,minmax(0,1fr))}.shooter-target{grid-template-rows:auto}.shooter-target-board,.shooter-target-board .live-dartboard,.shooter-target-board .live-dartboard-svg{height:auto}.shooter-target-board{aspect-ratio:1}}
+@media(min-width:801px) and (max-width:1280px){
+  .game-screen:not(.tv-stage) .shooter-with-keypad{grid-template-columns:minmax(440px,1.15fr) minmax(260px,.85fr);grid-template-rows:minmax(180px,1fr) auto}
+  .game-screen:not(.tv-stage) .shooter-with-keypad>.shooter-target{grid-column:2;grid-row:1;min-height:180px}
+  .game-screen:not(.tv-stage) .shooter-with-keypad>.shooter-players{grid-column:1;grid-row:1/3}
+  .game-screen:not(.tv-stage) .shooter-with-keypad>.shooter-keypad{grid-column:2;grid-row:2}
+}
+@media(max-width:800px){
+  .game-screen:not(.tv-stage) .shooter-workspace>.game-player-list--tiles{grid-template-rows:none;grid-auto-rows:var(--game-tile-height,330px);height:auto;max-height:680px;overflow-y:auto;scrollbar-gutter:stable}
+  .game-screen:not(.tv-stage) .shooter-workspace>.shooter-target{order:1}
+  .game-screen:not(.tv-stage) .shooter-workspace>.shooter-players{order:0}
+  .game-screen:not(.tv-stage) .shooter-workspace>.shooter-keypad{order:2}
+}
+/* Stejná plocha a stejné kolo při losu, po zastavení i během odpočtu. */
+.game-screen .shooter-target.shooter-target--wheel{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:4px;min-height:320px}
+.shooter-wheel-status.shooter-clock{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;max-width:calc(100% - 24px);min-height:0;padding:10px 14px;border:1px solid var(--game-edge);border-radius:10px;background:var(--panel);box-shadow:0 3px 14px #0005;font-size:var(--game-label-size)}
+.shooter-expired .shooter-wheel-status{border-color:#ff736a}

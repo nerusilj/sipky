@@ -5,14 +5,74 @@ import { addShooterDart, commitShooterVisit, createShooter, DEFAULT_SHOOTER_SETT
 import { parseShooterSetup } from '../src/game/shooterSetup.ts';
 import { makeDart } from '../src/game/x01.ts';
 import { readCastMessage, shooterDisplay } from '../src/cast/protocol.ts';
+import { shooterScore, shooterWheelTarget } from '../src/game/shooterPresentation.ts';
 
 const players = ['A', 'B'].map(name => ({ id: name, name, color: '#fff' }));
 const classic = DEFAULT_SHOOTER_SETTINGS;
 const message = (game: unknown) => ({ v: 1, seq: 1, type: 'state', snapshot: { venue: 'Test', autodartsEnabled: true, boardVisible: true, game } });
 const bullSeed = Array.from({ length: 1000 }, (_, i) => i).find(seed => shooterRoundTarget(seed, 0) === 25)!;
 
+test('Trvalé kolo drží při zvuku a po tahu původní cíl, nový při hlášení neodhalí', () => {
+  let game = createShooter({ ...classic, variant: 'dart' }, players, 765);
+  const first = deriveShooter(game).target;
+  game = addShooterDart(game, shooterMiss());
+  let score = shooterScore(deriveShooter(game));
+  assert.notEqual(score.target, first);
+  assert.equal(shooterWheelTarget(score, 'feedback'), first);
+  assert.equal(shooterWheelTarget(score, 'announcing'), undefined);
+  assert.equal(shooterWheelTarget(score, 'drawing'), score.target);
+  assert.equal(shooterWheelTarget(score, 'off'), score.target);
+  assert.equal(shooterWheelTarget(score, 'countdown'), score.target);
+  game = setShooterVisit(game, [shooterMiss(), shooterMiss(), shooterMiss()]);
+  score = shooterScore(deriveShooter(game));
+  assert.equal(score.target, undefined);
+  assert.equal(shooterWheelTarget(score, 'takeout'), score.targets[2]);
+  const bull = shooterScore(deriveShooter(createShooter(classic, players, bullSeed)));
+  assert.equal(shooterWheelTarget(bull, 'off'), 25);
+});
+
+test('Shooter: výchozích 15 kol, uložené volby a nový strop 25 kol', () => {
+  assert.equal(parseShooterSetup(null).settings.rounds, 15);
+  assert.equal(parseShooterSetup('{').settings.rounds, 15);
+  for (const rounds of [6, 10, 15, 20, 25] as const) {
+    assert.equal(parseShooterSetup(JSON.stringify({ settings: { ...classic, rounds } })).settings.rounds, rounds);
+  }
+  for (const rounds of [0, 16, 24, 26, 30, 25.5]) {
+    const invalid = { ...classic, rounds };
+    assert.equal(validShooterSettings(invalid), false);
+    assert.equal(parseShooterSetup(JSON.stringify({ settings: invalid })).settings.rounds, 15);
+  }
+});
+
+test('Shooter: 25. kolo skončí až po všech hráčích, Zpět a TV zachovají délku', () => {
+  for (const variant of ['classic', 'dart'] as const) {
+    let game = createShooter({ ...classic, variant, rounds: 25 }, players, 19);
+    for (let visit = 0; visit < 48; visit++) game = commitShooterVisit(game);
+    let state = deriveShooter(game);
+    assert.equal(state.finished, false);
+    assert.equal(state.round, 25);
+    assert.equal(state.current, 0);
+    assert.ok(readCastMessage(message(shooterDisplay(state, { phase: 'off', remainingMs: 0 }))));
+    game = commitShooterVisit(game);
+    state = deriveShooter(game);
+    assert.equal(state.finished, false);
+    assert.equal(state.current, 1);
+    game = commitShooterVisit(game);
+    state = deriveShooter(game);
+    assert.equal(state.finished, true);
+    assert.equal(state.round, 25);
+    assert.deepEqual(state.attempts, [75, 75]);
+    assert.ok(readCastMessage(message(shooterDisplay(state, { phase: 'finished', remainingMs: 0 }))));
+    assert.equal(commitShooterVisit(game), game);
+    const restored = deriveShooter(undoShooter(game));
+    assert.equal(restored.finished, false);
+    assert.equal(restored.round, 25);
+    assert.equal(restored.current, 1);
+  }
+});
+
 test('Shooter: obě varianty podporují všechny nabízené konce, počty kol a časové limity', () => {
-  for (const variant of ['classic', 'dart'] as const) for (const rounds of [5, 6, 9, 10, 12, 15] as const)
+  for (const variant of ['classic', 'dart'] as const) for (const rounds of [5, 6, 9, 10, 12, 15, 20, 25] as const)
     for (const seconds of [0, 10, 15] as const) for (const finish of ['rounds', 'race'] as const) {
       const settings = { variant, finish, rounds, seconds };
       assert.equal(validShooterSettings(settings), true);
@@ -25,7 +85,7 @@ test('Shooter: obě varianty podporují všechny nabízené konce, počty kol a 
 });
 
 test('Shooter Klasický: cíl je stejný pro tři šipky a všechny hráče, mění se až v dalším kole', () => {
-  let game = createShooter(classic, Array.from({ length: 8 }, (_, i) => ({ ...players[0], id: String(i) })), 18);
+  let game = createShooter({ ...classic, rounds: 6 }, Array.from({ length: 8 }, (_, i) => ({ ...players[0], id: String(i) })), 18);
   for (let round = 0; round < 6; round++) {
     const target = deriveShooter(game).target!;
     assert.equal(target, shooterRoundTarget(18, round));
@@ -96,7 +156,7 @@ test('Shooter Klasický: závod lze vyhrát překročením 15 bodů, další fyz
 test('Shooter: starší sestavy a hry zachovají nový cíl po každé šipce', () => {
   const old = { finish: 'rounds', rounds: 10, seconds: 0 } as const;
   const setup = parseShooterSetup(JSON.stringify({ settings: old, playerIds: ['A', 'A', 'B'], randomOrder: false }));
-  assert.deepEqual(setup, { settings: { ...old, variant: 'dart', roulette: true, randomTimeVersion: 2 }, playerIds: ['A', 'B'], randomOrder: false });
+  assert.deepEqual(setup, { settings: { ...old, variant: 'dart', roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false }, playerIds: ['A', 'B'], randomOrder: false });
   const game = createShooter(old, players, 13);
   assert.deepEqual(deriveShooter(game).targets, shooterTargets(13, 0));
   assert.equal(shooterDartPoints(makeDart(20, 3), 20, game.settings), 1);

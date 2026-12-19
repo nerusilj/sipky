@@ -92,7 +92,7 @@ function BullThrowKeypad({ name, value, disabled = false, onChoose, onClose }: {
   </dialog>;
 }
 
-export function BullOffResults({ state, onContinue }: { state: BullOffResultsDisplay; onContinue?: (review?: BullOffReview) => void }) {
+export function BullOffResults({ state, onContinue, caption, continueLabel }: { state: BullOffResultsDisplay; onContinue?: (review?: BullOffReview) => void; caption?: string; continueLabel?: string }) {
   const result = state.lastBullOffResult!;
   const [review, setReview] = useState<BullOffReview>();
   const [editing, setEditing] = useState<number>();
@@ -121,7 +121,7 @@ export function BullOffResults({ state, onContinue }: { state: BullOffResultsDis
     setEditing(undefined);
   }
   return <section className="bull-results card" aria-labelledby="bull-results-title">
-    <header><span className="eyebrow">LEG {result.leg} · ROZHOZ NA STŘED</span>
+    <header><span className="eyebrow">{caption ?? `LEG ${result.leg} · ROZHOZ NA STŘED`}</span>
       <div className="bull-review-heading"><h2 id="bull-results-title">Konečné pořadí</h2>
         {onContinue && <button className="ui-button" type="button" aria-pressed={!!review} onClick={() => setReview(review ? undefined : { places: [...result.places], corrections: [] })}>
           {review ? 'Zrušit úpravy' : 'Upravit výsledek'}
@@ -144,7 +144,7 @@ export function BullOffResults({ state, onContinue }: { state: BullOffResultsDis
       </li>;
     })}</ol>
     {onContinue && <button className="ui-button primary" onClick={() => onContinue(hasChanges ? review : undefined)}>{hasChanges ? 'Potvrdit a pokračovat'
-      : state.winner === undefined ? 'Pokračovat na další leg' : 'Zobrazit výsledek zápasu'}<ChevronIcon size={21} /></button>}
+      : continueLabel ?? (state.winner === undefined ? 'Pokračovat na další leg' : 'Zobrazit výsledek zápasu')}<ChevronIcon size={21} /></button>}
     {review && editing !== undefined && <BullThrowKeypad name={state.players[editing].name} value={hitLabels(editing).at(-1) ?? '—'}
       onClose={() => setEditing(undefined)} onChoose={correct} />}
   </section>;

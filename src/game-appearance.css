@@ -1,3 +1,4 @@
+@import './game-player-rows.css';
 /* Společný vzhled rozehrané hry. Výchozí hodnoty vycházejí z X01. */
 .game-screen{
   --game-score-font:ScoreDisplay,'Arial Narrow',sans-serif;
@@ -7,6 +8,7 @@
   --game-label-size:16px;
   --game-panel-radius:18px;
   --game-panel-gap:14px;
+  --game-strip-background:#090e11;
 }
 .game-screen :is(.score-remaining,.game-score-number){font-family:var(--game-score-font);font-weight:400;line-height:.9;letter-spacing:0;font-variant-numeric:tabular-nums}
 .game-screen .game-player-name{font-family:inherit;font-size:var(--game-name-size);font-weight:600;letter-spacing:0;text-transform:none;min-width:0;max-width:100%}
@@ -19,6 +21,20 @@
 .game-player-stats>span{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
 .game-player-stats .game-stat-label{font-size:var(--game-label-size)}
 .active .game-player-stats,.active .game-player-stats strong{color:#fff}
+.game-screen :is(.player-visit-strip,.game-player-stat-strip){background:var(--game-strip-background);border-radius:8px}
+.game-screen .game-player-card .game-player-stats.game-player-stat-strip{min-height:40px;padding:6px 10px;flex-wrap:nowrap;gap:12px;color:#c0c7d1}
+.game-player-stat-strip>span+span::before{content:'·';margin-right:5px;color:#c0c7d1}
+/* Výška podle společného gamePanelLayout X01, nikdy podle počtu hráčů. */
+.game-screen:not(.tv-stage) .game-player-list--tiles{display:grid;grid-template-columns:repeat(var(--game-player-columns,2),minmax(0,480px));grid-template-rows:none;grid-auto-rows:var(--game-tile-height,330px);gap:var(--game-panel-gap);align-content:start;justify-content:center;min-width:0;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;padding:2px;scrollbar-gutter:stable;overscroll-behavior:contain}
+.game-screen:not(.tv-stage) .game-player-list--tiles>.game-player-card{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;width:100%;max-width:480px;height:var(--game-tile-height,330px);max-height:var(--game-tile-height,330px);padding:14px 18px;box-sizing:border-box}
+.game-screen .game-player-list--tiles .score-head{min-width:0;min-height:40px}
+.game-screen .game-player-list--tiles :is(.player-tag-text,.player-tag-label){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-screen .game-player-list--tiles .player-score-line{flex:1;align-self:stretch;justify-content:center;min-height:86px}
+.game-screen .game-player-list--tiles .game-score-number{font-size:var(--game-score-size,96px)}
+.game-screen .game-player-list--tiles .game-player-stats{flex:none;min-height:60px;align-content:center;gap:8px 14px}
+@media(max-width:600px){
+  .game-screen:not(.tv-stage) .game-player-list--tiles{grid-template-columns:minmax(0,480px);grid-auto-rows:var(--game-tile-height,330px)}
+}
 .game-screen .game-head .game-heading p{font-size:14px;line-height:1.5}
 .game-screen .game-head .game-heading h1{font-size:24px}
 .game-screen .game-heading>div{min-width:0}

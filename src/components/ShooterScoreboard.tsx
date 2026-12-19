@@ -1,35 +1,51 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import PlayerName from './PlayerName.tsx';
-import Dartboard from './Dartboard.tsx';
 import ShooterDrawWheel from './ShooterDrawWheel.tsx';
 import { PencilIcon, VisitDartIcon } from './Icons.tsx';
-import { shooterDartLabel, shooterDartPoints, shooterShotSeconds, shooterTargetLabel } from '../game/shooter.ts';
+import ClockOffIcon from './ClockOffIcon.tsx';
+import MissedDartIcon from './MissedDartIcon.tsx';
+import { shooterDartLabel, shooterDartPoints, shooterShotSeconds, shooterTargetLabel, shooterVariant } from '../game/shooter.ts';
 import type { ShooterScore } from '../game/shooterPresentation.ts';
+import { shooterWheelTarget } from '../game/shooterPresentation.ts';
 import type { ShooterClock } from '../game/shooterStore.ts';
+import { gamePanelLayout } from '../game/panelLayout.ts';
 
 export function shooterClockText(clock: ShooterClock): string {
   switch (clock.phase) {
     case 'off': return 'Bez časového limitu';
+    case 'announcing': return '';
+    case 'feedback': return '';
     case 'drawing': return clock.drawStage === 'reveal' ? 'Vylosováno' : 'Losování';
-    case 'ready': return 'Připrav se na hod';
-    case 'countdown': return 'Připrav se';
+    case 'ready': return '';
+    case 'countdown': return '';
     case 'running': return 'Zbývá';
-    case 'paused': return 'Pozastaveno';
+    case 'paused': return '';
     case 'timeout': return 'Čas vypršel';
-    case 'manual': return 'Pozastaveno';
+    case 'manual': return '';
     case 'offline': return 'Čas čeká na připojení Autodarts';
     case 'blocked': return 'Vyčkej na připravený a prázdný terč';
     case 'takeout': return 'Vytáhni šipky';
     case 'finished': return 'Hra dokončena';
-    case 'bot': return 'Hraje bot';
+    case 'bot': return '';
   }
 }
 
 export function ShooterPlayers({ score, readOnly = false }: { score: ShooterScore; readOnly?: boolean }) {
   const activePlayer = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [tileHeight, setTileHeight] = useState(() => gamePanelLayout(1260, 674).tileHeight);
+  useLayoutEffect(() => {
+    const viewport = list.current?.parentElement;
+    if (readOnly || !viewport) return;
+    const update = (width: number, height: number) => setTileHeight(gamePanelLayout(width, Math.max(1, height - 4)).tileHeight);
+    update(viewport.clientWidth, viewport.clientHeight);
+    const observer = new ResizeObserver(() => update(viewport.clientWidth, viewport.clientHeight));
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [readOnly]);
   useEffect(() => { if (!readOnly) activePlayer.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [score.current, score.finished, readOnly]);
-  return <div className={`shooter-players${score.players.length > 4 ? ' shooter-players--many' : ''}`} style={{ '--shooter-player-count': score.players.length, '--shooter-player-rows': Math.ceil(score.players.length / 2) } as CSSProperties} aria-label="Skóre hráčů">{score.players.map((player, i) => {
+  return <div ref={list} className={`shooter-players${!readOnly ? ' game-player-list--tiles' : ''}${score.players.length > 1 ? ' shooter-players--many' : ''}${score.players.length > 6 ? ' shooter-players--crowded' : ''}`} style={{ '--shooter-player-count': score.players.length, '--shooter-player-rows': Math.ceil(score.players.length / 2), '--game-player-columns': Math.min(2, score.players.length), '--game-tile-height': `${tileHeight}px` } as CSSProperties} aria-label="Skóre hráčů">{score.players.map((player, i) => {
     const active = !score.finished && i === score.current;
     const attempts = score.attempts[i];
     const hits = score.hitCounts?.[i] ?? score.points[i];
@@ -37,23 +53,37 @@ export function ShooterPlayers({ score, readOnly = false }: { score: ShooterScor
       aria-current={active ? 'true' : undefined}>
       <div className="score-head"><PlayerName {...player} avatarSeed={player.id} avatarSize={40} className="game-player-name" /></div>
       <div className="player-score-line"><strong className="shooter-player-points game-score-number" aria-label={`${player.name}: ${score.points[i]} bodů`}>{score.points[i]}</strong></div>
-      <div className="game-player-stats shooter-player-metrics">
-        <span title="Úspěšné zásahy / všechny pokusy"><span className="game-stat-label">Zásahy</span><strong>{hits} / {attempts}</strong></span>
+      <div className="game-player-stats game-player-stat-strip shooter-player-metrics">
+        <span title="Úspěšné zásahy / všechny pokusy" aria-label={`${hits} zásahů z ${attempts} pokusů`}><strong>{hits} / {attempts}</strong></span>
         <span aria-label={`Úspěšnost: ${attempts ? Math.round(hits / attempts * 100) : 0} procent`}><strong>{attempts ? Math.round(hits / attempts * 100) : 0} %</strong></span>
       </div>
     </section>;
   })}</div>;
 }
 
+export function ShooterProgress({ score }: { score: ShooterScore }) {
+  const rounds = score.settings.finish === 'rounds';
+  const lastRound = rounds && score.round === score.settings.rounds && !score.finished;
+  const description = rounds ? `Kolo ${score.round} z ${score.settings.rounds}${lastRound ? ' — poslední kolo' : ''}` : `Kolo ${score.round} — první na 15 bodů`;
+  return <div className={`shooter-progress${lastRound ? ' shooter-progress--last' : ''}`} role="status" aria-label={description} title={description}>
+    <strong className="game-score-number" aria-hidden="true">{score.round}{rounds && <> / {score.settings.rounds}</>}</strong>
+    {lastRound && <span className="shooter-progress-caption" aria-hidden="true">Poslední kolo</span>}
+    {!rounds && <span className="shooter-progress-caption" aria-hidden="true">Do 15 bodů</span>}
+  </div>;
+}
+
 export function ShooterVisit({ score, selected, onSelect }: { score: ShooterScore; selected?: number; onSelect?: (index: number) => void }) {
   return <section className="visit-strip shooter-visit" aria-label="Aktuální hody">
+    <ShooterProgress score={score} />
     {[0, 1, 2].map(i => {
       const dart = score.visit[i];
+      const label = dart ? shooterDartLabel(dart) : undefined;
+      const missed = label === 'MIMO';
       const current = !score.finished && !score.visitResult.closed && i === score.visit.length;
       return <button key={i} className={`visit-slot${dart ? ' filled' : ' empty'}${dart && score.hits[i] ? ' shooter-hit' : ''}`}
-        aria-label={`${i + 1}. pokus: ${dart || current || score.finished ? `cíl ${shooterTargetLabel(score.targets[i])}, ` : ''}${dart ? `${shooterDartLabel(dart)}, body ${shooterDartPoints(dart, score.targets[i], score.settings)}` : current ? 'na řadě' : 'neházeno'}`}
-        aria-pressed={selected === i} disabled={!onSelect || !dart && !current} onClick={() => onSelect?.(i)}>
-        {dart ? <strong>{shooterDartLabel(dart)}</strong> : <VisitDartIcon />}
+        aria-label={`${i + 1}. pokus: ${dart || current || score.finished ? `cíl ${shooterTargetLabel(score.targets[i])}, ` : ''}${dart ? `${label}, body ${shooterDartPoints(dart, score.targets[i], score.settings)}` : current ? 'na řadě' : 'neházeno'}`}
+        title={dart?.timeout ? 'Čas vypršel' : missed ? 'Mimo terč' : undefined} aria-pressed={selected === i} disabled={!onSelect || !dart && !current} onClick={() => onSelect?.(i)}>
+        {dart?.timeout ? <strong className="shooter-throw-symbol"><ClockOffIcon /></strong> : missed ? <strong className="shooter-throw-symbol"><MissedDartIcon /></strong> : dart ? <strong>{label}</strong> : <VisitDartIcon />}
         {selected === i && <span className="visit-edit-icon"><PencilIcon size={15} /></span>}
       </button>;
     })}
@@ -61,27 +91,22 @@ export function ShooterVisit({ score, selected, onSelect }: { score: ShooterScor
   </section>;
 }
 
-export function ShooterTarget({ score, clock, showBoard = true, showConnectionStatus = true }: { score: ShooterScore; clock: ShooterClock; showBoard?: boolean; showConnectionStatus?: boolean }) {
+export function ShooterTarget({ score, clock, showConnectionStatus = true }: { score: ShooterScore; clock: ShooterClock; showConnectionStatus?: boolean }) {
   const completed = score.visitResult.closed || score.finished;
   const drawing = clock.phase === 'drawing';
-  const countingDown = clock.phase === 'countdown';
-  const randomTime = score.settings.seconds === 'random';
+  const sounding = clock.phase === 'feedback';
+  const announcing = clock.phase === 'announcing';
+  const target = shooterWheelTarget(score, clock.phase);
+  const dartIndex = Math.max(0, Math.min(2, score.visit.length - Number(clock.phase === 'feedback' || completed)));
+  const rotationKey = score.round * 100003 + (shooterVariant(score.settings) === 'classic' ? 0 : (score.current * 3 + dartIndex) * 1009) + (target ?? 0) * 37;
   const seconds = shooterShotSeconds(score);
-  const showClock = !drawing && !countingDown && clock.phase !== 'off' && clock.phase !== 'finished' && clock.phase !== 'bot' && (showConnectionStatus || clock.phase !== 'offline');
-  return <section className={`shooter-target card${drawing ? ' shooter-target--drawing' : ''}${!showBoard ? ' shooter-target--no-board' : ''}${clock.phase === 'timeout' ? ' shooter-expired' : ''}`} aria-label="Vylosovaný cíl">
-    {drawing ? <ShooterDrawWheel score={score} clock={clock} seconds={seconds} /> : <>
-      <div className="shooter-target-number" aria-live="polite">
-        {(countingDown || score.finished || completed) && <span className="shooter-target-label">{countingDown ? 'Připrav se' : score.finished ? 'Konec hry' : 'Body v kole'}</span>}
-        <strong className={`game-score-number${!countingDown && !completed && score.target === 25 ? ' shooter-bull-target' : ''}`}>{countingDown ? Math.max(1, Math.ceil(clock.remainingMs / 1000)) : completed ? score.visitResult.points : score.target === undefined ? '—' : shooterTargetLabel(score.target)}</strong>
-        {countingDown && <span className="shooter-countdown-target" aria-label={`Cíl ${shooterTargetLabel(score.target ?? 0)}`}><VisitDartIcon /><span className="game-score-number">{shooterTargetLabel(score.target ?? 0)}</span></span>}
-        {!completed && randomTime && <div className="shooter-time-draw" aria-label={`Čas na šipku ${seconds} sekund`}><strong className="game-score-number">{seconds} s</strong></div>}
-      </div>
-      {showBoard && <div className="shooter-target-board"><Dartboard darts={score.visit.filter(d => !d.timeout && !d.skipped)} target={score.target} /></div>}
-    </>}
-    {showClock && <div className="shooter-clock" role="status">
-      <span>{completed && clock.phase === 'off' ? 'Kolo dokončeno' : shooterClockText(clock)}</span>
-      {clock.phase === 'running' && <strong className="game-score-number">{(clock.remainingMs / 1000).toFixed(1).replace('.', ',')}<small> s</small></strong>}
-      {clock.phase === 'running' && <progress aria-label="Zbývající čas" max={seconds * 1000} value={clock.remainingMs} />}
+  const suspended = ['paused', 'manual', 'ready', 'countdown'].includes(clock.phase) || !showConnectionStatus && clock.phase === 'offline';
+  const showClock = !suspended && !drawing && !sounding && !announcing && clock.phase !== 'running' && clock.phase !== 'off' && clock.phase !== 'finished' && clock.phase !== 'bot' && (showConnectionStatus || clock.phase !== 'offline');
+  const clockLabel = score.finished ? 'Hra dokončena' : completed && clock.phase === 'off' ? 'Kolo dokončeno' : clock.phase === 'off' ? '' : shooterClockText(clock);
+  return <section className={`shooter-target shooter-target--wheel card${drawing ? ' shooter-target--drawing' : ''}${clock.phase === 'timeout' ? ' shooter-expired' : ''}`} aria-label="Vylosovaný cíl">
+    <ShooterDrawWheel clock={clock} seconds={seconds} target={target} rotateBoard={score.settings.rotateBoard} rotationKey={rotationKey} />
+    {(showClock || score.finished || completed && !suspended && !drawing && !sounding && !announcing) && <div className="shooter-clock shooter-wheel-status" role="status">
+      {clockLabel && <span>{clockLabel}</span>}
     </div>}
   </section>;
 }

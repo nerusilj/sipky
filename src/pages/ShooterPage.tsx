@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import type { Dart } from '../game/x01.ts';
 import { parseShooterSetup } from '../game/shooterSetup.ts';
 import type { ShooterSettings, ShooterState } from '../game/shooter.ts';
-import { shooterRandomSeconds } from '../game/shooter.ts';
+import { SHOOTER_ROUNDS, SHOOTER_SECONDS, shooterRandomSeconds } from '../game/shooter.ts';
 import { shooterLengthText, shooterRulesText, shooterScore, shooterTimeText, shooterVariantText } from '../game/shooterPresentation.ts';
-import { endShooter, enterShooterDart, nextShooterPlayer, pauseShooter, rematchShooter, replaceShooterDart, resumeShooterClock, startShooter, undoShooterDart, useShooter } from '../game/shooterStore.ts';
+import { continueShooterAutomatically, endShooter, enterShooterDart, nextShooterPlayer, pauseShooter, rematchShooter, replaceShooterDart, startShooter, undoShooterDart, useShooter } from '../game/shooterStore.ts';
 import { availableGamePlayers } from '../game/bots.ts';
 import { loadLastSetup } from '../game/lastSetup.ts';
 import { rememberLastPlayedMode } from '../game/lastPlayed.ts';
 import { shuffle } from '../game/order.ts';
 import { usePlayers } from '../players/players.ts';
-import { useAutodartsEnabled, useBoardVisible } from '../settings.ts';
+import { useAutodartsEnabled } from '../settings.ts';
 import { useConnection } from '../connection.ts';
 import SegmentedControl from '../components/SegmentedControl.tsx';
+import Toggle from '../components/Toggle.tsx';
 import SetupPlayersPanel from '../components/SetupPlayersPanel.tsx';
 import DisclosureSection from '../components/DisclosureSection.tsx';
 import { DialogHeader } from '../components/DialogLayout.tsx';
@@ -28,6 +29,9 @@ import ConfirmLeaveDialog from '../components/ConfirmLeaveDialog.tsx';
 import { CloseIcon, ExitIcon, PlusIcon, TrophyIcon } from '../components/Icons.tsx';
 import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
 import '../shooter.css';
+import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
+import { bullThrowNeedsDistance, bullThrowRequiresTakeout } from '../game/bullOffRanking.ts';
+import { startShooterBullOff, cancelShooterBullOff, markShooterBullOffMiss, correctShooterBullOffThrow, continueAfterShooterBullOff } from '../game/shooterStore.ts';
 
 const SETUP_KEY = 'sipky.lastShooterSetup';
 const playerCount = (n: number) => `${n} ${n === 1 ? 'hráč' : n < 5 ? 'hráči' : 'hráčů'}`;
@@ -39,12 +43,13 @@ function loadSetup(): { playerIds: string[]; randomOrder: boolean; settings: Sho
 
 export default function ShooterPage(actions: GameToolbarActions) {
   const { state } = useShooter();
+  const [visible, setVisible] = useState(() => !document.hidden);
   useEffect(() => {
-    const pause = () => { if (document.hidden) pauseShooter(); };
+    const pause = () => { setVisible(!document.hidden); if (document.hidden) pauseShooter(); };
     document.addEventListener('visibilitychange', pause);
     return () => { document.removeEventListener('visibilitychange', pause); pauseShooter(); };
   }, []);
-  return state ? <ShooterBoard state={state} {...actions} /> : <ShooterSetup />;
+  return state ? <ShooterBoard state={state} visible={visible} {...actions} /> : <ShooterSetup />;
 }
 
 function ShooterSetup() {
@@ -78,72 +83,78 @@ function ShooterSetup() {
         onChange={variant => setSettings(s => ({ ...s, variant }))} options={[{ value: 'classic', label: 'Klasický' }, { value: 'dart', label: 'Nový cíl po šipce' }]} /></div>
       <div className="rule-group">Konec hry<SegmentedControl<ShooterSettings['finish']> label="Konec Shooteru" value={settings.finish}
         onChange={finish => setSettings(s => ({ ...s, finish }))} options={[{ value: 'rounds', label: 'Na počet kol' }, { value: 'race', label: 'První na 15 bodů' }]} /></div>
-      {settings.finish === 'rounds' && <div className="rule-group">Počet kol<SegmentedControl<ShooterSettings['rounds']> label="Počet kol" value={settings.rounds}
-        onChange={rounds => setSettings(s => ({ ...s, rounds }))} options={[5, 6, 9, 10, 12, 15].map(n => ({ value: n as ShooterSettings['rounds'], label: `${n} kol` }))} /></div>}
+      {settings.finish === 'rounds' && <div className="rule-group">Počet kol<SegmentedControl<ShooterSettings['rounds']> className="shooter-rounds-choice" label="Počet kol" value={settings.rounds}
+        onChange={rounds => setSettings(s => ({ ...s, rounds }))} options={SHOOTER_ROUNDS.map(value => ({ value, label: `${value} kol` }))} /></div>}
       <div className="rule-group">Čas na šipku<SegmentedControl<ShooterSettings['seconds']> className="shooter-time-choice" label="Čas na šipku" value={settings.seconds}
-        onChange={seconds => setSettings(s => ({ ...s, seconds }))} options={[{ value: 0, label: 'Bez limitu' }, { value: 10, label: '10 sekund' }, { value: 15, label: '15 sekund' }, { value: 'random', label: 'Náhodný čas' }]} /></div>
-      {!!settings.seconds && <p className="shooter-rule-note">{settings.seconds === 'random' ? `Losuje se ${shooterRandomSeconds(settings).join(' / ')} sekund. ${settings.variant === 'classic' ? 'Cíl i čas mají všichni hráči v kole společný.' : 'Nový cíl i čas před každou šipkou.'} ` : ''}Po losování a odpočtu 3–2–1 běží celý čas na hod, také při zadávání z klávesnice. Po vypršení se pokus počítá za 0 bodů; potvrďte pokračování. S připojeným terčem nejdřív vytáhněte šipky. Zapsané hody lze následně opravit.</p>}
+        onChange={seconds => setSettings(s => ({ ...s, seconds }))} options={[{ value: 0, label: 'Bez limitu' }, { value: 'random', label: 'Náhodný čas' }, ...SHOOTER_SECONDS.map(value => ({ value, label: `${value} s` }))]} /></div>
+      <Toggle checked={!!settings.timeFromFirstDart} disabled={!settings.seconds} onChange={timeFromFirstDart => setSettings(s => ({ ...s, timeFromFirstDart }))}
+        description="Zapnuto: limit platí pro všechny tři šipky každého tahu. Vypnuto: první šipka je bez limitu.">Čas od první šipky</Toggle>
+      <Toggle checked={!!settings.rotateBoard} onChange={rotateBoard => setSettings(s => ({ ...s, rotateBoard, ...(rotateBoard ? { roulette: true } : {}) }))}
+        description="Terč se otáčí proti světelnému meči a zastaví v náhodné poloze. Při házení zůstává stát.">Otáčení terče při losování</Toggle>
+      {!!settings.seconds && <p className="shooter-rule-note">{settings.timeFromFirstDart ? 'Časový limit platí pro všechny tři šipky každého tahu.' : 'První šipka každého tahu je bez časového limitu. Čas se počítá pouze u druhé a třetí šipky.'} Platí to i při zadávání z klávesnice. {settings.seconds === 'random' ? `Losuje se ${shooterRandomSeconds(settings).join(' / ')} sekund. ${settings.variant === 'classic' ? 'Cíl i limit mají všichni hráči v kole společný.' : 'Před každou další šipkou se losuje nový cíl i čas.'} ` : ''}Po vypršení se pokus počítá za 0 bodů a hra pokračuje automaticky. S připojeným terčem nejdřív vytáhněte šipky. Zapsané hody lze následně opravit.</p>}
     </DisclosureSection>
-    <p className="small shooter-rules-description">{shooterRulesText(settings)} {settings.finish === 'rounds' ? 'Po posledním kole vítězí nejvyšší skóre; při shodě se vítězství dělí.' : 'Vítězí první hráč s alespoň 15 body, ihned po rozhodující šipce.'}</p>
+    <p className="small shooter-rules-description">{shooterRulesText(settings)} {settings.finish === 'rounds' ? 'Po posledním kole vítězí nejvyšší skóre; remízu lze rozhodnout rozstřelem na střed.' : 'Vítězí první hráč s alespoň 15 body, ihned po rozhodující šipce.'}</p>
     <div className="setup-start"><span className="muted">{chosen.length ? `${shooterLengthText(settings)} · ${playerCount(chosen.length)} · ${shooterTimeText(settings)}` : 'Vyberte alespoň jednoho hráče.'}</span>
       <button className="ui-button primary-game setup-start-button" disabled={!chosen.length || !loaded} onClick={start}>Začít hru</button></div>
   </div>;
 }
 
-function ShooterBoard({ state, ...actions }: { state: ShooterState } & GameToolbarActions) {
-  const { game, clock, physicalEmpty, boardPhase, boardNotice, botPaused } = useShooter();
-  const showBoard = useBoardVisible();
+function ShooterBoard({ state, visible, ...actions }: { state: ShooterState; visible: boolean } & GameToolbarActions) {
+  const { game, clock, physicalEmpty, boardPhase, boardNotice, botPaused, bullOffBusy, bullOffResultOpen } = useShooter();
   const connection = useConnection();
   const autodartsEnabled = useAutodartsEnabled();
   const [manual, setManual] = useState(false), [multiplier, setMultiplier] = useState(1);
   const [selected, setSelected] = useState<number>();
   const [end, setEnd] = useState(false), [stats, setStats] = useState(false), [skip, setSkip] = useState(false);
   const score = shooterScore(state), botTurn = !!state.players[state.current].bot && !state.finished;
+  const tie = state.tieBreak, bull = tie?.bullOff, bullDart = tie?.visit[0];
+  const waitingForBull = !!bullDart && boardPhase !== 'manual' && bullThrowRequiresTakeout(bullDart);
   useEffect(() => { setSelected(undefined); setMultiplier(1); setSkip(false); }, [state.history.length]);
   const editIndex = selected !== undefined && selected < state.visit.length ? selected : !state.visitResult.closed ? state.visit.length : undefined;
+  const editing = selected !== undefined && selected < state.visit.length;
+  useEffect(() => {
+    if (visible && !end && !stats && !skip && !editing) continueShooterAutomatically();
+  }, [visible, end, stats, skip, editing, clock.phase, physicalEmpty, boardPhase, boardNotice, botPaused, state.history.length, state.visit.length]);
   const choose = (index: number) => { if (index < state.visit.length) pauseShooter(); setManual(true); setSelected(index); setMultiplier(state.visit[index]?.multiplier || 1); };
   const hit = (dart: Dart) => {
     if (editIndex === undefined) return;
     if (editIndex < state.visit.length) replaceShooterDart(editIndex, dart); else enterShooterDart(dart);
     setSelected(undefined);
   };
-  const drawing = clock.phase === 'drawing';
+  const drawing = ['drawing', 'announcing', 'feedback'].includes(clock.phase);
   const physicalInput = autodartsEnabled && connection.state === 'connected' && boardPhase !== 'manual';
-  const pendingClock = ['ready', 'paused', 'timeout', 'manual', 'offline'].includes(clock.phase);
-  const clockCanResume = !autodartsEnabled || connection.state !== 'connected' || clock.phase !== 'timeout' && clock.phase !== 'manual' || physicalEmpty;
   return <div className="page game shooter-game" data-game-mode="shooter">
     <div className="game-head">
       <div className="game-heading"><button className="icon-button game-exit" aria-label={state.finished ? 'Nová hra' : 'Konec hry'} onClick={() => { pauseShooter(); if (state.finished) endShooter(); else setEnd(true); }}><ExitIcon size={25} /></button>
-        <div><h1>Shooter · {shooterVariantText(state.settings)}</h1><p>{shooterLengthText(state.settings)} · kolo {state.round}{state.settings.finish === 'rounds' ? ` z ${state.settings.rounds}` : ''}</p></div>
+        <div><h1>{bullOffResultOpen ? 'Shooter · Výsledek rozhozu' : bull ? 'Shooter · Rozhoz na střed' : `Shooter · ${shooterVariantText(state.settings)}`}</h1></div>
       </div>
-      <ShooterVisit score={score} selected={manual ? editIndex : undefined} onSelect={!state.finished && !botTurn && !drawing ? choose : undefined} />
-      <div className="game-head-actions"><GameToolbar {...actions} onSettings={() => { pauseShooter(); actions.onSettings(); }} layoutOptions={false} statisticsOpen={stats} onStatistics={() => { pauseShooter(); setStats(true); }} /></div>
+      {!bull && !bullOffResultOpen && <ShooterVisit score={score} selected={manual ? editIndex : undefined} onSelect={!state.finished && !botTurn && !drawing ? choose : undefined} />}
+      <div className="game-head-actions"><GameToolbar {...actions} onSettings={() => { pauseShooter(); actions.onSettings(); }} layoutOptions={false} boardOption={false} statisticsOpen={stats} onStatistics={() => { pauseShooter(); setStats(true); }} /></div>
     </div>
     {boardNotice && <InlineNotice className="game-inline-notice">{boardNotice}</InlineNotice>}
-    {state.finished && <section className="winner-panel card" role="status" aria-label="Výsledek zápasu">
+    {state.finished && !bullOffResultOpen && <section className="winner-panel card" role="status" aria-label="Výsledek zápasu">
       <div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{state.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span><h2>{state.winners.map(i => state.players[i].name).join(' · ')}</h2></div></div>
       <div className="winner-results">{state.players.map((player, i) => <div className="winner-result" key={player.id}><PlayerName name={player.name} /><strong>{state.points[i]}<small>bodů</small></strong></div>)}</div>
-      <div className="winner-actions"><button className="ui-button primary" onClick={rematchShooter}>Odveta</button><button className="ui-button" onClick={endShooter}>Nová hra</button></div>
+      <div className="winner-actions">{state.winners.length > 1 && <button className="ui-button primary" disabled={!autodartsEnabled} title={!autodartsEnabled ? 'Rozhoz vyžaduje zapnuté Autodarts jako v X01' : undefined} onClick={startShooterBullOff}>Rozstřel na střed</button>}<button className="ui-button primary" onClick={rematchShooter}>Odveta</button><button className="ui-button" onClick={endShooter}>Nová hra</button></div>
     </section>}
-    <div className={`shooter-workspace${manual && !state.finished ? ' shooter-with-keypad' : ''}`}>
+    {bullOffResultOpen && tie?.lastBullOffResult ? <BullOffResults state={tie} onContinue={continueAfterShooterBullOff} caption="SHOOTER · ROZHOZ NA STŘED" continueLabel="Zobrazit výsledek hry" />
+      : bull && tie ? <BullOffArena state={tie} autodartsEnabled={autodartsEnabled} phase={boardPhase} busy={!!bullOffBusy} onCorrect={correctShooterBullOffThrow} />
+      : <div className={`shooter-workspace${manual && !state.finished ? ' shooter-with-keypad' : ''}`}>
       <ShooterPlayers score={score} />
-      <ShooterTarget score={score} clock={clock} showBoard={showBoard || !manual} showConnectionStatus={false} />
-      {manual && !state.finished && <aside className="shooter-keypad"><ThrowKeypad disabled={editIndex === undefined || botTurn || editIndex >= state.visit.length && (drawing || !!state.settings.seconds && clock.phase !== 'running')} completing={false} multiplier={multiplier} onMultiplier={setMultiplier} onHit={hit} /></aside>}
-    </div>
-    {pendingClock && !botTurn && !state.finished && <div className="shooter-clock-actions">
-      <button className="ui-button primary" disabled={!clockCanResume} onClick={() => { setSelected(undefined); resumeShooterClock(); }}>{clock.phase === 'ready' ? 'Připravit hod' : 'Pokračovat'}</button>
-      {clock.phase === 'timeout' && physicalInput && !physicalEmpty && <span>Nejdřív vytáhněte všechny šipky.</span>}
+      <ShooterTarget score={score} clock={clock} showConnectionStatus={false} />
+      {manual && !state.finished && <aside className="shooter-keypad"><ThrowKeypad disabled={editIndex === undefined || botTurn || editIndex >= state.visit.length && (drawing || !!(state.settings.seconds || state.settings.roulette) && !['off', 'running'].includes(clock.phase))} completing={false} multiplier={multiplier} onMultiplier={setMultiplier} onHit={hit} /></aside>}
     </div>}
-    {(clock.phase === 'running' || clock.phase === 'countdown') && <div className="shooter-clock-actions"><button className="ui-button" onClick={pauseShooter}>Pozastavit čas</button></div>}
-    <div className="game-controls-anchor">
+    {!bullOffResultOpen && <div className="game-controls-anchor">
       {skip && <div className="skip-confirm card" role="alert"><p>Zapsat zbývající pokusy bez zásahu?</p><button className="ui-button primary" onClick={() => { setSkip(false); nextShooterPlayer(); }}>Potvrdit kolo</button><button className="ui-button" onClick={() => setSkip(false)}>Zrušit</button></div>}
-      <GameControls canUndo={!!game?.visits.length || !!game?.current.length} onUndo={() => { undoShooterDart(); setSelected(undefined); setManual(true); }}
-        onKeyboard={!state.finished && !botTurn ? () => { setManual(!manual); setSelected(undefined); } : undefined} keyboardOpen={manual}
+      <GameControls canUndo={!!game?.visits.length || !!game?.current.length || !!game?.tieBreak} onUndo={() => { undoShooterDart(); setSelected(undefined); if (!tie) setManual(true); }}
+        onMiss={bull && !bullDart && !botTurn ? markShooterBullOffMiss : undefined} missDisabled={!!bullOffBusy || boardPhase !== 'ready'}
+        onCancelBullOff={bull ? cancelShooterBullOff : undefined} cancelBullOffTitle="Zrušit rozstřel a vrátit výsledek remízy"
+        onKeyboard={!tie && !state.finished && !botTurn ? () => { setManual(!manual); setSelected(undefined); } : undefined} keyboardOpen={!tie && manual}
         confirmSkip={skip}
-        onNext={!state.finished ? () => { if (botTurn || state.visitResult.closed || skip) nextShooterPlayer(); else { pauseShooter(); setSkip(true); } } : undefined}
-        nextLabel={botTurn && botPaused ? 'Pokračovat s botem' : 'Další hráč'}
-        nextDisabled={drawing || (botTurn ? !botPaused : physicalInput && !physicalEmpty)} />
-    </div>
+        onNext={!state.finished && (!bull || !!bullDart || botTurn && botPaused) ? () => { if (tie || botTurn || state.visitResult.closed || skip) nextShooterPlayer(); else { pauseShooter(); setSkip(true); } } : undefined}
+        nextLabel="Další hráč"
+        nextDisabled={bull ? !!bullOffBusy || (botTurn ? !botPaused : waitingForBull) || !!bullDart && bullThrowNeedsDistance(bullDart) : drawing || (botTurn ? !botPaused : physicalInput && !physicalEmpty)} />
+    </div>}
     {end && <ConfirmLeaveDialog action="endGame" onCancel={() => setEnd(false)} onConfirm={endShooter} />}
     {stats && <ShooterStatistics state={state} onClose={() => setStats(false)} />}
   </div>;

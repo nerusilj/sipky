@@ -1,0 +1,13 @@
+/* Společný kompaktní herní řádek. Shooter používá samostatnou variantu karet. */
+.game-screen:not(.tv-stage) .game-player-list--compact{grid-template-rows:none;grid-auto-rows:64px;gap:8px;align-content:start}
+.game-screen:not(.tv-stage) .game-player-list--compact>.game-player-row{display:grid;grid-template-columns:minmax(0,1fr) max-content 88px;grid-template-areas:'identity metrics points';align-items:center;gap:12px;box-sizing:border-box;height:64px;min-height:64px;max-height:64px;padding:8px 12px;border-radius:12px}
+.game-screen:not(.tv-stage) .game-player-row .score-head{grid-area:identity;min-width:0;margin:0;padding:0}
+.game-screen:not(.tv-stage) .game-player-row :is(.player-tag-text,.player-tag-label){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-screen:not(.tv-stage) .game-player-row .player-score-line{grid-area:points;justify-content:flex-end;align-self:start;margin:0;min-width:0}
+.game-screen:not(.tv-stage) .game-player-row .game-score-number{font-size:56px;line-height:.85}
+.game-screen:not(.tv-stage) .game-player-row .game-player-stats{grid-area:metrics;flex-wrap:nowrap;gap:12px;justify-content:flex-end;min-width:0}
+@media(max-width:600px){
+  .game-screen:not(.tv-stage) .game-player-list--compact>.game-player-row{gap:0 8px;grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'identity points' 'metrics points';padding:6px 10px}
+  .game-screen:not(.tv-stage) .game-player-row .game-player-stats{gap:8px;justify-content:flex-start;padding-left:44px}
+  .game-screen:not(.tv-stage) .game-player-row .game-stat-label{display:none}
+}

@@ -7,6 +7,7 @@ import type { ShooterSettings } from '../src/game/shooter.ts';
 import { makeDart } from '../src/game/x01.ts';
 import type { Dart } from '../src/game/x01.ts';
 import { setSoundEnabled } from '../src/settings.ts';
+import { caller } from '../src/caller/caller.ts';
 
 const players = ['Radek', 'Petr'].map((name, i) => ({ id: String(i), name, color: '#fff' }));
 const frame = (darts: Dart[] = [], event = 'throw', modern = true) => ({ type: 'state', data: { connected: true, running: true, event, numThrows: darts.length, throws: darts.map(d => modern ? { segmentNumber: d.number, multiplier: d.multiplier, segmentName: d.name } : { segment: { number: d.number, multiplier: d.multiplier, name: d.name } }) } });
@@ -20,6 +21,46 @@ function start(settings: ShooterSettings = legacy) {
   store.feedShooterFromBoard(frame()); store.startShooter(settings, players, 765);
 }
 afterEach(() => { endAnyGame(); mock.timers.reset(); mock.restoreAll(); });
+
+test('Shooter zvuky: bodovaný ruční zásah má fanfáru, chybné číslo i MIMO mají zvuk netrefy', () => {
+  start();
+  const sounds = mock.method(caller, 'enqueueTurnSound', async () => {});
+  store.enterShooterDart(makeDart(target(), 1));
+  store.enterShooterDart(makeDart(target() === 20 ? 19 : 20, 3));
+  store.enterShooterDart(makeDart(0, 0));
+  assert.deepEqual(sounds.mock.calls.map(call => call.arguments[0]), ['shooterHit', 'miss', 'miss']);
+  assert.equal(view().state?.current, 1);
+  assert.ok(sounds.mock.calls.every(call => call.arguments[1]?.()), 'zvuk poslední šipky platí i po předání hráče');
+  store.endShooter();
+  assert.ok(sounds.mock.calls.every(call => !call.arguments[1]?.()), 'konec hry zruší čekající zvuky');
+});
+
+test('Shooter zvuky Autodarts 2.0/2.1: BULL boduje, opakování, opravy a vytahování zvuky nezdvojí', () => {
+  for (const modern of [false, true]) {
+    start(DEFAULT_SHOOTER_SETTINGS);
+    store.startShooter(DEFAULT_SHOOTER_SETTINGS, players, bullSeed);
+    const sounds = mock.method(caller, 'enqueueTurnSound', async () => {});
+    const darts = [makeDart(25, 2), makeDart(20, 3), makeDart(0, 0)];
+    store.feedShooterFromBoard(frame(darts, 'throw', modern));
+    store.feedShooterFromBoard(frame(darts, 'throw', modern));
+    assert.deepEqual(sounds.mock.calls.map(call => call.arguments[0]), ['shooterHit', 'miss', 'miss']);
+    store.replaceShooterDart(0, makeDart(20, 1));
+    store.feedShooterFromBoard(frame(darts.slice(0, 1), 'takeoutStarted', modern));
+    store.feedShooterFromBoard(frame([], 'takeoutFinished', modern));
+    assert.equal(sounds.mock.callCount(), 3);
+    sounds.mock.restore();
+  }
+});
+
+test('Shooter zvuky: timeout zazní jednou jako gong, pozdní šipka jej neopakuje', () => {
+  let now = 0; mock.method(performance, 'now', () => now);
+  start({ ...DEFAULT_SHOOTER_SETTINGS, seconds: 10 });
+  const sounds = mock.method(caller, 'enqueueTurnSound', async () => {});
+  store.enterShooterDart(makeDart(target(), 1));
+  now = 10000; store.tickShooterClock(); store.tickShooterClock();
+  store.feedShooterFromBoard(frame([makeDart(target(), 1)]));
+  assert.deepEqual(sounds.mock.calls.map(call => call.arguments[0]), ['shooterHit', 'shooterTimeout']);
+});
 
 test('Shooter ručně: opravy, Zpět, předčasné potvrzení a společná ochrana rozehrané hry', () => {
   start(); assert.equal(hasAnyGame(), true); assert.equal(isAnyGameRunning(), true);
@@ -65,35 +106,33 @@ test('Shooter: start se šipkami v terči čeká na prázdný terč a nepřebír
   store.feedShooterFromBoard(frame()); store.feedShooterFromBoard(frame([makeDart(target(), 1)]));
   assert.equal(view().state?.points[0], 1);
 });
-test('Shooter s časem: timeout bez fyzické šipky, pozdní hod a pokračování u druhého pokusu', () => {
+test('Shooter s časem: první šipka bez limitu, timeout druhé a pokračování u třetí', () => {
   let now = 1000; mock.method(performance, 'now', () => now);
   start({ finish: 'rounds', rounds: 5, seconds: 10 });
-  store.resumeShooterClock(); assert.equal(view().clock.phase, 'countdown');
-  now = 4000; store.tickShooterClock(); assert.equal(view().clock.phase, 'running');
+  store.resumeShooterClock(); assert.equal(view().clock.phase, 'off');
+  now = 4000; store.enterShooterDart(makeDart(0, 0)); assert.equal(view().clock.phase, 'running');
   now = 14000; store.tickShooterClock(); assert.equal(view().clock.phase, 'timeout');
-  assert.equal(view().game?.current.length, 1); assert.equal(view().game?.current[0].timeout, true);
+  assert.equal(view().game?.current.length, 2); assert.equal(view().game?.current[1].timeout, true);
   store.feedShooterFromBoard(frame([makeDart(target(), 3)]));
-  assert.equal(view().game?.current.length, 1); assert.equal(view().state?.points[0], 0);
+  assert.equal(view().game?.current.length, 2); assert.equal(view().state?.points[0], 0);
   store.resumeShooterClock(); assert.equal(view().clock.phase, 'timeout');
   store.feedShooterFromBoard(frame()); store.resumeShooterClock();
   now = 17000; store.tickShooterClock();
   const dart = makeDart(target(), 2); store.feedShooterFromBoard(frame([dart]));
-  assert.equal(view().game?.current.length, 2); assert.equal(view().state?.points[0], 1);
-  assert.equal(view().state?.attempts[0], 2); assert.equal(view().state?.dartsThrown[0], 1);
-  store.feedShooterFromBoard(frame([dart])); assert.equal(view().game?.current.length, 2);
-  now = 27000; store.tickShooterClock();
-  assert.equal(view().game?.current.length, 3);
+  assert.equal(view().state?.current, 1); assert.equal(view().state?.points[0], 1);
+  assert.equal(view().state?.attempts[0], 3); assert.equal(view().state?.dartsThrown[0], 2);
+  store.feedShooterFromBoard(frame([dart])); assert.equal(view().game?.current.length, 0);
   store.feedShooterFromBoard(frame()); store.resumeShooterClock();
-  assert.equal(view().state?.current, 1); assert.equal(view().clock.phase, 'ready');
+  assert.equal(view().state?.current, 1); assert.equal(view().clock.phase, 'off');
 });
 test('Shooter s časem: přijetí přesně na limitu je timeout, nikoli zásah nového cíle', () => {
   let now = 0; mock.method(performance, 'now', () => now);
   start({ finish: 'rounds', rounds: 5, seconds: 10 });
-  store.resumeShooterClock(); now = 3000; store.tickShooterClock();
+  store.enterShooterDart(makeDart(0, 0));
   const dart = makeDart(target(), 1);
-  now = 13000; store.feedShooterFromBoard(frame([dart]));
-  assert.equal(view().game?.current[0].timeout, true);
-  assert.equal(view().state?.points[0], 0); assert.equal(view().game?.current.length, 1);
+  now = 10000; store.feedShooterFromBoard(frame([dart]));
+  assert.equal(view().game?.current[1].timeout, true);
+  assert.equal(view().state?.points[0], 0); assert.equal(view().game?.current.length, 2);
 });
 test('Shooter s časem: pauza, ztráta spojení, kalibrace a oprava zastaví čas, běžný ruční hod pokračuje', () => {
   let now = 0; mock.method(performance, 'now', () => now);
@@ -117,13 +156,13 @@ test('Shooter s časem: pauza, ztráta spojení, kalibrace a oprava zastaví ča
   store.replaceShooterDart(0, makeDart(0, 0));
   now += 20000; store.tickShooterClock(); assert.equal(view().game?.current.length, 1);
 });
-test('Shooter s časem: předčasná šipka při odpočtu se nepřiřadí žádnému cíli', () => {
+test('Shooter s časem: šipka během pauzy se nepřiřadí, po obnově lze hned házet', () => {
   let now = 0; mock.method(performance, 'now', () => now);
-  start({ finish: 'rounds', rounds: 5, seconds: 10 }); store.resumeShooterClock();
+  start({ finish: 'rounds', rounds: 5, seconds: 10 }); store.enterShooterDart(makeDart(0, 0)); store.pauseShooter();
   store.feedShooterFromBoard(frame([makeDart(target(), 1)]));
-  assert.equal(view().game?.current.length, 0);
+  assert.equal(view().game?.current.length, 1);
   store.feedShooterFromBoard(frame()); assert.equal(view().clock.phase, 'paused');
-  store.resumeShooterClock(); now = 3000; store.tickShooterClock();
+  store.resumeShooterClock(); assert.equal(view().clock.phase, 'running'); assert.equal(view().clock.remainingMs, 10000);
   store.feedShooterFromBoard(frame([makeDart(target(), 1)]));
   assert.equal(view().state?.points[0], 1);
 });

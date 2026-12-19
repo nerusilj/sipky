@@ -1,4 +1,5 @@
 mod channel;
+mod audio;
 mod discovery;
 mod receiver_auth;
 mod tls;
@@ -14,7 +15,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::{
     io::{AsyncRead, AsyncWrite},
-    sync::{oneshot, watch},
+    sync::{mpsc, oneshot, watch},
     time::{interval_at, timeout, Instant},
 };
 
@@ -35,6 +36,7 @@ pub struct CastState {
 struct Session {
     attempt: String,
     scores: watch::Sender<Arc<str>>,
+    audio: mpsc::Sender<audio::Command>,
     stop: Option<oneshot::Sender<()>>,
     done: Option<oneshot::Receiver<()>>,
 }
@@ -97,6 +99,7 @@ pub async fn cast_connect(
     let (finished, done) = oneshot::channel();
     let (ready, connected) = oneshot::channel();
     let (scores, updates) = watch::channel(snapshot);
+    let (audio, audio_requests) = mpsc::channel(8);
     {
         let mut session = state.session.lock().unwrap();
         if session.is_some() {
@@ -105,13 +108,14 @@ pub async fn cast_connect(
         *session = Some(Session {
             attempt: attempt.clone(),
             scores,
+            audio,
             stop: Some(stop),
             done: Some(done),
         });
     }
     tauri::async_runtime::spawn(async move {
         let mut ready = Some(ready);
-        let result = run(device, app_id, certificate, updates, stopped, &mut ready).await;
+        let result = run(device, app_id, certificate, updates, audio_requests, stopped, &mut ready).await;
         {
             let state = app.state::<CastState>();
             let mut session = state.session.lock().unwrap();
@@ -190,6 +194,24 @@ fn validate_snapshot(snapshot: String) -> Result<Arc<str>, String> {
     Ok(snapshot.into())
 }
 
+#[tauri::command]
+pub async fn cast_audio(state: State<'_, CastState>, attempt: String, request: audio::Request) -> Result<bool, String> {
+    if !request.valid() { return Err("Neplatný zvuk pro TV.".into()); }
+    let sender = state.session.lock().unwrap().as_ref().filter(|session| session.attempt == attempt).map(|session| session.audio.clone());
+    let Some(sender) = sender else { return Ok(false); };
+    let (reply, completed) = oneshot::channel();
+    if sender.send(audio::Command::Play(request, reply)).await.is_err() { return Ok(false); }
+    Ok(completed.await.unwrap_or(false))
+}
+
+#[tauri::command]
+pub async fn cast_audio_cancel(state: State<'_, CastState>, attempt: String, id: String) -> Result<(), String> {
+    if !audio::valid_id(&id) { return Err("Neplatný zvuk pro TV.".into()); }
+    let sender = state.session.lock().unwrap().as_ref().filter(|session| session.attempt == attempt).map(|session| session.audio.clone());
+    if let Some(sender) = sender { let _ = sender.send(audio::Command::Cancel(id)).await; }
+    Ok(())
+}
+
 type Ready = oneshot::Sender<Result<ConnectedTelevision, String>>;
 
 async fn run(
@@ -197,6 +219,7 @@ async fn run(
     app_id: String,
     certificate: Option<String>,
     updates: watch::Receiver<Arc<str>>,
+    audio_requests: mpsc::Receiver<audio::Command>,
     mut stopped: oneshot::Receiver<()>,
     ready: &mut Option<Ready>,
 ) -> Result<(), String> {
@@ -238,7 +261,7 @@ async fn run(
         television: device.television,
         certificate,
     };
-    sync_scores(channel, active, updates, stopped, || {
+    sync_scores(channel, active, updates, audio_requests, stopped, || {
         if let Some(ready) = ready.take() {
             let _ = ready.send(Ok(television.clone()));
         }
@@ -345,10 +368,13 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
     mut channel: Channel<T>,
     app: ActiveApp,
     mut updates: watch::Receiver<Arc<str>>,
+    mut audio_requests: mpsc::Receiver<audio::Command>,
     mut stopped: oneshot::Receiver<()>,
     mut on_ready: impl FnMut(),
 ) -> Result<(), String> {
     let mut sequence = 1;
+    let mut relay = audio::Relay::default();
+    let mut audio_supported = false;
     let mut acknowledged = 0;
     let mut current = updates.borrow_and_update().clone();
     let mut pending_since = Some(Instant::now());
@@ -364,6 +390,7 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
     send_score(&mut channel, &app, sequence, &current).await?;
     loop {
         tokio::select! {
+            Some(command) = audio_requests.recv() => { relay.command(command, audio_supported, &mut channel, &app.transport).await?; }
             _ = &mut stopped => {
                 let _ = channel.send(PLATFORM, NS_RECEIVER,
                     json!({"type": "STOP", "requestId": 2, "sessionId": app.session})).await;
@@ -376,13 +403,14 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
                 pending_since.get_or_insert_with(Instant::now);
                 send_score(&mut channel, &app, sequence, &current).await?;
             }
-            _ = retry.tick(), if pending_since.is_some() => {
+            _ = retry.tick() => {
+                relay.expire(&mut channel, &app.transport).await?;
                 if pending_since.is_some_and(|since| since.elapsed() >= Duration::from_secs(9)) {
                     let _ = channel.send(PLATFORM, NS_RECEIVER,
                         json!({"type": "STOP", "requestId": 2, "sessionId": app.session})).await;
                     return Err(NO_ACK.into());
                 }
-                send_score(&mut channel, &app, sequence, &current).await?;
+                if pending_since.is_some() { send_score(&mut channel, &app, sequence, &current).await?; }
             }
             _ = heartbeat.tick() => {
                 if last_pong.elapsed() >= Duration::from_secs(15) { return Err("Televize přestala odpovídat.".into()); }
@@ -402,8 +430,10 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
                     }
                 }
                 if channel.is_from(&frame, &app.transport) {
+                    if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "audio-result" { relay.receive(&payload); }
                     if frame.namespace == NS_CONNECTION && payload["type"] == "CLOSE" { return Err("Televize zavřela Šipky.".into()); }
                     if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "received" {
+                        audio_supported = payload["audio"] == 1;
                         if let Some(received) = payload["seq"].as_u64().filter(|seq| *seq > acknowledged && *seq <= sequence) {
                             if acknowledged == 0 { on_ready(); }
                             acknowledged = received;
@@ -447,7 +477,8 @@ mod tests {
                 let mut channel = Channel::new(sender_io, "sender-test".into());
                 let app = launch(&mut channel, "1234ABCD").await.unwrap();
                 let mut ready = Some(ready);
-                sync_scores(channel, app, updates, stopped, || {
+                let (_audio, audio_requests) = mpsc::channel(8);
+                sync_scores(channel, app, updates, audio_requests, stopped, || {
                     if let Some(ready) = ready.take() { ready.send(()).unwrap(); }
                 }).await.unwrap();
             });

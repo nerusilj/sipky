@@ -30,8 +30,8 @@ function ToolMenu({ label, icon, children, className = '' }: { label: string; ic
 
 export type GameToolbarActions = { onSettings: () => void; fullscreenButton: ReactNode };
 
-export default function GameToolbar({ onStatistics, onSettings, fullscreenButton, statisticsOpen, layoutOptions = true, onBullOff, bullOffActive = false }: GameToolbarActions & {
-  layoutOptions?: boolean; onStatistics: () => void; statisticsOpen: boolean;
+export default function GameToolbar({ onStatistics, onSettings, fullscreenButton, statisticsOpen, layoutOptions = true, boardOption = true, onBullOff, bullOffActive = false }: GameToolbarActions & {
+  layoutOptions?: boolean; boardOption?: boolean; onStatistics: () => void; statisticsOpen: boolean;
   onBullOff?: () => void; bullOffActive?: boolean;
 }) {
   const view = useGameView(), board = useBoardVisible(), sound = useSoundEnabled();
@@ -48,7 +48,7 @@ export default function GameToolbar({ onStatistics, onSettings, fullscreenButton
         options={([{ value: 'tiles', label: 'Dlaždice', Icon: TilesIcon }, { value: 'rows', label: 'Řádky', Icon: RowsIcon }, { value: 'focus', label: 'Aktivní hráč', Icon: FocusPlayerIcon }] as const)
           .map(({ value, label, Icon }) => ({ value, label: <><Icon size={20} /><span>{label}</span></> }))} />
       <div className="tool-divider" /></>}
-      {autodartsEnabled && <><Toggle checked={board} onChange={setBoardVisible}>Zobrazit terč</Toggle>
+      {boardOption && autodartsEnabled && <><Toggle checked={board} onChange={setBoardVisible}>Zobrazit terč</Toggle>
         <div className="tool-divider" /></>}
       <span className="tool-menu-label">Hlas a efekty</span>
       <Toggle checked={sound && caller} disabled={!sound} onChange={setCallerEnabled}>Hlasatel</Toggle>

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { castAudioRecordings } from './scripts/cast-audio-assets.mjs';
 
 export default defineConfig({
   base: './',
@@ -7,10 +8,10 @@ export default defineConfig({
     name: 'cast-font-paths',
     enforce: 'pre',
     transform(css, id) {
-      // Samostatný receiver publikuje pouze písma a jejich licence z public/.
+      // Písma zůstávají vedle receiver.html; zvuky se přidávají výslovně níže.
       if (id.endsWith('/src/styles.css')) return css.replaceAll("url('/fonts/", "url('/");
     },
-  }],
+  }, castAudioRecordings()],
   build: {
     target: 'chrome87',
     cssTarget: 'chrome87',

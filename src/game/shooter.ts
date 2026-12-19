@@ -1,15 +1,21 @@
 import { makeDart } from './x01.ts';
 import type { Dart, GamePlayer } from './x01.ts';
+import type { X01Game, X01State } from './x01.ts';
+import { applyShooterBullOff, undoShooterBullOff } from './shooterBullOff.ts';
 
-export interface ShooterSettings { variant?: 'classic' | 'dart'; finish: 'rounds' | 'race'; rounds: 5 | 6 | 9 | 10 | 12 | 15; seconds: 0 | 10 | 15 | 'random'; roulette?: boolean; randomTimeVersion?: 2 }
-export const DEFAULT_SHOOTER_SETTINGS: ShooterSettings = { variant: 'classic', finish: 'rounds', rounds: 6, seconds: 0, roulette: true, randomTimeVersion: 2 };
-export const SHOOTER_RANDOM_SECONDS = [3, 5, 8] as const;
+export const SHOOTER_ROUNDS = [5, 6, 9, 10, 12, 15, 20, 25] as const;
+export const SHOOTER_SECONDS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
+// 15 s zůstává platných pouze pro čtení starších herních záznamů.
+export interface ShooterSettings { variant?: 'classic' | 'dart'; finish: 'rounds' | 'race'; rounds: (typeof SHOOTER_ROUNDS)[number]; seconds: 0 | (typeof SHOOTER_SECONDS)[number] | 15 | 'random'; roulette?: boolean; randomTimeVersion?: 2 | 3; targetVersion?: 2; rotateBoard?: boolean; timeFromFirstDart?: boolean }
+export const DEFAULT_SHOOTER_SETTINGS: ShooterSettings = { variant: 'classic', finish: 'rounds', rounds: 15, seconds: 0, roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false };
+export const SHOOTER_RANDOM_SECONDS = SHOOTER_SECONDS;
+const VERSION_2_RANDOM_SECONDS = [3, 5, 8] as const;
 const LEGACY_RANDOM_SECONDS = [5, 8, 10, 15] as const;
-export const shooterRandomSeconds = (settings: ShooterSettings): readonly number[] => settings.randomTimeVersion === 2 ? SHOOTER_RANDOM_SECONDS : LEGACY_RANDOM_SECONDS;
+export const shooterRandomSeconds = (settings: ShooterSettings): readonly number[] => settings.randomTimeVersion === 3 ? SHOOTER_RANDOM_SECONDS : settings.randomTimeVersion === 2 ? VERSION_2_RANDOM_SECONDS : LEGACY_RANDOM_SECONDS;
 // Starší uložené hry a sestavy zachovají původní pravidla.
 export const shooterVariant = (settings: ShooterSettings) => settings.variant ?? 'dart';
 export interface ShooterDart extends Dart { timeout?: true; skipped?: true }
-export interface ShooterGame { settings: ShooterSettings; players: GamePlayer[]; seed: number; visits: ShooterDart[][]; current: ShooterDart[] }
+export interface ShooterGame { settings: ShooterSettings; players: GamePlayer[]; seed: number; visits: ShooterDart[][]; current: ShooterDart[]; tieBreak?: X01Game }
 export interface ShooterVisit { player: number; round: number; darts: ShooterDart[]; targets: number[]; timeLimits: number[]; hits: boolean[]; points: number }
 export interface ShooterState {
   settings: ShooterSettings; players: GamePlayer[]; round: number; current: number;
@@ -17,15 +23,19 @@ export interface ShooterState {
   visit: ShooterDart[]; targets: number[]; timeLimits: number[]; hits: boolean[]; target?: number;
   visitResult: { points: number; closed: boolean; checkout: boolean };
   finished: boolean; winners: number[]; winner?: number;
+  tieBreak?: X01State;
 }
 
 export function validShooterSettings(value: unknown): value is ShooterSettings {
   const s = value as Partial<ShooterSettings> | null;
   return !!s && (s.finish === 'rounds' || s.finish === 'race')
     && (s.variant === undefined || s.variant === 'classic' || s.variant === 'dart')
-    && [5, 6, 9, 10, 12, 15].includes(s.rounds!) && [0, 10, 15, 'random'].includes(s.seconds!)
+    && SHOOTER_ROUNDS.some(rounds => rounds === s.rounds) && [0, ...SHOOTER_SECONDS, 15, 'random'].includes(s.seconds!)
     && (s.roulette === undefined || typeof s.roulette === 'boolean')
-    && (s.randomTimeVersion === undefined || s.randomTimeVersion === 2);
+    && (s.targetVersion === undefined || s.targetVersion === 2)
+    && (s.rotateBoard === undefined || typeof s.rotateBoard === 'boolean')
+    && (s.timeFromFirstDart === undefined || typeof s.timeFromFirstDart === 'boolean')
+    && (s.randomTimeVersion === undefined || s.randomTimeVersion === 2 || s.randomTimeVersion === 3);
 }
 
 export function createShooter(settings: ShooterSettings, players: GamePlayer[], seed = Math.floor(Math.random() * 0x100000000)): ShooterGame {
@@ -36,7 +46,8 @@ export function createShooter(settings: ShooterSettings, players: GamePlayer[], 
 }
 
 // Los je součást záznamu. Replay, oprava šipky ani Zpět nikdy nepřelosují ukázané cíle.
-export function shooterTargets(seed: number, visit: number): number[] {
+export function shooterTargets(seed: number, visit: number, includeBull = false): number[] {
+  if (includeBull) return [0, 1, 2].map(dart => shooterRoundTarget(seed, visit * 3 + dart));
   let value = seed >>> 0, previous = 0;
   const result: number[] = [];
   for (let i = 0; i < (visit + 1) * 3; i++) {
@@ -69,7 +80,7 @@ export function shooterRoundTarget(seed: number, round: number): number {
 export function shooterVisitTargets(game: ShooterGame, visit: number): number[] {
   return shooterVariant(game.settings) === 'classic'
     ? Array(3).fill(shooterRoundTarget(game.seed, Math.floor(visit / game.players.length)))
-    : shooterTargets(game.seed, visit);
+    : shooterTargets(game.seed, visit, game.settings.targetVersion === 2);
 }
 // Nezávislý deterministický los času; nemění dosavadní posloupnost cílů.
 export function shooterVisitTimeLimits(game: ShooterGame, visit: number): number[] {
@@ -85,7 +96,7 @@ export function shooterVisitTimeLimits(game: ShooterGame, visit: number): number
   });
 }
 export const shooterShotSeconds = (state: Pick<ShooterState, 'settings' | 'timeLimits' | 'visit'>): number =>
-  state.timeLimits?.[Math.min(state.visit.length, 2)] ?? (typeof state.settings.seconds === 'number' ? state.settings.seconds : 0);
+  !state.visit.length && !state.settings.timeFromFirstDart ? 0 : state.timeLimits?.[Math.min(state.visit.length, 2)] ?? (typeof state.settings.seconds === 'number' ? state.settings.seconds : 0);
 export const shooterTargetLabel = (target: number) => target === 25 ? 'BULL' : String(target);
 
 export const shooterMiss = (reason?: 'timeout' | 'skipped'): ShooterDart => ({ ...makeDart(0, 0), ...(reason ? { [reason]: true as const } : {}) });
@@ -134,7 +145,7 @@ export function deriveShooter(game: ShooterGame): ShooterState {
       state.winner = state.winners[0];
       state.visit = record.darts; state.targets = record.targets; state.timeLimits = record.timeLimits; state.hits = record.hits;
       state.visitResult = { points: record.points, closed: true, checkout: raceWon };
-      return state;
+      return applyShooterBullOff(game, state);
     }
     state.current = state.history.length % players.length;
     state.round = Math.floor(state.history.length / players.length) + 1;
@@ -148,7 +159,7 @@ export function deriveShooter(game: ShooterGame): ShooterState {
 }
 
 export function setShooterVisit(game: ShooterGame, darts: readonly ShooterDart[]): ShooterGame {
-  if (deriveShooter(game).finished) return game;
+  if (game.tieBreak || deriveShooter(game).finished) return game;
   return { ...game, current: darts.slice(0, 3) };
 }
 export function addShooterDart(game: ShooterGame, dart: ShooterDart): ShooterGame {
@@ -156,6 +167,7 @@ export function addShooterDart(game: ShooterGame, dart: ShooterDart): ShooterGam
   return state.finished || state.visitResult.closed ? game : setShooterVisit(game, [...game.current, dart]);
 }
 export function commitShooterVisit(game: ShooterGame): ShooterGame {
+  if (game.tieBreak) return game;
   const state = deriveShooter(game);
   if (state.finished) return game;
   const darts = [...state.visit];
@@ -163,6 +175,7 @@ export function commitShooterVisit(game: ShooterGame): ShooterGame {
   return { ...game, visits: [...game.visits, darts], current: [] };
 }
 export function undoShooter(game: ShooterGame): ShooterGame {
+  if (game.tieBreak) return undoShooterBullOff(game);
   if (game.current.length) return { ...game, current: game.current.slice(0, -1) };
   return game.visits.length ? { ...game, visits: game.visits.slice(0, -1), current: game.visits.at(-1)!.slice(0, -1) } : game;
 }

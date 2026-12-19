@@ -11,7 +11,8 @@ import { PlayIcon } from '../components/Icons.tsx';
 import { boardConnection, useConnection } from '../connection.ts';
 import { setCallerEnabled, setCallerVoice, setConfettiEnabled, setEffectEnabled, setEffectsEnabled, setShowDev, setSoundEnabled,
   useAutodartsEnabled, useCallerEnabled, useCallerVoice, useConfettiEnabled, useDisabledEffects, useEffectsEnabled,
-  setTakeoutAutoResetEnabled, useTakeoutAutoResetEnabled, setLegAutoCalibrationEnabled, useLegAutoCalibrationEnabled, useShowDev, useSoundEnabled } from '../settings.ts';
+  setTakeoutAutoResetEnabled, useTakeoutAutoResetEnabled, setLegAutoCalibrationEnabled, useLegAutoCalibrationEnabled, useShowDev, useSoundEnabled,
+  setTelevisionSoundEnabled, useTelevisionSoundEnabled } from '../settings.ts';
 import { caller } from '../caller/caller.ts';
 import { EFFECT_IDS, EFFECTS } from '../effects/effectRules.ts';
 import { VOICES } from '../caller/voices.ts';
@@ -31,6 +32,7 @@ export default function SettingsPage({ onGame, update, gameRunning }: {
   const legAutoCalibration = useLegAutoCalibrationEnabled();
   const callerEnabled = useCallerEnabled();
   const soundEnabled = useSoundEnabled();
+  const televisionSoundEnabled = useTelevisionSoundEnabled();
   const callerVoice = useCallerVoice();
   const playerSpeech = usePlayerSpeech();
   const effectsEnabled = useEffectsEnabled();
@@ -57,6 +59,8 @@ export default function SettingsPage({ onGame, update, gameRunning }: {
         {playerSpeech.error ? 'Chyba hlášení jmen' : playerSpeech.pending > 0 ? `Připravuji hlášení jmen (${playerSpeech.pending})…`
           : !soundEnabled ? 'Zvuk vypnutý' : callerEnabled ? `Hlasatel ${VOICES[callerVoice].name}` : 'Zvuk zapnutý · hlasatel vypnutý'}</HomeStatus>}>
       <Toggle checked={soundEnabled} onChange={setSoundEnabled}>Zapnout zvuk</Toggle>
+      <Toggle checked={televisionSoundEnabled} onChange={setTelevisionSoundEnabled}
+        description="Při připojení hraje zvuk z TV. Po vypnutí hraje z počítače podle hlavního nastavení zvuku.">Zvuk v TV</Toggle>
       <Toggle checked={soundEnabled && callerEnabled} disabled={!soundEnabled} onChange={setCallerEnabled}>Zapnout hlasatele</Toggle>
       <div className="voice-options">
         <SegmentedControl label="Hlas hlasatele" value={callerVoice} onChange={setCallerVoice}

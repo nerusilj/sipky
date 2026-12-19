@@ -54,7 +54,7 @@ def main():
         finally:
             tmp.unlink(missing_ok=True)
         state['files'][item['output']] = item
-        state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
         count += 1
         if index % 10 == 0 or index == len(items) - 1:
             print(f'{index + 1}/{len(items)}: {item["voice"]}, {item["text"]}', flush=True)

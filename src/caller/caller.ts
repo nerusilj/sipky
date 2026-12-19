@@ -7,14 +7,16 @@ import type { PhraseId } from './phrases.ts';
 import { isVoiceId } from './voices.ts';
 import type { VoiceId } from './voices.ts';
 import type { BoardEvent, Dart } from './visitTracker.ts';
-import { getCallerVoice, isCallerEnabled, isSoundEnabled, subscribeSoundEnabled } from '../settings.ts';
+import { getCallerVoice, isCallerEnabled, isSoundEnabled, subscribeSoundEnabled, subscribeCallerEnabled, subscribeCallerVoice } from '../settings.ts';
 import { playerSpeech } from './playerSpeech.ts';
 import { TURN_SOUNDS } from './turnSounds.ts';
 import type { TurnSound } from './turnSounds.ts';
+import { playTelevisionAudio, televisionSoundSource } from './televisionAudio.ts';
+import type { TelevisionPlayback } from './televisionAudio.ts';
 
 export interface AnnouncedVisit { at: number; darts: Dart[]; total: number; effect?: string }
 export interface CallerSnapshot { playing?: string; sequence: boolean; error?: string; log: readonly AnnouncedVisit[] }
-interface Sound { url: string; label: string; finished?: () => void; valid?: () => boolean; player?: boolean }
+interface Sound { url: string; label: string; finished?: () => void; valid?: () => boolean; player?: boolean; target?: boolean; durationMs?: number }
 
 const LOG_SIZE = 20;
 
@@ -25,10 +27,20 @@ export function scoreSoundUrl(total: number, voice: VoiceId): string {
   return `/sounds/cs/${voice}/score/${total}.wav`;
 }
 
+export function shooterTargetSoundUrl(target: number, voice: VoiceId): string {
+  if (!isVoiceId(voice)) throw new RangeError(`Neznámý hlas: ${String(voice)}`);
+  if (target === 25) return `/sounds/cs/${voice}/target/bull.wav`;
+  if (!Number.isInteger(target) || target < 1 || target > 20) throw new RangeError(`Neplatný cíl Shooteru: ${target}`);
+  return scoreSoundUrl(target, voice);
+}
+
 // Hlasatel: automatická hlášení z terče řadí do fronty (nepřekřikují se),
 // ruční přehrání v DEV nebo Nastavení frontu přeruší.
 class Caller {
+  private readonly channel: 'caller' | 'checkout';
+  constructor(channel: 'caller' | 'checkout' = 'caller') { this.channel = channel; }
   private audio?: HTMLAudioElement;
+  private television?: TelevisionPlayback;
   private snapshot: CallerSnapshot = { sequence: false, log: [] };
   private readonly listeners = new Set<() => void>();
   private readonly queue: Sound[] = [];
@@ -37,6 +49,9 @@ class Caller {
   private playerRevision = 0;
   private playingPlayer = false;
   private playbackRevision = 0;
+  private targetRevision = 0;
+  private playingTarget = false;
+  private currentTarget?: Sound;
 
   get = () => this.snapshot;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -55,6 +70,22 @@ class Caller {
 
   enqueueTurnSound(id: TurnSound, valid: () => boolean = () => true): Promise<void> {
     return valid() ? this.enqueue({ ...TURN_SOUNDS[id], valid }) : Promise.resolve();
+  }
+
+  enqueueShooterTarget(target: number, stillCurrent: () => boolean = () => true): Promise<void> {
+    const revision = this.targetRevision, voice = getCallerVoice();
+    const valid = () => revision === this.targetRevision && voice === getCallerVoice() && isSoundEnabled() && isCallerEnabled() && stillCurrent();
+    const url = shooterTargetSoundUrl(target, voice);
+    return valid() ? this.enqueue({ url, label: `Cíl ${target === 25 ? 'BULL' : target}`, valid, target: true }) : Promise.resolve();
+  }
+
+  cancelShooterTarget(): void {
+    this.targetRevision++;
+    for (let index = this.queue.length - 1; index >= 0; index--) {
+      if (this.queue[index].target) this.queue.splice(index, 1)[0].finished?.();
+    }
+    this.currentTarget?.finished?.();
+    if (this.playingTarget) { this.television?.cancel(); this.television = undefined; this.audio?.pause(); this.audio = undefined; this.playingTarget = false; this.update({ playing: undefined }); }
   }
 
   // Bez jména přehraje pouze úvod hry; boti se k terči nevolají.
@@ -76,7 +107,7 @@ class Caller {
     for (let index = this.queue.length - 1; index >= 0; index--) {
       if (this.queue[index].player) this.queue.splice(index, 1)[0].finished?.();
     }
-    if (this.playingPlayer) { this.audio?.pause(); this.audio = undefined; this.playingPlayer = false; this.update({ playing: undefined }); }
+    if (this.playingPlayer) { this.television?.cancel(); this.television = undefined; this.audio?.pause(); this.audio = undefined; this.playingPlayer = false; this.update({ playing: undefined }); }
   }
 
   play(total: number, voice: VoiceId = getCallerVoice()): Promise<void> {
@@ -102,6 +133,7 @@ class Caller {
 
   stop(): void {
     this.interrupt();
+    this.television?.cancel(); this.television = undefined;
     this.audio?.pause(); this.audio = undefined;
     this.update({ playing: undefined });
   }
@@ -109,6 +141,8 @@ class Caller {
   private interrupt(): void {
     this.playbackRevision++;
     this.cancelPlayer();
+    this.cancelShooterTarget();
+    this.television?.cancel(); this.television = undefined;
     this.stopSequence?.();
     this.queue.splice(0).forEach(sound => sound.finished?.());
   }
@@ -125,14 +159,15 @@ class Caller {
     this.draining = true;
     while (this.queue.length) {
       const sound = this.queue.shift()!;
+      if (sound.target) this.currentTarget = sound;
       try { if (!sound.valid || sound.valid()) await this.playSound(sound); }
       catch { this.update({ error: `Nahrávku ${sound.label} nelze přehrát.` }); }
-      finally { sound.finished?.(); }
+      finally { if (this.currentTarget === sound) this.currentTarget = undefined; sound.finished?.(); }
     }
     this.draining = false;
   }
 
-  private async playSound({ url, label, player = false, valid }: Sound): Promise<void> {
+  private async playSound({ url, label, player = false, target = false, valid, durationMs }: Sound): Promise<void> {
     if (!isSoundEnabled()) return Promise.resolve();
     this.audio?.pause();
     const revision = ++this.playbackRevision;
@@ -143,24 +178,36 @@ class Caller {
       return;
     }
     if (revision !== this.playbackRevision || !isSoundEnabled() || (valid && !valid())) { source.release(); return; }
+    const television = playTelevisionAudio(televisionSoundSource(url, source.url), this.channel, durationMs);
+    if (television) {
+      this.television = television; this.playingPlayer = player; this.playingTarget = target;
+      this.update({ playing: label, error: undefined });
+      const handled = await television.finished;
+      if (this.television === television) { this.television = undefined; this.playingPlayer = false; this.playingTarget = false; this.update({ playing: undefined }); }
+      if (handled || revision !== this.playbackRevision || !isSoundEnabled() || valid && !valid()) { source.release(); return; }
+    }
     const audio = new Audio(source.url);
     this.audio = audio;
     this.playingPlayer = player;
+    this.playingTarget = target;
     this.update({ playing: label, error: undefined });
     return new Promise(resolve => {
       let settled = false;
+      let clip: ReturnType<typeof setTimeout> | undefined;
       const timeout = setTimeout(() => { done(`Nahrávku ${label} se nepodařilo dokončit.`); audio.pause(); }, 10000);
       const done = (error?: string) => {
         if (settled) return;
-        settled = true; clearTimeout(timeout);
+        settled = true; clearTimeout(timeout); clearTimeout(clip);
         source.release();
-        if (this.audio === audio) { this.audio = undefined; this.playingPlayer = false; this.update({ playing: undefined, ...(error ? { error } : {}) }); }
+        if (this.audio === audio) { this.audio = undefined; this.playingPlayer = false; this.playingTarget = false; this.update({ playing: undefined, ...(error ? { error } : {}) }); }
         resolve();
       };
       audio.onended = () => done();
       audio.onerror = () => done(`Nahrávku ${label} nelze přehrát.`);
       audio.onpause = () => { if (!audio.ended) done(); };
-      audio.play().catch((error: unknown) => done(error instanceof Error && error.name === 'NotAllowedError'
+      audio.play().then(() => {
+        if (!settled && durationMs !== undefined) clip = setTimeout(() => { done(); audio.pause(); }, durationMs);
+      }).catch((error: unknown) => done(error instanceof Error && error.name === 'NotAllowedError'
         ? 'Přehrávání zablokoval prohlížeč. Klikněte kamkoli do aplikace a zkuste to znovu.' : `Nahrávku ${label} nelze přehrát.`));
     });
   }
@@ -172,7 +219,7 @@ class Caller {
 }
 
 export const caller = new Caller();
-const checkoutSound = new Caller();
+const checkoutSound = new Caller('checkout');
 
 // Fanfára běží souběžně s hlasatelem a nečeká na jeho frontu.
 export function playCheckoutSound(): void {
@@ -186,6 +233,8 @@ subscribeSoundEnabled(enabled => {
     checkoutSound.stop();
   }
 });
+subscribeCallerEnabled(enabled => { if (!enabled) caller.cancelShooterTarget(); });
+subscribeCallerVoice(() => caller.cancelShooterTarget());
 export function useCaller(): CallerSnapshot {
   return useSyncExternalStore(caller.subscribe, caller.get);
 }

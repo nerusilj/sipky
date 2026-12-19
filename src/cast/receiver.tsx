@@ -8,7 +8,7 @@ import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
 import { X01PlayerCard, X01Visit } from '../components/X01Scoreboard.tsx';
 import { CricketScoreboard, CricketVisit } from '../components/CricketScoreboard.tsx';
 import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
-import { shooterLengthText, shooterVariantText } from '../game/shooterPresentation.ts';
+import { shooterVariantText } from '../game/shooterPresentation.ts';
 import { KillerGuide, KillerScoreboard, KillerVisit } from '../components/KillerScoreboard.tsx';
 import { KILLER_VARIANT_LABELS } from '../game/killerPresentation.ts';
 import { cricketRulesLabel } from '../game/cricketPresentation.ts';
@@ -26,6 +26,8 @@ import { CAST_NAMESPACE, CAST_PROTOCOL, readCastMessage } from './protocol.ts';
 import type { CastSnapshot } from './protocol.ts';
 import { tvViewport } from './layout.ts';
 import tvWordmark from './tv-wordmark.png';
+import { ReceiverAudio } from './receiverAudio.ts';
+import { readTvAudioMessage } from './audioProtocol.ts';
 import '../styles.css';
 import './receiver.css';
 import '../shooter.css';
@@ -114,12 +116,13 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
   </div>;
 
   if (game.mode === 'shooter') return <main className="page game tv-game shooter-game" data-game-mode="shooter">
-    <div className="game-head"><div className="game-heading"><div><h1>Shooter · {shooterVariantText(game.settings)}</h1><p>{shooterLengthText(game.settings)} · kolo {game.round}</p></div></div>
-      <ShooterVisit score={game.score} /><div className="tv-header-status"><TvBrand />{autodarts}</div>
+    <div className="game-head"><div className="game-heading"><div><h1>Shooter · {shooterVariantText(game.settings)}</h1></div></div>
+      {!game.bull && !game.result && <ShooterVisit score={game.score} />}<div className="tv-header-status"><TvBrand />{autodarts}</div>
     </div>
-    {game.score.finished && <section className="winner-panel card"><div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{game.score.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span>
+    {game.score.finished && !game.result && <section className="winner-panel card"><div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{game.score.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span>
       <h2>{game.score.winners.map(i => game.score.players[i].name).join(' · ')}</h2></div></div></section>}
-    <div className="shooter-workspace"><ShooterPlayers score={game.score} readOnly /><ShooterTarget score={game.score} clock={game.clock} /></div>
+    {game.result ? <BullOffResults state={game.result} caption="SHOOTER · ROZHOZ NA STŘED" /> : game.bull ? <BullOffArena {...game.bull} autodartsEnabled={snapshot.autodartsEnabled} />
+      : <div className={`shooter-workspace${game.score.players.length > 1 ? ' shooter-workspace--many' : ''}`}><ShooterPlayers score={game.score} readOnly /><ShooterTarget score={game.score} clock={game.clock} /></div>}
   </main>;
 
   if (game.mode === 'killer') return <main className="page game tv-game killer-game" data-game-mode="killer">
@@ -183,6 +186,7 @@ function Receiver() {
     if (!framework) return;
     const context = framework.CastReceiverContext.getInstance();
     let active: string | undefined;
+    const audio = new ReceiverAudio(message => { if (active) { try { context.sendCustomMessage(CAST_NAMESPACE, active, message); } catch { /* Odpojený odesílač. */ } } });
     let celebration = 0;
     let effectKey = 0;
     let effectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -193,6 +197,8 @@ function Receiver() {
       setEffect(undefined);
     };
     context.addCustomMessageListener(CAST_NAMESPACE, ({ data, senderId }) => {
+      const sound = readTvAudioMessage(data);
+      if (sound) { if (active === senderId) audio.receive(sound); return; }
       const message = readCastMessage(data);
       if (!message) return;
       const revision = revisions.get(senderId) ?? 0;
@@ -200,7 +206,7 @@ function Receiver() {
       if (message.seq > revision) {
         revisions.set(senderId, message.seq);
         if (message.type === 'state') {
-          if (active !== senderId) clearEffect();
+          if (active !== senderId) { audio.stop(); clearEffect(); }
           const nextCelebration = message.snapshot.celebration ?? 0;
           if (active === senderId && nextCelebration > celebration) showConfetti();
           const nextEffect = message.snapshot.lastEffect ?? message.snapshot.effect;
@@ -212,20 +218,23 @@ function Receiver() {
           }
           celebration = nextCelebration;
           active = senderId;
+          audio.prepare();
           setSnapshot(message.snapshot);
         } else if (active === senderId) {
+          audio.stop();
           active = undefined;
           clearEffect();
           setSnapshot(undefined);
         }
       }
       try {
-        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq });
+        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq, audio: 1 });
       } catch { /* Odesílač může mezitím opustit relaci. */ }
     });
     context.addEventListener(framework.system.EventType.SENDER_DISCONNECTED, ({ senderId }) => {
       revisions.delete(senderId);
       if (active !== senderId) return;
+      audio.stop();
       active = undefined;
       clearEffect();
       setSnapshot(undefined);
@@ -234,7 +243,7 @@ function Receiver() {
       disableIdleTimeout: true,
       customNamespaces: { [CAST_NAMESPACE]: framework.system.MessageType.JSON },
     });
-    return () => clearTimeout(effectTimer);
+    return () => { audio.stop(); clearTimeout(effectTimer); };
   }, []);
   return <>
     <div className={snapshot?.game ? 'tv-display' : 'tv-display tv-display--idle'}>

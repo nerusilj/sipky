@@ -7,6 +7,7 @@ import type { EffectId } from './effects/effectRules.ts';
 const VENUE_KEY = 'sipky.venueName';
 const CALLER_KEY = 'sipky.callerEnabled';
 const SOUND_KEY = 'sipky.soundEnabled';
+const TV_SOUND_KEY = 'sipky.tvSoundEnabled';
 const VOICE_KEY = 'sipky.callerVoice';
 const EFFECTS_KEY = 'sipky.effectsEnabled';
 const DISABLED_EFFECTS_KEY = 'sipky.disabledEffects';
@@ -32,6 +33,7 @@ const venueName = normalizeVenueName(read(VENUE_KEY) ?? '');
 // Hlasatel je ve výchozím stavu zapnutý.
 let callerEnabled = read(CALLER_KEY) !== 'false';
 let soundEnabled = read(SOUND_KEY) !== 'false';
+let televisionSoundEnabled = read(TV_SOUND_KEY) !== 'false';
 let callerVoice: VoiceId = normalizeVoice(read(VOICE_KEY));
 // Zábavné efekty: celkový vypínač a seznam jednotlivě vypnutých efektů.
 let effectsEnabled = read(EFFECTS_KEY) !== 'false';
@@ -65,6 +67,10 @@ export function setCallerEnabled(value: boolean): void {
   write(CALLER_KEY, String(value));
 }
 export function isCallerEnabled(): boolean { return callerEnabled; }
+export function subscribeCallerEnabled(listener: (enabled: boolean) => void): () => void {
+  let previous = callerEnabled;
+  return subscribeSettings(() => { if (previous !== callerEnabled) { previous = callerEnabled; listener(callerEnabled); } });
+}
 
 // Rychlé ztišení všech zvuků; zachová výběr hlasu i jednotlivé nastavení efektů.
 export function setSoundEnabled(value: boolean): void {
@@ -72,6 +78,13 @@ export function setSoundEnabled(value: boolean): void {
   write(SOUND_KEY, String(value));
 }
 export function isSoundEnabled(): boolean { return soundEnabled; }
+export function setTelevisionSoundEnabled(value: boolean): void { televisionSoundEnabled = value; write(TV_SOUND_KEY, String(value)); }
+export function isTelevisionSoundEnabled(): boolean { return televisionSoundEnabled; }
+export function useTelevisionSoundEnabled(): boolean { return useSyncExternalStore(subscribeSettings, isTelevisionSoundEnabled); }
+export function subscribeTelevisionSoundEnabled(listener: (enabled: boolean) => void): () => void {
+  let previous = televisionSoundEnabled;
+  return subscribeSettings(() => { if (previous !== televisionSoundEnabled) { previous = televisionSoundEnabled; listener(televisionSoundEnabled); } });
+}
 export function useSoundEnabled(): boolean { return useSyncExternalStore(subscribeSettings, isSoundEnabled); }
 export function subscribeSoundEnabled(listener: (enabled: boolean) => void): () => void {
   let previous = soundEnabled;

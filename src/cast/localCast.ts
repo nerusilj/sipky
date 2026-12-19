@@ -13,6 +13,7 @@ import type { CastSnapshot } from './protocol.ts';
 import { onCelebrate } from '../effects/confetti.ts';
 import { getActiveEffect, subscribeEffect } from '../effects/effects.ts';
 import type { ActiveEffect } from '../effects/effects.ts';
+import { setTelevisionAudioOutput } from '../caller/televisionAudio.ts';
 
 interface Television { id: string; name: string }
 interface ConnectedTelevision extends Television { certificate: string }
@@ -77,7 +78,7 @@ function snapshot(): CastSnapshot {
     boardStatus: display.autodartsEnabled ? gameBoardStatusDisplay(connection, connection.commandPending === 'reset') : undefined,
     game: x01.state ? x01Display(x01.state, !!x01.bullOffResultOpen, x01.boardPhase, !!x01.completing)
       : cricket.state ? cricketDisplay(cricket.state, cricket.game?.current)
-      : shooter.state ? shooterDisplay(shooter.state, shooter.clock)
+      : shooter.state ? shooterDisplay(shooter.state, shooter.clock, !!shooter.bullOffResultOpen, !!shooter.bullOffBusy)
       : killer.state ? killerDisplay(killer.state, killer.game?.current) : undefined,
   };
 }
@@ -121,6 +122,7 @@ async function publish() {
 }
 
 function endAttempt() {
+  setTelevisionAudioOutput();
   attempt = undefined;
   previous = undefined;
   for (const stop of stopPublishing) stop();
@@ -184,6 +186,10 @@ export async function connectTelevision(television: Television, certificate?: st
     if (attempt !== current) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(connected)); } catch { /* Spojení funguje i bez uložení. */ }
     update({ remembered: connected, connected, busy: undefined, devices: undefined });
+    setTelevisionAudioOutput({
+      play: request => invoke<boolean>('cast_audio', { attempt: current, request }),
+      cancel: id => { void invoke('cast_audio_cancel', { attempt: current, id }).catch(() => {}); },
+    });
     schedule();
   } catch (error) {
     endAttempt();

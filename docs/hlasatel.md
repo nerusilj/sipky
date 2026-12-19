@@ -2,6 +2,14 @@
 
 Jediným enginem je **Supertonic 3**. Hlasy **Eliška (F1)** a **Martin (M1)** sdílejí ONNX model; liší se pouze hlasovým profilem. Eliška je výchozí i při načtení již neexistující volby hlasu. Čísla, efekty i dynamická jména mají konzistentní hlas. Žádný účet, API klíč ani síť při hraní nejsou potřeba.
 
+## Poslechové návrhy elektronického hlasu (19. 12. 2026)
+
+Na žádost uživatele připravené tři samostatné návrhy nad existujícími nahrávkami Martina: jemně elektronický, bzučivý podobný elektrolarynxu a hlubší robot. Jde o návrh zvukové barvy, nikoli věrnou simulaci zdravotnického přístroje. Každý obsahuje „Hra začíná!“, 60, 100 a 180; původní Martin je přiložený pro porovnání.
+
+Obnova: `node scripts/preview-robot-voices.mjs` (Node.js a ffmpeg v PATH). Výstup `outputs/robot-hlas-ukazky/`: čtyři mono PCM WAV 16 kHz / 16 bitů, každý 9,11 s, `index.html` s přehrávači, README a technická kontrola `verification.json`. Skript používá pásmový vokodér s pevnou výškou 145 / 125 / 85 Hz, podle varianty přimíchává původní hlas a zachovává část sykavek. Výstupní špičky nejvýše 0,88; původní WAV se nemění. Adresář outputs je ignorovaný Gitem.
+
+**Elektronický hlas zatím není volbou v aplikaci**, nevznikl instalační build ani změna verze. Čeká se na uživatelovo posouzení ukázek; subjektivní srozumitelnost a vhodnost pro delší hraní nejsou potvrzené.
+
 ## Příprava
 
 Z kořene repozitáře připravte prostředí s Pythonem 3.12 a model. Stejné příkazy lze použít po klonování na další Windows počítač.
@@ -34,6 +42,8 @@ Runtime se vytváří znovu do čistého adresáře, aby v něm nezůstaly před
 Čísla 0–180, Ambrožovka a „Hra začíná!“ jsou hotové WAV nahrávky v `public/sounds/cs/eliska/` a `public/sounds/cs/martin/`. Nevyžadují syntézu při každém hodu. Generátor kontroluje kompletnost již vytvořených souborů a shodu parametrů v `public/sounds/generation.json`. Mluvená hláška BUST je odstraněná, při přehozu se používá pouze zvukový efekt. Hlášky a jména zůstávají česky. Výběr hlasu a přehrání ukázky zůstávají v Nastavení a DEV.
 
 Jména se tvoří na pozadí při načtení seznamu, přidání či přejmenování hráče a při změně hlasu. Při startu hry se připraví i jména právě vybraných hráčů. Ukládají se do `Dokumenty/Sipky/hlaseni-hracu/<hlas>/<hash>.wav`; klíč zahrnuje verzi enginu, hlas a normalizované jméno, nikoli ID hráče. Opakované přidání stejného jména využije uložené hlášení. Opožděné hlášení se nepřehraje po hodu, Zpět ani konci hry.
+
+Shooter od 12. 12. 2026 po losu oznamuje cíl: stávající nahrávka čísla 1–20, nebo nová nahrávka **BULL** pro Elišku / Martina. Obnova BULLu: `node scripts/prepare-shooter-bull.mjs` (stejné volitelné `--python` / `--assets` jako běžný generátor). Text syntézy „Bul.“, stejný český Supertonic 3 / hlasové profily / parametry; výstup v `public/sounds/cs/<hlas>/target/bull.wav`, metadata v generation.json a shodná vložená data v `src/caller/shooterBullClips.ts`. Vložená data dovolují přehrání i ve starší nativní dev binárce bez rozšíření Rust allowlistu či síťového načítání. Generátor zapisuje metadata s LF také ve Windows. Hlášení cíle čeká na klapnutí kola, další hod / odpočet na celé hlášení. Platí jen při zapnutém Hlasateli a hlavním zvuku. Pouze zdrojová změna, balíčky se nesestavovaly.
 
 Oba hlasy používají jeden společný načtený model i v persistentním workeru. Hlášení při střídání zní „Hraje {jméno}.“. Verze klíče cache se při změně fráze zvýší, takže se staré „Na řadě je“ nepoužije. Místní cache se zapisuje atomicky; poškozený nebo neúplný WAV se vytvoří znovu. Nepotřebuje síť. Worker se spouští s izolovaným Pythonem a bez konzolového okna.
 

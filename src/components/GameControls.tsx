@@ -6,10 +6,10 @@ import { ChevronIcon, CloseIcon, EjectIcon, KeyboardIcon, UndoIcon } from './Ico
 import InlineNotice from './InlineNotice.tsx';
 
 export default function GameControls({ onUndo, canUndo, onKeyboard, keyboardOpen = false,
-  onNext, nextDisabled = false, nextLabel = 'Další hráč', confirmSkip = false, onMiss, missDisabled = false, onCancelBullOff }: {
+  onNext, nextDisabled = false, nextLabel = 'Další hráč', confirmSkip = false, onMiss, missDisabled = false, onCancelBullOff, cancelBullOffTitle = 'Zrušit rozhoz a pokračovat v legu' }: {
   onUndo: () => void; canUndo: boolean;
   onKeyboard?: () => void; keyboardOpen?: boolean; onNext?: () => void; nextDisabled?: boolean; nextLabel?: string; confirmSkip?: boolean;
-  onMiss?: () => void; missDisabled?: boolean; onCancelBullOff?: () => void;
+  onMiss?: () => void; missDisabled?: boolean; onCancelBullOff?: () => void; cancelBullOffTitle?: string;
 }) {
   const connection = useConnection();
   const autodartsEnabled = useAutodartsEnabled();
@@ -36,6 +36,6 @@ export default function GameControls({ onUndo, canUndo, onKeyboard, keyboardOpen
       aria-controls="game-keypad" aria-expanded={keyboardOpen} aria-pressed={keyboardOpen} onClick={onKeyboard}><KeyboardIcon size={25} /></button>}
     {onNext && <button className="next-control" aria-label={nextLabel} title={nextLabel} disabled={nextDisabled} aria-expanded={confirmSkip}
       onClick={onNext}><ChevronIcon size={28} /></button>}
-    {onCancelBullOff && <button aria-label="Zrušit rozhoz" title="Zrušit rozhoz a pokračovat v legu" onClick={onCancelBullOff}><CloseIcon size={25} /></button>}
+    {onCancelBullOff && <button aria-label="Zrušit rozhoz" title={cancelBullOffTitle} onClick={onCancelBullOff}><CloseIcon size={25} /></button>}
   </div>;
 }

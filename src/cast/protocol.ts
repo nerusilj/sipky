@@ -67,8 +67,10 @@ export function cricketDisplay(state: CricketState, current?: Dart[]) {
   };
 }
 
-export function shooterDisplay(state: ShooterState, clock: ShooterClock) {
-  return { mode: 'shooter' as const, settings: state.settings, leg: 1, round: state.round, darts: state.visit, score: shooterScore(state), clock };
+export function shooterDisplay(state: ShooterState, clock: ShooterClock, resultOpen = false, busy = false) {
+  const tie = state.tieBreak ? x01Display(state.tieBreak, resultOpen, undefined, busy) : undefined;
+  return { mode: 'shooter' as const, settings: state.settings, leg: 1, round: state.round, darts: state.visit, score: shooterScore(state), clock,
+    bull: tie?.bull, result: tie?.result };
 }
 
 export function killerDisplay(state: KillerState, current?: Dart[]) {
@@ -126,7 +128,7 @@ function validCricketDisplay(game: ReturnType<typeof cricketDisplay>): boolean {
 
 function validShooterDisplay(game: ReturnType<typeof shooterDisplay>): boolean {
   const { score, clock } = game;
-  const validTarget = (n: number) => Number.isInteger(n) && (n >= 1 && n <= 20 || n === 25 && shooterVariant(game.settings) === 'classic');
+  const validTarget = (n: number) => Number.isInteger(n) && (n >= 1 && n <= 20 || n === 25 && (shooterVariant(game.settings) === 'classic' || game.settings.targetVersion === 2));
   if (!validShooterSettings(game.settings) || !score || !validShooterSettings(score.settings) || !Array.isArray(score.players)
     || score.players.length < 1 || score.players.length > 8 || !score.players.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.color === 'string')
     || !Number.isInteger(score.current) || score.current < 0 || score.current >= score.players.length || !Number.isSafeInteger(score.round) || score.round < 1
@@ -153,18 +155,52 @@ function validShooterDisplay(game: ReturnType<typeof shooterDisplay>): boolean {
     || !score.hitCounts.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n <= score.attempts[i] && n <= score.dartsThrown[i])) return false;
   if (score.dartsThrown.some((n, i) => n > score.attempts[i])) return false;
   if (!!game.settings.roulette !== !!score.settings.roulette) return false;
+  if (!!game.settings.rotateBoard !== !!score.settings.rotateBoard || game.settings.targetVersion !== score.settings.targetVersion) return false;
+  if (!!game.settings.timeFromFirstDart !== !!score.settings.timeFromFirstDart) return false;
+  if (game.settings.randomTimeVersion !== score.settings.randomTimeVersion) return false;
   if (score.timeLimits === undefined) {
     if (game.settings.seconds === 'random') return false;
   } else if (!Array.isArray(score.timeLimits) || score.timeLimits.length !== 3
     || !score.timeLimits.every(n => game.settings.seconds === 'random' ? shooterRandomSeconds(game.settings).includes(n) : n === game.settings.seconds)
     || shooterVariant(game.settings) === 'classic' && !score.timeLimits.every(n => n === score.timeLimits[0])) return false;
-  return !!clock && ['off', 'drawing', 'ready', 'countdown', 'running', 'paused', 'timeout', 'manual', 'offline', 'takeout', 'finished', 'blocked', 'bot'].includes(clock.phase)
+  if (!validShooterBullOffDisplay(game)) return false;
+  return !!clock && ['off', 'announcing', 'feedback', 'drawing', 'ready', 'countdown', 'running', 'paused', 'timeout', 'manual', 'offline', 'takeout', 'finished', 'blocked', 'bot'].includes(clock.phase)
+    && (clock.shotFeedback === undefined || !!clock.shotFeedback && Number.isSafeInteger(clock.shotFeedback.id) && clock.shotFeedback.id > 0
+      && typeof clock.shotFeedback.hit === 'boolean' && Number.isSafeInteger(clock.shotFeedback.at) && clock.shotFeedback.at > 0)
     && Number.isFinite(clock.remainingMs) && clock.remainingMs >= 0 && clock.remainingMs <= 15000
+    && (!['announcing', 'feedback'].includes(clock.phase) || clock.remainingMs === 0)
     && (clock.phase !== 'drawing' || (!!game.settings.roulette || game.settings.seconds === 'random') && clock.remainingMs <= SHOOTER_DRAW_MS
       && (clock.drawStage === 'both' && clock.remainingMs > SHOOTER_DRAW_REVEAL_MS
         || clock.drawStage === 'reveal' && clock.remainingMs <= SHOOTER_DRAW_REVEAL_MS
         || clock.drawStage === 'target' && clock.remainingMs <= 1200
         || clock.drawStage === 'time' && game.settings.seconds === 'random' && clock.remainingMs <= 500));
+}
+
+function validShooterBullOffDisplay(game: ReturnType<typeof shooterDisplay>): boolean {
+  const { bull, result, score } = game;
+  if (!bull && !result) return true;
+  if (bull && result || game.settings.finish !== 'rounds') return false;
+  const players = bull ? bull.state?.players : result?.players;
+  const leaders = score.players.filter((_, i) => score.points[i] === Math.max(...score.points));
+  if (!Array.isArray(players) || players.length < 2 || players.length !== leaders.length
+    || !players.every((player, i) => player && player.id === leaders[i].id && typeof player.name === 'string' && typeof player.color === 'string')) return false;
+  const index = (n: number) => Number.isInteger(n) && n >= 0 && n < players.length;
+  const indices = (value: number[]) => Array.isArray(value) && value.every(index) && new Set(value).size === value.length;
+  const dart = (d: Dart) => !!d && typeof d.name === 'string' && Number.isInteger(d.number) && Number.isInteger(d.multiplier)
+    && Number.isFinite(d.score) && (d.distance === undefined || Number.isFinite(d.distance) && d.distance >= 0)
+    && (d.coords === undefined || !!d.coords && Number.isFinite(d.coords.x) && Number.isFinite(d.coords.y));
+  const throws = (value: { player: number; dart: Dart }[]) => Array.isArray(value) && value.every(hit => hit && index(hit.player) && dart(hit.dart));
+  if (bull) {
+    const state = bull.state, round = state.bullOff;
+    if (score.finished || typeof bull.busy !== 'boolean' || !index(state.current) || !Array.isArray(state.visit) || state.visit.length > 1 || !state.visit.every(dart)
+      || !round || !Number.isSafeInteger(round.round) || round.round < 1 || !indices(round.contenders) || !round.contenders.includes(state.current)
+      || !throws(round.throws) || !Array.isArray(round.previous) || !round.previous.every(throws)) return false;
+    const ranking = round.ranking;
+    return !ranking || indices(ranking.ordered) && Array.isArray(ranking.pending) && ranking.pending.every(indices) && throws(ranking.results);
+  }
+  const final = result?.lastBullOffResult;
+  return !!result && score.finished && index(result.winner!) && !!final && final.leg === 1 && indices(final.places) && final.places.length === players.length
+    && Array.isArray(final.closedPlayers) && final.closedPlayers.length === 0 && Array.isArray(final.rounds) && final.rounds.every(throws);
 }
 
 export type CastSnapshot = {

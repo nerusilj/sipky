@@ -10,7 +10,7 @@ export function parseShooterSetup(json: string | null, fallbackIds: string[] = [
     return {
       playerIds: Array.isArray(value.playerIds) ? [...new Set<string>(value.playerIds.filter((id: unknown): id is string => typeof id === 'string'))].slice(0, 8) : fallbackIds,
       randomOrder: typeof value.randomOrder === 'boolean' ? value.randomOrder : true,
-      settings: validShooterSettings(value.settings) ? { ...value.settings, variant: shooterVariant(value.settings), roulette: value.settings.roulette ?? true, randomTimeVersion: 2 } : fallback.settings,
+      settings: validShooterSettings(value.settings) ? { ...value.settings, variant: shooterVariant(value.settings), seconds: value.settings.seconds === 15 ? 10 : value.settings.seconds, roulette: value.settings.roulette ?? true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: value.settings.rotateBoard ?? false, timeFromFirstDart: value.settings.timeFromFirstDart ?? false } : fallback.settings,
     };
   } catch { return fallback; }
 }
