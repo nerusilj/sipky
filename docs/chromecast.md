@@ -1,5 +1,7 @@
 # Šipky na televizi přes Chromecast
 
+**Aktuální nasazení 19. 12. 2026: Windows + TV test 0.1.24.** [Vydání a kompletní Windows balíček](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Fyzický Chromecast, zvuk a Autodarts čekají na uživatelské vyzkoušení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
+
 ## Připojení v Šipkách
 
 1. Zapněte televizi a Chromecast. Notebook a Chromecast připojte ke stejné místní síti.
