@@ -1,8 +1,18 @@
 # Sestavení pro Xubuntu x86_64
 
-## Vydání 0.1.34 — příprava 20. 12. 2026
+## Vydání 0.1.34 — 20. 12. 2026
 
-Nové vydání se připravuje z aktuálních zdrojů: SQLite archiv všech her, profil X01, obnova životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.34.md). GitHub Actions na Ubuntu 24.04 sestaví aplikaci 0.1.34 a zvuky 1.0.3; hlasatel 1.0.0 z v0.1.21 se přebírá beze změny. Výsledek sestavení a publikace je nutné potvrdit podle workflow a příloh. Windows / veřejná TV zůstávají 0.1.32. WSL se nepoužívá.
+Nejnovější stabilní **[vydání 0.1.34](https://github.com/nerusilj/sipky/releases/tag/v0.1.34)** obsahuje SQLite archiv všech her, profil X01, obnovu životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.34.md). **[GitHub Actions 50631777006](https://github.com/nerusilj/sipky/actions/runs/50631777006) success**, Ubuntu 24.04, **510 Node / 29 Rust testů**, produkční frontend a kontroly obou DEB. Zdrojový commit `ff05000d663009f52793deb3756aa0e0ecc13257`, větev `codex/release-0.1.34`, tag `v0.1.34`. WSL se nepoužilo.
+
+Vydaná aplikace **0.1.34** má **11 434 672 B**, zvuky **1.0.3** mají **26 995 948 B**. Hlasatel **1.0.0 z v0.1.21** se přebírá beze změny. Při aktualizaci aplikace stáhne nové zvuky a kompatibilního hlasatele zachová. Verze zvuků přeskočila 1.0.2, protože ta byla historicky použita ve v0.1.15; pokus 0.1.33 byl proto zrušený před publikací.
+
+V aplikaci zvolte **Nastavení → Systém → Pokročilé a informace o aplikaci → Zkontrolovat aktualizace**, poté **Aktualizovat** a po dokončení aplikaci restartujte. Pro ruční aktualizaci s nainstalovaným kompatibilním hlasatelem stáhněte dva nové DEB ze stejného vydání:
+
+```bash
+sudo apt install ./sipky_0.1.34_amd64.deb ./sipky-zvuky_1.0.3_all.deb
+```
+
+Pro první instalaci stáhněte také [hlasatele 1.0.0](https://github.com/nerusilj/sipky/releases/download/v0.1.21/sipky-hlasatel_1.0.0_amd64.deb) a přidejte ho do příkazu apt. Všechny čtyři nové přílohy jsou stažené do `outputs/linux/0.1.34/`, SHA256 / velikosti i metadata obou DEB nezávisle ověřené. Důkaz `github-release-verification.json`, stav `build-status.txt` **COMPLETE**. Fyzická instalace, zvuk a terč na cílovém Xubuntu zbývají. Windows / veřejná TV zůstávají **0.1.32**.
 
 ## Vydání 0.1.21 — 6. 12. 2026
 
