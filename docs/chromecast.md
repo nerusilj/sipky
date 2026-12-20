@@ -1,8 +1,8 @@
 # Šipky na televizi přes Chromecast
 
-**Aktuální nasazení 19. 12. 2026: TV přijímač 0.1.25, Windows test 0.1.24.** [Vydání a kompletní Windows balíček](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Fyzický Chromecast, zvuk a Autodarts čekají na uživatelské vyzkoušení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
+**Aktuální nasazení 20. 12. 2026: TV přijímač 0.1.26, Windows test 0.1.24.** [Vydání a kompletní Windows balíček](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Fyzický Chromecast, zvuk a Autodarts čekají na uživatelské vyzkoušení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
 
-## TV Shooter 0.1.26: odezva a levnější záře
+## TV Shooter 0.1.26: odezva a levnější záře — nasazeno 20. 12. 2026
 
 Barevná odezva používá čas přijetí na TV a nezávisí na shodě hodin počítače a TV. Meč má zachovaný vzhled v jediné předem rasterizované průhledné textuře, bez živých blur filtrů při losu. TV výseč se přepne bez animovaných filtrů / průhlednosti a časové snímky znovu nevykreslují nezměněné hráče. Podrobnosti [TV 0.1.26](releases/0.1.26.md). Po nasazení stačí odpojit / znovu připojit; současný testovací přístroj Xiaomi TV Box, budoucí Chromecast 3. Fyzický výkon čeká na uživatele.
 

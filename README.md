@@ -1,4 +1,4 @@
-# Šipky · Windows 0.1.24 / TV 0.1.25 / Linux 0.1.21
+# Šipky · Windows 0.1.24 / TV 0.1.26 / Linux 0.1.21
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
@@ -6,7 +6,7 @@ Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, t
 
 **Stav: hry automaticky zpracovávají lokální Autodarts Board Manager (`ws://<host>:3180/api/events`).** Zpracování je ověřené záznamy 1 167 skutečných událostí z 11. 10. 2026 i přehráním přes WebSocket v prohlížeči. Účet Autodarts ani cloud nejsou potřeba. Windows aplikace se sestavuje včetně místního hlasatele. Podrobný návod a rozsah najdete v [herním režimu](docs/herni-rezim.md).
 
-TV přijímač má navazující [opravu 0.1.25](docs/releases/0.1.25.md): omezené panely Shooteru podle X01 a ruleta bez překreslování celého terče každý snímek. Stačí odpojit a znovu připojit TV; funguje s Windows 0.1.24.
+TV přijímač má navazující [opravu 0.1.26](docs/releases/0.1.26.md): omezené panely Shooteru podle X01, odezvu hodu nezávislou na rozdílu hodin zařízení a předkreslenou světelnou ruletu bez živých rozmazávacích filtrů. Stačí odpojit a znovu připojit TV; funguje s Windows 0.1.24.
 
 ## Předpoklady
 
