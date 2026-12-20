@@ -10,7 +10,7 @@ import { CricketScoreboard, CricketVisit } from '../components/CricketScoreboard
 import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
 import { preloadShooterSweep } from '../components/ShooterDrawWheel.tsx';
 import { shooterVariantText } from '../game/shooterPresentation.ts';
-import { KillerGuide, KillerScoreboard, KillerVisit } from '../components/KillerScoreboard.tsx';
+import { KillerScoreboard, KillerVisit } from '../components/KillerScoreboard.tsx';
 import { KILLER_VARIANT_LABELS } from '../game/killerPresentation.ts';
 import { cricketRulesLabel } from '../game/cricketPresentation.ts';
 import { TrophyIcon } from '../components/Icons.tsx';
@@ -126,12 +126,11 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
 
   if (game.mode === 'killer') return <main className="page game tv-game killer-game" data-game-mode="killer">
     <div className="game-head"><div className="game-heading"><div><h1>Killer · {KILLER_VARIANT_LABELS[game.settings.variant]}</h1>
-      <p>{legsText(game.settings.legsToWin)} · leg {game.leg} · {game.score.phase === 'selecting' ? 'výběr čísel' : `kolo ${game.round}`}</p></div></div>
+      <p>{legsText(game.settings.legsToWin)} · leg {game.leg} · {game.score.phase === 'selecting' ? 'výběr čísel' : `kolo ${game.round}`}{game.settings.restoreLives ? ' · obnova životů' : ''}</p></div></div>
       <KillerVisit darts={game.darts} result={game.result} readOnly /><div className="tv-header-status"><TvBrand />{autodarts}</div>
     </div>
     {game.score.winner !== undefined && <Winner player={game.score.players[game.score.winner].player} />}
-    <KillerGuide score={game.score} result={game.result} />
-    <div className={`killer-workspace${snapshot.boardVisible && game.score.winner === undefined ? ' has-killer-side' : ''}`}><KillerScoreboard score={game.score} readOnly />
+    <div className={`killer-workspace${snapshot.boardVisible && game.score.winner === undefined ? ' has-killer-side' : ''}`}><KillerScoreboard score={game.score} result={game.result} readOnly />
       {snapshot.boardVisible && game.score.winner === undefined && <aside className="tv-board" aria-label="Živý terč"><Dartboard darts={game.darts} /></aside>}
     </div>
   </main>;

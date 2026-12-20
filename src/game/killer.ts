@@ -3,12 +3,12 @@ import type { Dart, GamePlayer } from './x01.ts';
 
 export const KILLER_VARIANTS = ['easy', 'classic', 'double'] as const;
 export type KillerVariant = typeof KILLER_VARIANTS[number];
-export interface KillerSettings { variant: KillerVariant; lives: 3 | 5 | 7; assignment: 'random' | 'throw'; legsToWin: number }
-export const DEFAULT_KILLER_SETTINGS: KillerSettings = { variant: 'classic', lives: 3, assignment: 'random', legsToWin: 1 };
+export interface KillerSettings { variant: KillerVariant; lives: 3 | 5 | 7; assignment: 'random' | 'throw'; legsToWin: number; restoreLives?: boolean }
+export const DEFAULT_KILLER_SETTINGS: KillerSettings = { variant: 'classic', lives: 3, assignment: 'random', legsToWin: 1, restoreLives: false };
 export interface KillerGame { settings: KillerSettings; players: GamePlayer[]; seed: number; visits: Dart[][]; current: Dart[] }
 export interface KillerVisit {
   player: number; leg: number; round: number; kind: 'selection' | 'play'; darts: Dart[];
-  activated: boolean; damage: number[]; eliminated: number[];
+  activated: boolean; damage: number[]; eliminated: number[]; restored?: number;
   selection?: number; selectionError?: 'miss' | 'taken'; checkout: boolean; closed: boolean; winner?: number;
 }
 export interface KillerState {
@@ -21,6 +21,7 @@ export function validKillerSettings(value: unknown): value is KillerSettings {
   const s = value as Partial<KillerSettings> | null;
   return !!s && KILLER_VARIANTS.includes(s.variant!) && [3, 5, 7].includes(s.lives!)
     && (s.assignment === 'random' || s.assignment === 'throw')
+    && (s.restoreLives === undefined || typeof s.restoreLives === 'boolean')
     && Number.isInteger(s.legsToWin) && s.legsToWin! >= 0 && s.legsToWin! <= 5;
 }
 export function createKiller(settings: KillerSettings, players: GamePlayer[], seed = Math.floor(Math.random() * 0x100000000)): KillerGame {
@@ -74,10 +75,13 @@ export function deriveKiller(game: KillerGame): KillerState {
     for (const dart of input.slice(0, 3)) {
       record.darts.push(dart);
       if (!validNumberDart(dart)) continue;
+      const ownHit = dart.number === state.numbers[player] && (settings.variant === 'easy' || dart.multiplier === 2);
       if (!state.killers[player]) {
-        if (dart.number === state.numbers[player] && (settings.variant === 'easy' || dart.multiplier === 2)) {
+        if (ownHit) {
           state.killers[player] = true; record.activated = true;
         }
+      } else if (settings.restoreLives && ownHit && state.lives[player] > 0 && state.lives[player] < settings.lives) {
+        state.lives[player]++; record.restored = (record.restored ?? 0) + 1;
       } else {
         const victim = state.numbers.indexOf(dart.number);
         if (victim >= 0 && victim !== player && state.lives[victim] > 0 && (settings.variant !== 'double' || dart.multiplier === 2)) {
@@ -142,13 +146,14 @@ export function killerTotals(state: KillerState, player: number) {
   if (state.winner === undefined && state.visitResult.kind === 'play' && state.current === player) visits.push(state.visitResult);
   return visits.reduce((sum, visit) => ({
     darts: sum.darts + visit.darts.length, damage: sum.damage + visit.damage.reduce((a, b) => a + b, 0),
-    eliminated: sum.eliminated + visit.eliminated.length,
-  }), { darts: 0, damage: 0, eliminated: 0 });
+    eliminated: sum.eliminated + visit.eliminated.length, restored: sum.restored + (visit.restored ?? 0),
+  }), { darts: 0, damage: 0, eliminated: 0, restored: 0 });
 }
 
 export function killerBotTarget(state: KillerState): Dart {
   if (state.phase === 'selecting') return makeDart(Array.from({ length: 20 }, (_, i) => i + 1).find(n => !state.numbers.includes(n))!, 1);
   if (!state.killers[state.current]) return makeDart(state.numbers[state.current]!, state.settings.variant === 'easy' ? 1 : 2);
+  if (state.settings.restoreLives && state.lives[state.current] === 1) return makeDart(state.numbers[state.current]!, state.settings.variant === 'easy' ? 1 : 2);
   const victims = state.order.filter(i => i !== state.current && state.lives[i] > 0)
     .sort((a, b) => state.lives[a] - state.lives[b] || Number(state.killers[b]) - Number(state.killers[a]));
   return makeDart(state.numbers[victims[0]]!, state.settings.variant === 'double' ? 2 : 1);

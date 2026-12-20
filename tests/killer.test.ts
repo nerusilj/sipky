@@ -19,7 +19,7 @@ function assigned(settings: Partial<KillerSettings> = {}, count = 2) {
 }
 
 test('Killer: výchozí pravidla, 2–8 různých hráčů, validace pravidel i seedu', () => {
-  assert.deepEqual(DEFAULT_KILLER_SETTINGS, { variant: 'classic', lives: 3, assignment: 'random', legsToWin: 1 });
+  assert.deepEqual(DEFAULT_KILLER_SETTINGS, { variant: 'classic', lives: 3, assignment: 'random', legsToWin: 1, restoreLives: false });
   for (const bad of [null, {}, { ...DEFAULT_KILLER_SETTINGS, lives: 4 }, { ...DEFAULT_KILLER_SETTINGS, variant: 'hidden' }, { ...DEFAULT_KILLER_SETTINGS, legsToWin: 6 }, { ...DEFAULT_KILLER_SETTINGS, assignment: 'manual' }]) assert.equal(validKillerSettings(bad), false);
   for (const list of [[], players.slice(0, 1), [...players, players[0]], [players[0], players[0]]]) assert.throws(() => createKiller(DEFAULT_KILLER_SETTINGS, list));
   for (const seed of [-1, 0x100000000, .5, NaN]) assert.throws(() => createKiller(DEFAULT_KILLER_SETTINGS, players, seed));
@@ -79,6 +79,46 @@ test('Killer Double: single a triple neaktivují ani neútočí, odražená šip
   game = play(game, [D(1)]); game = play(game);
   const state = deriveKiller(setKillerVisit(game, [S(2), T(2), { ...D(2), bouncer: true }]));
   assert.deepEqual(state.lives, [3, 3]); assert.deepEqual(state.visitResult.damage, [0, 0]);
+});
+
+test('Killer: zranění neruší aktivaci a ani vlastní zásah nevrací ztracené životy', () => {
+  for (const variant of KILLER_VARIANTS) {
+    let game = assigned({ variant });
+    const activate = (n: number) => variant === 'easy' ? S(n) : D(n);
+    const attack = (n: number) => variant === 'double' ? D(n) : S(n);
+    game = play(game, [activate(1)]);
+    game = play(game, [activate(2), attack(1), attack(1)]);
+    const injured = deriveKiller(game);
+    assert.deepEqual(injured.lives, [1, 3], variant);
+    assert.deepEqual(injured.killers, [true, true], variant);
+    const counterattack = deriveKiller(setKillerVisit(game, [attack(2), D(1), T(1)]));
+    assert.deepEqual(counterattack.lives, [1, 2], variant);
+    assert.deepEqual(counterattack.visitResult.damage, [0, 1], variant);
+    assert.equal(counterattack.visitResult.activated, false, variant);
+  }
+});
+
+test('Killer hodem: další leg vybírá čísla v otočeném pořadí celé sestavy', () => {
+  let game = assigned({ legsToWin: 0 }, 3);
+  game = play(game, [D(1), S(2), S(2)]);
+  game = play(game); game = play(game);
+  game = play(game, [S(2), S(3), S(3)]);
+  game = play(game);
+  game = play(game, [S(3)]);
+  const next = deriveKiller(game);
+  assert.equal(next.leg, 2);
+  assert.deepEqual(next.order, [1, 2, 0]);
+  assert.deepEqual(next.numbers, [null, null, null]);
+  for (const [player, number] of [[1, 12], [2, 13], [0, 11]]) {
+    assert.equal(deriveKiller(game).current, player);
+    game = play(game, [D(number)]);
+  }
+  const ready = deriveKiller(game);
+  assert.equal(ready.phase, 'playing'); assert.equal(ready.current, 1);
+  assert.deepEqual(ready.numbers, [11, 12, 13]);
+  assert.deepEqual(ready.killers, [false, false, false]);
+  assert.deepEqual(ready.lives, [3, 3, 3]);
+  assert.deepEqual(ready.legsWon, [1, 0, 0]);
 });
 
 test('Killer: vyřazení se přeskakují, pořadí a kola se počítají jen při oběhnutí sestavy', () => {
@@ -163,8 +203,8 @@ test('Killer: uložená příprava má bezpečné výchozí volby, zachová vše
     assert.equal(setup.variant, 'classic'); assert.equal(setup.lives, 3); assert.equal(setup.assignment, 'random');
   }
   const setup = parseKillerSetup(JSON.stringify({ playerIds: ['a', 'a', 2, 'b'], variant: 'double', lives: 7, assignment: 'throw', legsToWin: 5, randomOrder: false }));
-  assert.deepEqual(setup, { playerIds: ['a', 'b'], variant: 'double', lives: 7, assignment: 'throw', legsToWin: 5, randomOrder: false });
-  assert.match(killerHint(killerScore(deriveKiller(assigned()))), /D1/);
+  assert.deepEqual(setup, { playerIds: ['a', 'b'], variant: 'double', lives: 7, assignment: 'throw', legsToWin: 5, randomOrder: false, restoreLives: false });
+  assert.match(killerHint(killerScore(deriveKiller(assigned()))), /double 1 \(úzký vnější prstenec\)/);
 });
 
 const frame = (darts: Dart[] = [], event = 'throwDetected') => ({ type: 'state', data: { connected: true, running: true, event, throws: darts.map(d => ({ segmentNumber: d.number, multiplier: d.multiplier, segmentName: d.name })) } });

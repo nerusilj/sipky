@@ -6,12 +6,12 @@ import InlineNotice from '../components/InlineNotice.tsx';
 import { EmptyState, LoadingState } from '../components/ContentState.tsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Ref } from 'react';
-import { PencilIcon, PlayersIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons.tsx';
+import { PencilIcon, PlayersIcon, PlusIcon, SearchIcon, TrashIcon, StatsIcon } from '../components/Icons.tsx';
 import { FINISHING_DOUBLES, MAX_NAME_LENGTH, nameError } from '../players/playerList.ts';
 import type { Player } from '../players/playerList.ts';
 import { changePlayerProfile, createPlayer, deletePlayer, usePlayers } from '../players/players.ts';
 
-export default function PlayersPage() {
+export default function PlayersPage({ onStatistics }: { onStatistics?: (playerId: string) => void }) {
   const { loaded, readOnly, players, error } = usePlayers();
   const [name, setName] = useState('');
   const [addError, setAddError] = useState('');
@@ -56,7 +56,7 @@ export default function PlayersPage() {
     {players.length > 0 && <label className="players-search"><SearchIcon size={20} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Vyhledat hráče" aria-label="Vyhledat hráče" /></label>}
     {!loaded ? <LoadingState>Načítám hráče…</LoadingState> : sorted.length === 0
       ? !error && <EmptyState icon={<PlayersIcon />} description="Přidejte prvního hráče." />
-      : matching.length ? <ul className="player-grid roster-list compact-controls" aria-label="Správa hráčů">{matching.map(player => <PlayerRow key={player.id} player={player} players={players} readOnly={readOnly} />)}</ul>
+      : matching.length ? <ul className="player-grid roster-list compact-controls" aria-label="Správa hráčů">{matching.map(player => <PlayerRow key={player.id} player={player} players={players} readOnly={readOnly} onStatistics={onStatistics} />)}</ul>
       : <EmptyState icon={<SearchIcon />} description="Žádný hráč neodpovídá hledání." announce />}
   </div>;
 }
@@ -94,7 +94,7 @@ function FavoriteDoubleField({ value, onChange, disabled }: {
   </div>;
 }
 
-function PlayerRow({ player, players, readOnly }: { player: Player; players: readonly Player[]; readOnly: boolean }) {
+function PlayerRow({ player, players, readOnly, onStatistics }: { player: Player; players: readonly Player[]; readOnly: boolean; onStatistics?: (playerId: string) => void }) {
   const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view');
   const [draft, setDraft] = useState(player.name);
   const [draftAvatar, setDraftAvatar] = useState<AvatarId | undefined>(player.avatarId);
@@ -132,6 +132,7 @@ function PlayerRow({ player, players, readOnly }: { player: Player; players: rea
         <dd>{player.preferredDouble === undefined ? 'Bez preference' : doubleLabel(player.preferredDouble)}</dd>
       </dl>
       {!readOnly && <div className="player-icons">
+        {onStatistics && <button className="icon-action" title="Statistiky hráče" aria-label={`Statistiky hráče ${player.name}`} onClick={() => onStatistics(player.id)}><StatsIcon size={16} /></button>}
         <button className="icon-action" title="Upravit hráče" aria-label={`Upravit hráče ${player.name}`}
           onClick={() => { setDraft(player.name); setDraftAvatar(player.avatarId); setDraftColor(player.avatarColor); setDraftDouble(player.preferredDouble); setMode('rename'); }}><PencilIcon size={16} /></button>
         <button className="icon-action delete" title="Smazat" aria-label={`Smazat hráče ${player.name}`}

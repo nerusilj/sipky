@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { matchArchives } from '../statistics/archiveStore.ts';
 import { BoardGameInput, readBoardFrame } from './boardInput.ts';
 import type { BoardPhase } from './boardInput.ts';
 import { addShooterDart, commitShooterVisit, createShooter, deriveShooter, setShooterVisit, shooterBotTarget, shooterDartPoints, shooterMiss, shooterShotSeconds, shooterVariant, undoShooter } from './shooter.ts';
@@ -97,7 +98,8 @@ function notify(now?: number) {
   else shooterTimeSound.stop();
   listeners.forEach(listener => listener());
 }
-function set(game?: ShooterGame, soundNewDarts = false, announce?: 'start' | 'player') {
+function set(game?: ShooterGame, soundNewDarts = false, announce?: 'start' | 'player', origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
+  matchArchives.shooter.capture(game, origin);
   const before = snapshot.state;
   const state = game ? deriveShooter(game) : undefined;
   snapshot = { ...snapshot, game, state };
@@ -219,6 +221,7 @@ function announcePlayer(start = false) {
 export function startShooter(settings: ShooterSettings, players: GamePlayer[], seed?: number) {
   const game = createShooter(settings, players, seed);
   endShooter(); match++; prefix = []; prefixManual = false; frozen = false; hold = 'ready'; board.begin();
+  matchArchives.shooter.begin(game);
   if (game.settings.roulette || game.settings.seconds === 'random') shooterWheelSound.prepare();
   if (game.settings.seconds) shooterTimeSound.prepare();
   legCalibration.prepare('shooter', 1, () => { board.begin(); announcePlayer(true); beginDraw(); notify(); bot.sync(); });
@@ -361,7 +364,7 @@ export function feedShooterFromBoard(payload: unknown) {
     const overrun = shooterVariant(before.settings) === 'dart' && (!!before.settings.roulette || before.settings.seconds === 'random') && !before.visitResult.closed
       && (frame?.darts.length ?? 0) > previous.current.length - prefix.length + 1;
     const next = overrun && update.game ? setShooterVisit(update.game, update.game.current.slice(0, previous.current.length + 1)) : update.game;
-    set(next, true);
+    set(next, true, undefined, 'board');
     if (overrun && next) { cancelTimer(); hold = 'paused'; prefixManual ||= board.hasManualInput; prefix = [...next.current]; board.begin(); }
     else if ((snapshot.game?.current.length ?? 0) > previous.current.length || before.visitResult.closed && !snapshot.state?.visitResult.closed) restartShotClock();
   }

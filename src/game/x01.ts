@@ -34,6 +34,7 @@ export interface VisitRecord extends VisitResult { player: number; leg: number; 
 // Rozhoz na střed: každý ze soupeřů hodí jednu šipku, při shodě házejí znovu jen remizující.
 export interface BullOff { round: number; contenders: number[]; throws: BullThrow[]; previous: BullThrow[][]; ranking?: BullRanking }
 export interface BullOffResult { leg: number; places: number[]; closedPlayers: number[]; rounds: BullThrow[][] }
+export interface X01LegResult { leg: number; winner: number; places: number[]; byBullOff: boolean }
 export const BULL_THROW_CHOICES = ['BULL', '25', 'MIMO'] as const;
 export type BullThrowChoice = typeof BULL_THROW_CHOICES[number];
 export interface BullOffReview { places: number[]; corrections: { player: number; choice: BullThrowChoice }[] }
@@ -50,6 +51,7 @@ export interface X01State {
   visit: Dart[];           // rozehrané kolo hráče na řadě
   visitResult: VisitResult;
   history: VisitRecord[];  // všechna dokončená kola (bez hodů rozhozu)
+  legResults: X01LegResult[];
   dartsThrown: number[];   // pro průměr: šipky a body za celý zápas
   pointsScored: number[];
   finished: number[];      // kdo už v tomto legu zavřel (pořadí = umístění)
@@ -165,14 +167,14 @@ export function nextLegOrder(order: readonly number[], remaining: readonly numbe
 }
 
 // Dopočítá celý stav ze seznamu dokončených kol a rozehraného kola.
-export function deriveState(game: X01Game): X01State {
+export function deriveState(game: X01Game, observe?: (entry: GameEntry, context: { leg: number; player: number; bullOffRound?: number; lastBullOffLeg?: number }) => void): X01State {
   const { settings, players } = game;
   const n = players.length;
   const maxRounds = settings.maxRounds ?? NO_ROUND_LIMIT;
   const s: X01State = {
     settings, players, leg: 1, round: 1, order: players.map((_, i) => i), current: 0,
     remaining: players.map(() => settings.startScore), legsWon: players.map(() => 0),
-    visit: [], visitResult: evaluateVisit(settings.startScore, [], settings.doubleOut), history: [],
+    visit: [], visitResult: evaluateVisit(settings.startScore, [], settings.doubleOut), history: [], legResults: [],
     dartsThrown: players.map(() => 0), pointsScored: players.map(() => 0),
     finished: [], finishersNeeded: finishersNeeded(settings, n),
   };
@@ -182,6 +184,7 @@ export function deriveState(game: X01Game): X01State {
 
   const endLeg = () => {
     const first = s.finished[0];
+    s.legResults.push({ leg: s.leg, winner: first, places: [...s.finished], byBullOff: !!beforeBullOff });
     s.legsWon[first]++;
     s.lastLegWinner = first;
     s.lastLegPlaces = [...s.finished];
@@ -211,6 +214,7 @@ export function deriveState(game: X01Game): X01State {
 
   for (const [index, entry] of game.visits.entries()) {
     if (s.winner !== undefined) break;
+    if (observe) observe(entry, { leg: s.leg, player: s.current, bullOffRound: s.bullOff?.round, lastBullOffLeg: s.lastBullOffResult?.leg });
     if (!Array.isArray(entry) && 'bullOffReview' in entry) continue;
     if (!Array.isArray(entry) && 'cancelBullOff' in entry) {
       if (s.bullOff && beforeBullOff) {

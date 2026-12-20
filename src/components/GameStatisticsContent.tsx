@@ -12,7 +12,7 @@ import PlayerName from './PlayerName.tsx';
 import StatisticsTable from './StatisticsTable.tsx';
 import { EmptyState } from './ContentState.tsx';
 
-export function X01StatisticsContent({ state }: { state: X01State }) {
+export function X01StatisticsContent({ state, initialLeg }: { state: X01State; initialLeg?: number }) {
   return <>
     <StatisticsTable label="Souhrn hráčů X01">
       <thead><tr><th scope="col">Hráč</th><th scope="col" className="numeric">Legy</th><th scope="col" className="numeric">Body</th><th scope="col" className="numeric">Šipky</th><th scope="col" className="numeric">Průměr na 3</th></tr></thead>
@@ -23,21 +23,21 @@ export function X01StatisticsContent({ state }: { state: X01State }) {
         <td className="numeric stat-value">{threeDartAverage(state, i).toFixed(1).replace('.', ',')}</td>
       </tr>)}</tbody>
     </StatisticsTable>
-    {state.history.length ? <X01History state={state} /> : <EmptyState compact description="Zatím nebylo dokončeno žádné kolo." />}
+    {state.history.length || state.legResults?.length ? <X01History state={state} initialLeg={initialLeg} /> : <EmptyState compact description="Zatím nebylo dokončeno žádné kolo." />}
   </>;
 }
 
-function X01History({ state }: { state: X01State }) {
-  const [leg, setLeg] = useState(state.leg);
-  useEffect(() => setLeg(state.leg), [state.leg]);
-  const legs = [...new Set([...state.history.map(visit => visit.leg), state.leg])];
+function X01History({ state, initialLeg }: { state: X01State; initialLeg?: number }) {
+  const [leg, setLeg] = useState(initialLeg ?? state.leg);
+  useEffect(() => setLeg(initialLeg ?? state.leg), [state.leg, initialLeg]);
+  const legs = [...new Set([...state.history.map(visit => visit.leg), ...(state.legResults?.map(result => result.leg) ?? []), state.leg])].sort((a, b) => a - b);
   const legVisits = state.history.filter(visit => visit.leg === leg);
   // Všechna kola vybraného legu, nejnovější nahoře.
   const rounds = [...new Set(legVisits.map(visit => visit.round))].reverse().map(number => ({ number, visits: legVisits.filter(visit => visit.round === number) }));
   return <section className="statistics-history" aria-label="Průběh legu">
     <div className="statistics-toolbar"><h3>Průběh hry</h3><label>Leg <select aria-label="Zobrazený leg" value={leg} onChange={event => setLeg(Number(event.target.value))}>
       {legs.map(n => <option key={n} value={n}>{n}</option>)}</select></label></div>
-    {!rounds.length ? <EmptyState compact description="V tomto legu zatím není dokončené kolo." /> :
+    {!rounds.length ? <EmptyState compact description={state.legResults?.some(result => result.leg === leg) ? 'Tento leg nemá bodovací návštěvy. Výsledek mohl určit rozhoz.' : 'V tomto legu zatím není dokončené kolo.'} /> :
       <StatisticsTable label={`Průběh legu ${leg}`} className="data-table--visits">
         <thead><tr><th scope="col" className="numeric">Kolo</th>{state.players.map(player => <th scope="col" className="numeric" key={player.id}><PlayerName {...player} avatarSeed={player.id} avatarSize={24} /></th>)}</tr></thead>
         <tbody>{rounds.map(round => <tr key={round.number}><th scope="row" className="numeric">{round.number}</th>

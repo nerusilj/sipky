@@ -1,8 +1,12 @@
 # Sestavení pro Xubuntu x86_64
 
+## Vydání 0.1.33 — příprava 20. 12. 2026
+
+Nové vydání se připravuje z aktuálních zdrojů: SQLite archiv všech her, profil X01, obnova životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.33.md). GitHub Actions na Ubuntu 24.04 sestaví aplikaci 0.1.33 a zvuky 1.0.2; hlasatel 1.0.0 z v0.1.21 se přebírá beze změny. Výsledek sestavení a publikace je nutné potvrdit podle workflow a příloh. Windows / veřejná TV zůstávají 0.1.32. WSL se nepoužívá.
+
 ## Vydání 0.1.21 — 6. 12. 2026
 
-Nejnovější stabilní vydání je **[0.1.21](https://github.com/nerusilj/sipky/releases/tag/v0.1.21)**. Obsahuje dokončený Shooter s velkým losovacím terčem, automatickým odpočtem a časem 3 / 5 / 8 sekund na šipku, Killer, 12 kombinací Cricketu, společný vzhled podle X01 a nové ovládání / kalibraci Autodarts. [Poznámky vydání](releases/0.1.21.md).
+Předchozí stabilní vydání **[0.1.21](https://github.com/nerusilj/sipky/releases/tag/v0.1.21)** obsahuje dokončený Shooter s velkým losovacím terčem, automatickým odpočtem a časem 3 / 5 / 8 sekund na šipku, Killer, 12 kombinací Cricketu, společný vzhled podle X01 a nové ovládání / kalibraci Autodarts. [Poznámky vydání](releases/0.1.21.md).
 
 [GitHub Actions 47655250557](https://github.com/nerusilj/sipky/actions/runs/47655250557) na Ubuntu 24.04 provedl **370 Node a 13 Rust testů**, produkční frontend, sestavení a kontrolu všech tří DEB včetně skutečné syntézy obou hlasů. Zdrojový commit `d94f58e`, tag `v0.1.21`, větev `codex/release-0.1.21`. WSL se nepoužilo.
 

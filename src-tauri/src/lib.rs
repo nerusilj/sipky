@@ -7,6 +7,7 @@ mod cast;
 mod player_speech;
 mod static_audio;
 mod updates;
+mod statistics;
 
 fn resource_base(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     #[cfg(target_os = "linux")]
@@ -184,11 +185,13 @@ mod tests {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(statistics::ArchiveDb::default())
         .manage(player_speech::PlayerSpeech::default())
         .manage(updates::UpdateInstall::default())
         .manage(cast::CastState::default())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![save_session, append_recording, load_players, save_players,
+            statistics::archive_save, statistics::archive_list, statistics::archive_info, statistics::archive_backup, statistics::archive_import,
             board_control::send_board_command, cast::cast_discover, cast::cast_connect, cast::cast_disconnect, cast::cast_publish, cast::cast_audio, cast::cast_audio_cancel,
             player_speech::player_speech, static_audio::static_audio, updates::check_app_update, updates::install_app_update])
         .run(tauri::generate_context!())

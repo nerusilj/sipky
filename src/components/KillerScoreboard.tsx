@@ -1,31 +1,58 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import PlayerName from './PlayerName.tsx';
 import { PencilIcon, VisitDartIcon } from './Icons.tsx';
 import type { Dart } from '../game/x01.ts';
 import { dartLabel } from '../game/x01.ts';
-import { killerHint, killerLivesText } from '../game/killerPresentation.ts';
+import { killerLivesText } from '../game/killerPresentation.ts';
 import type { KillerScore } from '../game/killerPresentation.ts';
 import type { KillerVisit as Visit } from '../game/killer.ts';
+import { gamePanelLayout, tvPanelLayout } from '../game/panelLayout.ts';
 
 function Heart({ full }: { full: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className={full ? 'killer-heart full' : 'killer-heart'}>
     <path d="M12 21S2 15 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 7-10 13-10 13Z" />
   </svg>;
 }
-export function KillerScoreboard({ score, readOnly = false }: { score: KillerScore; readOnly?: boolean }) {
+export function KillerScoreboard({ score, result, pending = false, readOnly = false }: { score: KillerScore; result?: Visit; pending?: boolean; readOnly?: boolean }) {
   const active = useRef<HTMLElement>(null);
-  useEffect(() => { if (!readOnly) active.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [score.active, score.phase, readOnly]);
-  return <div className="killer-players" role="region" aria-label="Hráči Killeru" tabIndex={readOnly ? undefined : 0}>
+  const list = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1260, height: 674 });
+  useLayoutEffect(() => {
+    const node = list.current, viewport = node?.parentElement;
+    if (!node || !viewport) return;
+    const update = () => {
+      // Výška celé pracovní plochy nezávisí na počtu karet ani na klávesnici.
+      const width = Math.max(1, node.clientWidth - 4), height = Math.max(1, (readOnly ? node : viewport).clientHeight - 4);
+      setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node); observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [readOnly]);
+  const layout = readOnly ? tvPanelLayout(size.width, size.height, score.players.length) : gamePanelLayout(size.width, size.height);
+  useEffect(() => { if (!readOnly) active.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [score.active, score.phase, readOnly, layout.columns, layout.tileHeight]);
+  return <div ref={list} className="killer-players game-player-list--tiles"
+    style={{ '--game-player-columns': Math.min(layout.columns, score.players.length), '--game-tile-width': `${layout.tileWidth}px`, '--game-tile-height': `${layout.tileHeight}px` } as CSSProperties}
+    role="region" aria-label="Hráči Killeru" tabIndex={readOnly ? undefined : 0}>
     {score.players.map((p, i) => {
       const current = i === score.active, eliminated = p.lives === 0;
+      const needsActivation = !eliminated && p.number !== null && !p.killer;
+      const pulseActivation = needsActivation && current && score.phase === 'playing' && !pending && !result?.closed;
+      const selectionError = current && result?.kind === 'selection' ? result.selectionError : undefined;
+      const activation = score.settings.variant === 'easy' ? `Jakýkoli zásah ${p.number}` : `D${p.number}`;
+      const number = <strong className="killer-number game-score-number" aria-label="Vlastní číslo">{p.number ?? '?'}</strong>;
+      const legs = <span className="player-legs-badge" aria-label={`Vyhrané legy: ${p.legsWon}`} title="Vyhrané legy"><span>{p.legsWon}</span></span>;
       return <article key={p.player.id} ref={current ? active : undefined}
         className={`killer-player score-card game-player-card card${current ? ' active killer-active' : ''}${eliminated ? ' killer-eliminated' : ''}`}
         aria-current={current ? 'true' : undefined} aria-label={`${p.player.name}, číslo ${p.number ?? 'nevybráno'}, ${killerLivesText(p.lives)}`}>
-        <div className="killer-player-heading score-head"><PlayerName {...p.player} avatarSeed={p.player.id} avatarSize={40} className="game-player-name" />
-          <span className="player-legs-badge" aria-label={`Vyhrané legy: ${p.legsWon}`} title="Vyhrané legy"><span>{p.legsWon}</span></span></div>
-        <div className="killer-player-main player-score-line"><strong className="killer-number game-score-number" aria-label="Vlastní číslo">{p.number ?? '?'}</strong>
-          <div className="killer-player-status"><span className={`killer-status${p.killer && !eliminated ? ' is-killer' : ''}`}>
-            {eliminated ? 'Vyřazen' : p.number === null ? 'Výběr čísla' : p.killer ? 'Killer' : 'Čeká na aktivaci'}</span>
+        <div className="killer-player-heading score-head"><PlayerName {...p.player} avatarSeed={p.player.id} avatarSize={40} className="game-player-name" /></div>
+        <div className="killer-player-main">
+          <div className="killer-player-score player-score-line"><span className="killer-number-label">Tvoje číslo</span>{number}{legs}</div>
+          <div className="killer-player-status"><span className={`killer-status${p.killer && !eliminated ? ' is-killer' : ''}${needsActivation ? ' killer-activation' : ''}${pulseActivation ? ' killer-activation--current' : ''}`}>
+            {eliminated ? 'Vyřazen' : p.number === null ? selectionError === 'taken' ? 'Číslo je obsazené' : selectionError === 'miss' ? 'Neplatné číslo' : 'Výběr čísla' : p.killer ? 'Killer aktivní'
+              : <><span>Pro aktivaci:</span><strong className={score.settings.variant === 'easy' ? undefined : 'killer-activation-target'}>{activation}</strong></>}</span>
             <div className="killer-lives" aria-label={`${p.lives} z ${score.settings.lives} životů`}>
               {Array.from({ length: score.settings.lives }, (_, index) => <Heart key={index} full={index < p.lives} />)}
             </div>
@@ -35,22 +62,6 @@ export function KillerScoreboard({ score, readOnly = false }: { score: KillerSco
       </article>;
     })}
   </div>;
-}
-export function KillerGuide({ score, result, pending }: { score: KillerScore; result?: Visit; pending?: boolean }) {
-  const targets = score.active === undefined || !score.players[score.active].killer ? []
-    : score.players.filter((p, i) => i !== score.active && p.lives > 0);
-  return <section className="killer-guide card" aria-label="Pokyn pro hráče" aria-live="polite">
-    <p>{result?.kind === 'selection' && result.darts.length
-      ? result.selectionError === 'taken' ? 'Číslo je obsazené. Po vytažení šipky zkuste jiné.'
-        : result.selectionError === 'miss' ? 'Zasáhněte volné číslo 1–20. Po vytažení šipky zkuste znovu.'
-          : `Vybrané číslo: ${result.selection}. ${pending ? 'Potvrzuji…' : 'Vytáhněte šipku.'}`
-      : result?.checkout && score.winner === undefined ? 'Poslední soupeř je vyřazen. Potvrzuji vítězný hod…'
-        : result?.closed && score.winner === undefined ? 'Tah je dokončený. Vytáhněte šipky nebo potvrďte Další hráč.'
-        : killerHint(score)}</p>
-    {targets.length > 0 && score.winner === undefined && <div className="killer-targets" aria-label="Čísla soupeřů">
-      {targets.map(p => <span key={p.player.id}><strong>{score.settings.variant === 'double' ? 'D' : ''}{p.number}</strong>{p.player.name}</span>)}
-    </div>}
-  </section>;
 }
 export function KillerVisit({ darts, result, selected, onSelect, readOnly = false }: {
   darts: Dart[]; result: Visit; selected?: number; onSelect?: (index: number) => void; readOnly?: boolean;
@@ -66,8 +77,8 @@ export function KillerVisit({ darts, result, selected, onSelect, readOnly = fals
           {selecting && i > 0 ? '—' : content}{selected === i && <span className="visit-edit-icon"><PencilIcon size={15} /></span>}
         </button>;
     })}
-    <div className="visit-total" aria-label={selecting ? 'Výběr čísla' : `${damage} odebraných životů${result.activated ? ', aktivace Killera' : ''}`}>
-      <strong>{selecting ? '?' : damage}</strong>{result.activated && <span className="visit-total-detail">Killer</span>}
+    <div className="visit-total" aria-label={selecting ? 'Výběr čísla' : `${damage} odebraných životů${result.activated ? ', aktivace Killera' : ''}${result.restored ? `, obnoveno ${killerLivesText(result.restored)}` : ''}`}>
+      <strong>{selecting ? '?' : damage}</strong>{(result.activated || !!result.restored) && <span className="visit-total-detail">{[result.activated ? 'Killer' : '', result.restored ? `+${killerLivesText(result.restored)}` : ''].filter(Boolean).join(' · ')}</span>}
     </div>
   </section>;
 }

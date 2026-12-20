@@ -10,7 +10,7 @@ import { dartLabel } from '../game/x01.ts';
 
 function outcome(visit: KillerVisit, state: KillerState): string {
   if (visit.kind === 'selection') return visit.selection !== undefined ? `Číslo ${visit.selection}` : visit.selectionError === 'taken' ? 'Obsazené číslo' : 'Neplatný výběr';
-  const events = [visit.activated ? 'Aktivace Killera' : '', ...visit.damage.flatMap((n, i) => n ? [`${state.players[i].name}: −${killerLivesText(n)}`] : []),
+  const events = [visit.activated ? 'Aktivace Killera' : '', visit.restored ? `Obnoveno: +${killerLivesText(visit.restored)}` : '', ...visit.damage.flatMap((n, i) => n ? [`${state.players[i].name}: −${killerLivesText(n)}`] : []),
     ...visit.eliminated.map(i => `${state.players[i].name}: vyřazen`), visit.checkout ? 'Vítězství v legu' : ''].filter(Boolean);
   return events.join(' · ') || 'Bez účinku';
 }
@@ -20,12 +20,12 @@ export default function KillerStatistics({ state, onClose }: { state: KillerStat
   return <dialog ref={dialog} id="game-statistics" className="app-dialog statistics-dialog" aria-labelledby="killer-stats-title" onCancel={e => { e.preventDefault(); onClose(); }}>
     <DialogHeader titleId="killer-stats-title" title="Statistiky hry" eyebrow="KILLER" closeLabel="Zavřít statistiky" onClose={onClose} />
     <div className="dialog-body statistics-body">
-      <p className="small">{KILLER_VARIANT_LABELS[state.settings.variant]} · {killerLivesText(state.settings.lives)}. Souhrn celého zápasu; hody pro výběr čísla se do šipek nepočítají. Počítají se skutečně zadané šipky, včetně minutí.</p>
+      <p className="small">{KILLER_VARIANT_LABELS[state.settings.variant]} · {killerLivesText(state.settings.lives)}{state.settings.restoreLives ? ' · obnova životů zapnutá' : ''}. Souhrn celého zápasu; hody pro výběr čísla se do šipek nepočítají. Počítají se skutečně zadané šipky, včetně minutí.</p>
       <StatisticsTable label="Souhrn hráčů Killer">
-        <thead><tr><th scope="col">Hráč</th><th scope="col" className="numeric">Legy</th><th scope="col" className="numeric">Odebrané životy</th><th scope="col" className="numeric">Vyřazení</th><th scope="col" className="numeric">Šipky</th></tr></thead>
+        <thead><tr><th scope="col">Hráč</th><th scope="col" className="numeric">Legy</th><th scope="col" className="numeric">Odebrané životy</th>{state.settings.restoreLives && <th scope="col" className="numeric">Obnovené životy</th>}<th scope="col" className="numeric">Vyřazení</th><th scope="col" className="numeric">Šipky</th></tr></thead>
         <tbody>{state.players.map((p, i) => { const totals = killerTotals(state, i); return <tr key={p.id}>
           <th scope="row"><PlayerName {...p} avatarSeed={p.id} avatarSize={24} /></th><td className="numeric stat-value">{state.legsWon[i]}</td>
-          <td className="numeric">{totals.damage}</td><td className="numeric">{totals.eliminated}</td><td className="numeric">{totals.darts}</td>
+          <td className="numeric">{totals.damage}</td>{state.settings.restoreLives && <td className="numeric">{totals.restored}</td>}<td className="numeric">{totals.eliminated}</td><td className="numeric">{totals.darts}</td>
         </tr>; })}</tbody>
       </StatisticsTable>
       <section className="statistics-history" aria-label="Průběh hry Killer"><h3>Průběh hry</h3>

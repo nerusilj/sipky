@@ -88,11 +88,13 @@ function validKillerDisplay(game: ReturnType<typeof killerDisplay>): boolean {
   const dart = (d: Dart) => !!d && typeof d.name === 'string' && d.name.length <= 40
     && Number.isInteger(d.number) && (d.number >= 0 && d.number <= 20 || d.number === 25)
     && Number.isInteger(d.multiplier) && d.multiplier >= 0 && d.multiplier <= (d.number === 25 ? 2 : 3) && d.score === d.number * d.multiplier;
-  if (Object.keys(game.settings).some(k => game.settings[k as keyof typeof game.settings] !== score.settings[k as keyof typeof score.settings])
+  if ((game.settings.restoreLives ?? false) !== (score.settings.restoreLives ?? false)
+    || Object.keys(game.settings).some(k => k !== 'restoreLives' && game.settings[k as keyof typeof game.settings] !== score.settings[k as keyof typeof score.settings])
     || !score.players.every(p => p && p.player && typeof p.player.id === 'string' && typeof p.player.name === 'string' && typeof p.player.color === 'string'
       && (p.number === null ? score.phase === 'selecting' : Number.isInteger(p.number) && p.number >= 1 && p.number <= 20)
       && natural(p.lives) && p.lives <= game.settings.lives && typeof p.killer === 'boolean'
-      && natural(p.legsWon) && natural(p.darts) && natural(p.damage) && natural(p.eliminated))) return false;
+      && natural(p.legsWon) && natural(p.darts) && natural(p.damage) && natural(p.eliminated)
+      && (p.restored === undefined || natural(p.restored)))) return false;
   const numbers = score.players.flatMap(p => p.number === null ? [] : [p.number]);
   if (new Set(numbers).size !== numbers.length || new Set(score.players.map(p => p.player.id)).size !== count
     || (score.winner === undefined ? !index(score.active) || !score.players[score.active!].lives : !index(score.winner) || score.active !== undefined)
@@ -104,6 +106,10 @@ function validKillerDisplay(game: ReturnType<typeof killerDisplay>): boolean {
     || !Array.isArray(result.darts) || result.darts.length > (result.kind === 'selection' ? 1 : 3) || !result.darts.every(dart)
     || !Array.isArray(result.damage) || result.damage.length !== count || !result.damage.every(n => natural(n) && n <= 3)
     || result.damage.reduce((a, b) => a + b, 0) > 3 || !Array.isArray(result.eliminated) || !result.eliminated.every(index)
+    || result.restored !== undefined && (!natural(result.restored) || result.restored > Math.min(result.darts.length, game.settings.lives - 1)
+      || result.restored > 0 && (!game.settings.restoreLives || result.kind !== 'play' || !score.players[result.player].killer
+        || score.players[result.player].lives <= result.restored))
+    || result.damage.reduce((a, b) => a + b, 0) + (result.restored ?? 0) > result.darts.length
     || new Set(result.eliminated).size !== result.eliminated.length
     || result.winner !== undefined && !index(result.winner)
     || result.selection !== undefined && (!Number.isInteger(result.selection) || result.selection < 1 || result.selection > 20)

@@ -17,6 +17,7 @@ import type { CompletionStage } from './visitCompletion.ts';
 import { playerSpeech } from '../caller/playerSpeech.ts';
 import { getCallerVoice } from '../settings.ts';
 import { legCalibration } from './legCalibration.ts';
+import { matchArchives } from '../statistics/archiveStore.ts';
 
 export interface GameSnapshot { game?: X01Game; state?: X01State; boardPhase?: BoardPhase; boardNotice?: string; completing?: CompletionStage; botPaused?: boolean; bullOffResultOpen?: boolean }
 
@@ -49,7 +50,8 @@ const botRunner = new BotRunner(() => {
   announceMiss(next, next.current.at(-1)!); prepareBoardSpeech(next);
 }, () => { if (snapshot.game) completeVisit(snapshot.game); });
 
-function set(game: X01Game | undefined): void {
+function set(game: X01Game | undefined, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : boardInput.hasManualInput ? 'manual' : 'unknown'): void {
+  matchArchives.x01.capture(game, origin);
   const before = snapshot.state;
   snapshot = game ? { game, state: deriveState(game), boardPhase: boardInput.phase, boardNotice: boardInput.notice, completing: completionStage, botPaused: botRunner.paused, bullOffResultOpen } : {};
   listeners.forEach(listener => listener());
@@ -69,6 +71,7 @@ export function hasGame(): boolean { return snapshot.game !== undefined; }
 
 export function startGame(settings: X01Settings, players: GamePlayer[]): void {
   const game = createGame(settings, players);
+  matchArchives.x01.begin(game);
   legCalibration.cancel('x01');
   cancelCompletion();
   matchId++;
@@ -185,7 +188,7 @@ export function feedGameFromBoard(payload: unknown): void {
   const update = boardInput.handle(payload, snapshot.game);
   if (!snapshot.game) return;
   if (update.committed) { completeVisit(snapshot.game); return; }
-  if (update.game !== snapshot.game || snapshot.boardPhase !== boardInput.phase || snapshot.boardNotice !== boardInput.notice) set(update.game);
+  if (update.game !== snapshot.game || snapshot.boardPhase !== boardInput.phase || snapshot.boardNotice !== boardInput.notice) set(update.game, 'board');
   if (snapshot.state?.bullOff) {
     scheduleBullOffAdvance();
     return;

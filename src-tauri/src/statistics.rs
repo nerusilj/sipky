@@ -1,0 +1,349 @@
+//! Lokální archiv. Jedna řízená connection, atomické revize a konzistentní zálohy.
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{path::Path, sync::Mutex, time::Duration};
+use tauri::Manager;
+
+const SCHEMA: &str = include_str!("statistics_schema.sql");
+const MAX_RECORD: usize = 32 * 1024 * 1024;
+#[derive(Default)]
+pub struct ArchiveDb(Mutex<Option<Connection>>);
+
+fn failure(e: impl std::fmt::Display) -> String { format!("Archiv statistik: {e}") }
+
+pub fn open_database(path: &Path) -> Result<Connection, String> {
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(failure)?; }
+    let mut db = Connection::open(path).map_err(failure)?;
+    db.busy_timeout(Duration::from_secs(5)).map_err(failure)?;
+    db.pragma_update(None, "foreign_keys", "ON").map_err(failure)?;
+    let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0)).map_err(failure)?;
+    if version > 1 { return Err("Archiv vytvořila novější verze aplikace. Původní databáze nebyla změněna.".into()); }
+    if version == 0 {
+        // Před budoucími migracemi již existujícího schématu použít backup_to.
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(failure)?;
+        tx.execute_batch(SCHEMA).map_err(failure)?;
+        tx.pragma_update(None, "user_version", 1).map_err(failure)?;
+        tx.commit().map_err(failure)?;
+    }
+    db.pragma_update(None, "journal_mode", "WAL").map_err(failure)?;
+    db.pragma_update(None, "synchronous", "FULL").map_err(failure)?;
+    Ok(db)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Envelope {
+    format_version: i64, calculation_version: i64, id: String, session_id: String, revision: i64,
+    started_at: String, updated_at: String, status: String, replay: Value, projection: Value,
+}
+fn valid_timestamp(s: &str) -> bool {
+    s.len() == 24 && s.as_bytes()[10] == b'T' && s.ends_with('Z') && s.is_ascii()
+}
+fn validate(json: &str) -> Result<Envelope, String> {
+    if json.len() > MAX_RECORD { return Err("Zápas je příliš velký pro uložení.".into()); }
+    let e: Envelope = serde_json::from_str(json).map_err(failure)?;
+    if e.format_version != 1 || e.calculation_version != 1 || uuid::Uuid::parse_str(&e.id).is_err()
+        || uuid::Uuid::parse_str(&e.session_id).is_err() || e.revision < 1
+        || !valid_timestamp(&e.started_at) || !valid_timestamp(&e.updated_at)
+        || !["active", "completed", "aborted"].contains(&e.status.as_str())
+        || !["x01", "cricket", "shooter", "killer"].contains(&e.replay["mode"].as_str().unwrap_or("")) {
+        return Err("Neplatný nebo nepodporovaný záznam zápasu.".into());
+    }
+    let game = &e.replay["game"];
+    let players = game["players"].as_array().ok_or("Zápas nemá hráče.")?;
+    if players.is_empty() || players.len() > 8 || !game["settings"].is_object()
+        || !game["visits"].is_array() || !game["current"].is_array() { return Err("Neplatná pravidla nebo hráči zápasu.".into()); }
+    let mut ids = std::collections::HashSet::new();
+    for p in players {
+        let id = p["id"].as_str().filter(|s| !s.is_empty() && s.len() <= 100).ok_or("Neplatné ID hráče.")?;
+        if !ids.insert(id) || p["name"].as_str().filter(|s| !s.trim().is_empty() && s.chars().count() <= 80).is_none() {
+            return Err("Neplatný nebo duplicitní hráč.".into());
+        }
+    }
+    let visits = e.projection["visits"].as_array().ok_or("Chybí návštěvy zápasu.")?;
+    let legs = e.projection["legs"].as_array().ok_or("Chybí legy zápasu.")?;
+    if visits.len() > 100_000 || legs.len() > 100_000 { return Err("Zápas obsahuje příliš mnoho návštěv.".into()); }
+    for (i, v) in visits.iter().enumerate() {
+        let darts = v["darts"].as_array().ok_or("Chybí šipky návštěvy.")?;
+        if v["index"].as_u64() != Some(i as u64) || v["player"].as_u64().map_or(true, |p| p >= players.len() as u64)
+            || v["leg"].as_u64().unwrap_or(0) == 0 || v["round"].as_u64().unwrap_or(0) == 0
+            || !v["committed"].is_boolean() || !v["checkout"].is_boolean() || !v["bust"].is_boolean()
+            || v["countedDarts"].as_u64().map_or(true, |d| d > 3) || v["points"].as_u64().is_none()
+            || !["play", "selection", "bullOff"].contains(&v["phase"].as_str().unwrap_or("")) || darts.len() > 3 {
+            return Err("Neplatná návštěva v archivu.".into());
+        }
+        for d in darts {
+            let n = d["number"].as_u64().ok_or("Neplatná šipka.")?;
+            let mul = d["multiplier"].as_u64().ok_or("Neplatná šipka.")?;
+            if !(n <= 20 || n == 25) || mul > if n == 25 { 2 } else { 3 } || d["score"].as_u64() != Some(n * mul) {
+                return Err("Neplatná hodnota šipky.".into());
+            }
+        }
+    }
+    for leg in legs {
+        if leg["leg"].as_u64().unwrap_or(0) == 0 || leg["winner"].as_u64().map_or(true, |p| p >= players.len() as u64)
+            || !leg["places"].is_array() || !leg["byBullOff"].is_boolean() { return Err("Neplatný výsledek legu.".into()); }
+    }
+    Ok(e)
+}
+
+pub fn save_record(db: &mut Connection, json: &str) -> Result<(), String> {
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(failure)?;
+    write_record(&tx, json)?;
+    tx.commit().map_err(failure)
+}
+fn write_record(tx: &Connection, json: &str) -> Result<(), String> {
+    let e = validate(json)?;
+    let old: Option<(i64, String, String, String)> = tx.query_row("SELECT revision,session_id,started_at,record FROM matches WHERE id=?1", [&e.id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).optional().map_err(failure)?;
+    let mut audit = None;
+    if let Some((revision, session, started, record)) = old {
+        if session != e.session_id || started != e.started_at { return Err("ID zápasu již patří jiné relaci.".into()); }
+        if revision > e.revision { return Ok(()); }
+        if revision == e.revision {
+            return if record == json || serde_json::from_str::<Value>(&record).map_err(failure)? == serde_json::from_str::<Value>(json).map_err(failure)? {
+                Ok(())
+            } else { Err("Konfliktní obsah stejné revize zápasu.".into()) };
+        }
+        let previous: Value = serde_json::from_str(&record).map_err(failure)?;
+        if previous["replay"]["mode"] != e.replay["mode"] { return Err("Herní režim existujícího zápasu nelze přepsat.".into()); }
+        let before = input_slots(&previous["replay"]["game"]);
+        let after = input_slots(&e.replay["game"]);
+        let corrections: Vec<Value> = before.iter().filter(|(key,value)| after.get(*key) != Some(*value))
+            .map(|(key,value)| serde_json::json!({"slot":key,"before":value,"after":after.get(key)})).collect();
+        if !corrections.is_empty() || previous["status"] != e.status {
+            audit = Some(serde_json::json!({"previousStatus":previous["status"],"status":e.status,"inputs":corrections}));
+        }
+    }
+    tx.execute("INSERT INTO matches(id,mode,status,started_at,updated_at,session_id,revision,record) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)
+        ON CONFLICT(id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at,revision=excluded.revision,record=excluded.record",
+        params![e.id, e.replay["mode"].as_str(), e.status, e.started_at, e.updated_at, e.session_id, e.revision, json]).map_err(failure)?;
+    if let Some(changes) = audit {
+        tx.execute("INSERT INTO match_changes(match_id,revision,changed_at,changes) VALUES(?1,?2,?3,?4)",params![e.id,e.revision,e.updated_at,changes.to_string()]).map_err(failure)?;
+    }
+    for table in ["match_players", "legs", "visits"] {
+        tx.execute(&format!("DELETE FROM {table} WHERE match_id=?1"), [&e.id]).map_err(failure)?;
+    }
+    for (position, p) in e.replay["game"]["players"].as_array().unwrap().iter().enumerate() {
+        tx.execute("INSERT INTO match_players(match_id,player_id,position,snapshot) VALUES(?1,?2,?3,?4)",
+            params![e.id, p["id"].as_str(), position as i64, p.to_string()]).map_err(failure)?;
+    }
+    for leg in e.projection["legs"].as_array().unwrap() {
+        tx.execute("INSERT INTO legs(match_id,leg,winner,by_bull_off,result) VALUES(?1,?2,?3,?4,?5)",
+            params![e.id, leg["leg"].as_i64(), leg["winner"].as_i64(), leg["byBullOff"].as_bool(), leg.to_string()]).map_err(failure)?;
+    }
+    for v in e.projection["visits"].as_array().unwrap() {
+        let i = v["index"].as_i64().unwrap();
+        tx.execute("INSERT INTO visits(match_id,visit_index,player,leg,committed,phase,counted_darts,points,bust,checkout,record)
+            VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+            params![e.id, i, v["player"].as_i64(), v["leg"].as_i64(), v["committed"].as_bool(), v["phase"].as_str(),
+                v["countedDarts"].as_i64(), v["points"].as_i64(), v["bust"].as_bool(), v["checkout"].as_bool(), v.to_string()]).map_err(failure)?;
+        for (position, d) in v["darts"].as_array().unwrap().iter().enumerate() {
+            tx.execute("INSERT INTO darts(match_id,visit_index,position,number,multiplier,score,record) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                params![e.id, i, position as i64, d["number"].as_i64(), d["multiplier"].as_i64(), d["score"].as_i64(), d.to_string()]).map_err(failure)?;
+        }
+    }
+    Ok(())
+}
+
+fn input_slots(game: &Value) -> std::collections::BTreeMap<String,Value> {
+    fn add(game: &Value, prefix: &str, slots: &mut std::collections::BTreeMap<String,Value>) {
+        let mut entries = game["visits"].as_array().cloned().unwrap_or_default();
+        entries.push(game["current"].clone());
+        for (i,input) in entries.iter().enumerate() {
+            if let Some(darts) = input.as_array() {
+                for (j,dart) in darts.iter().enumerate() { slots.insert(format!("{prefix}{i}:{j}"),dart.clone()); }
+            } else { slots.insert(format!("{prefix}entry:{i}"),input.clone()); }
+        }
+        if game["tieBreak"].is_object() { add(&game["tieBreak"],"tie:",slots); }
+    }
+    let mut slots = std::collections::BTreeMap::new(); add(game,"",&mut slots); slots
+}
+
+fn import_records(db: &mut Connection, json: &str) -> Result<usize, String> {
+    if json.len() > 128 * 1024 * 1024 { return Err("Import je příliš velký (nejvýše 128 MiB).".into()); }
+    let data: Value = serde_json::from_str(json).map_err(failure)?;
+    if data["format"] != "sipky-archive" || data["version"] != 1 { return Err("Neznámý formát exportu historie.".into()); }
+    let rows = data["matches"].as_array().ok_or("Export neobsahuje zápasy.")?;
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(failure)?;
+    for row in rows { write_record(&tx,&row.to_string())?; }
+    tx.commit().map_err(failure)?;
+    Ok(rows.len())
+}
+
+fn list_records(db: &Connection, mode: Option<&str>, cursor: Option<&str>) -> Result<Vec<Value>, String> {
+    if mode.is_some_and(|m| !["x01", "cricket", "shooter", "killer"].contains(&m)) { return Err("Neznámá hra.".into()); }
+    let mut stmt = db.prepare("SELECT record FROM matches WHERE (?1 IS NULL OR mode=?1)
+        AND (?2 IS NULL OR (started_at,id)<(SELECT started_at,id FROM matches WHERE id=?2)) ORDER BY started_at DESC,id DESC LIMIT 50").map_err(failure)?;
+    let rows = stmt.query_map(params![mode, cursor], |r| r.get::<_, String>(0)).map_err(failure)?;
+    rows.map(|r| serde_json::from_str(&r.map_err(failure)?).map_err(failure)).collect()
+}
+pub fn backup_to(db: &Connection, destination: &Path) -> Result<(), String> {
+    if destination.exists() { return Err("Soubor zálohy již existuje; nebyl přepsán.".into()); }
+    if let Some(parent) = destination.parent() { std::fs::create_dir_all(parent).map_err(failure)?; }
+    let mut copy = Connection::open(destination).map_err(failure)?;
+    let backup = rusqlite::backup::Backup::new(db, &mut copy).map_err(failure)?;
+    backup.run_to_completion(128, Duration::from_millis(5), None).map_err(failure)
+}
+fn database_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let mut dir = app.path().app_local_data_dir().map_err(failure)?;
+    // Tauri dev je jiná databáze i při stejném identifier; debug distribuční EXE je produkce.
+    if tauri::is_dev() { dir = dir.join("development"); }
+    Ok(dir.join("statistiky.sqlite3"))
+}
+async fn with_db<T: Send + 'static>(app: tauri::AppHandle, work: impl FnOnce(&mut Connection) -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<ArchiveDb>();
+        let mut guard = state.0.lock().map_err(failure)?;
+        if guard.is_none() { *guard = Some(open_database(&database_path(&app)?)?); }
+        work(guard.as_mut().unwrap())
+    }).await.map_err(failure)?
+}
+#[tauri::command]
+pub async fn archive_save(app: tauri::AppHandle, json: String) -> Result<(), String> {
+    with_db(app, move |db| save_record(db, &json)).await
+}
+#[tauri::command]
+pub async fn archive_list(app: tauri::AppHandle, mode: Option<String>, cursor: Option<String>) -> Result<Vec<Value>, String> {
+    with_db(app, move |db| list_records(db, mode.as_deref(), cursor.as_deref())).await
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveInfo { path: String, schema_version: u32, matches: i64 }
+#[tauri::command]
+pub async fn archive_info(app: tauri::AppHandle) -> Result<ArchiveInfo, String> {
+    let path = database_path(&app)?.to_string_lossy().to_string();
+    with_db(app, move |db| Ok(ArchiveInfo { path, schema_version: 1, matches: db.query_row("SELECT count(*) FROM matches", [], |r| r.get(0)).map_err(failure)? })).await
+}
+#[tauri::command]
+pub async fn archive_backup(app: tauri::AppHandle) -> Result<String, String> {
+    let mut base = super::data_dir(&app)?.join("zalohy");
+    if tauri::is_dev() { base = base.join("development"); }
+    let path = base.join(format!("statistiky-{}.sqlite3", uuid::Uuid::new_v4()));
+    with_db(app, move |db| { backup_to(db, &path)?; Ok(path.to_string_lossy().to_string()) }).await
+}
+#[tauri::command]
+pub async fn archive_import(app: tauri::AppHandle, json: String) -> Result<usize, String> {
+    let mut base = super::data_dir(&app)?.join("zalohy");
+    if tauri::is_dev() { base = base.join("development"); }
+    let backup = base.join(format!("pred-importem-{}.sqlite3",uuid::Uuid::new_v4()));
+    with_db(app, move |db| { backup_to(db,&backup)?; import_records(db,&json) }).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    fn record(mode: &str) -> Value {
+        json!({"formatVersion":1,"calculationVersion":1,"id":uuid::Uuid::new_v4().to_string(),"sessionId":uuid::Uuid::new_v4().to_string(),
+          "revision":1,"startedAt":"2026-12-20T12:00:00.000Z","updatedAt":"2026-12-20T12:00:00.000Z","status":"active",
+          "replay":{"mode":mode,"game":{"players":[{"id":"a","name":"Jarda"},{"id":"b","name":"Petr"}],"settings":{},"visits":[],"current":[]}},
+          "projection":{"legs":[],"visits":[{"index":0,"leg":1,"round":1,"player":0,"committed":true,"phase":"play","countedDarts":3,
+          "points":60,"bust":false,"checkout":false,"darts":[{"number":20,"multiplier":3,"score":60}]}]}})
+    }
+    fn db() -> Connection { let db = Connection::open_in_memory().unwrap(); db.execute_batch(SCHEMA).unwrap(); db.pragma_update(None,"foreign_keys","ON").unwrap(); db }
+    fn count(db: &Connection, table: &str) -> i64 { db.query_row(&format!("SELECT count(*) FROM {table}"),[],|r|r.get(0)).unwrap() }
+
+    #[test]
+    fn all_four_modes_are_persisted_with_queryable_players_visits_and_darts() {
+        let mut db = db();
+        for mode in ["x01","cricket","shooter","killer"] { save_record(&mut db,&record(mode).to_string()).unwrap(); }
+        assert_eq!(count(&db,"matches"),4); assert_eq!(count(&db,"match_players"),8); assert_eq!(count(&db,"visits"),4); assert_eq!(count(&db,"darts"),4);
+        assert_eq!(list_records(&db,Some("shooter"),None).unwrap().len(),1);
+    }
+    #[test]
+    fn same_revision_is_idempotent_stale_revision_cannot_restore_old_darts() {
+        let mut db = db(); let first = record("x01");
+        save_record(&mut db,&first.to_string()).unwrap(); save_record(&mut db,&first.to_string()).unwrap();
+        let mut second = first.clone(); second["revision"] = json!(2); second["projection"]["visits"] = json!([]);
+        save_record(&mut db,&second.to_string()).unwrap(); save_record(&mut db,&first.to_string()).unwrap();
+        assert_eq!(count(&db,"matches"),1); assert_eq!(count(&db,"darts"),0);
+        let mut conflict = second.clone(); conflict["status"] = json!("aborted");
+        assert!(save_record(&mut db,&conflict.to_string()).is_err());
+    }
+    #[test]
+    fn bad_projection_rolls_back_replay_and_every_projection() {
+        let mut db = db(); let first = record("x01"); save_record(&mut db,&first.to_string()).unwrap();
+        let mut bad = first.clone(); bad["revision"] = json!(2);
+        let leg = json!({"leg":1,"winner":0,"places":[0],"byBullOff":false});
+        bad["projection"]["legs"] = json!([leg,leg]); // Porušení unikátního klíče až po zápisu matches a smazání projekcí.
+        assert!(save_record(&mut db,&bad.to_string()).is_err());
+        assert_eq!(count(&db,"darts"),1); assert_eq!(list_records(&db,None,None).unwrap(),vec![first]);
+    }
+    #[test]
+    fn correction_can_reopen_completed_match_and_remove_checkout() {
+        let mut db = db(); let mut m = record("x01"); m["status"] = json!("completed");
+        save_record(&mut db,&m.to_string()).unwrap(); m["status"] = json!("active"); m["revision"] = json!(2);
+        save_record(&mut db,&m.to_string()).unwrap(); assert_eq!(list_records(&db,None,None).unwrap()[0]["status"],"active");
+    }
+    #[test]
+    fn identity_collision_or_unknown_format_does_not_replace_archive() {
+        let mut db = db(); let m = record("x01"); save_record(&mut db,&m.to_string()).unwrap();
+        let mut bad = m.clone(); bad["revision"] = json!(2); bad["sessionId"] = json!(uuid::Uuid::new_v4().to_string());
+        assert!(save_record(&mut db,&bad.to_string()).is_err());
+        bad = m.clone(); bad["formatVersion"] = json!(2); assert!(save_record(&mut db,&bad.to_string()).is_err());
+        assert_eq!(list_records(&db,None,None).unwrap(),vec![m]);
+    }
+    #[test]
+    fn import_is_atomic_deduplicates_and_preserves_existing_matches() {
+        let mut db = db(); let first = record("x01"); save_record(&mut db,&first.to_string()).unwrap();
+        let second = record("shooter"); let mut bad = record("killer"); bad["formatVersion"] = json!(2);
+        let import = |rows: Value| json!({"format":"sipky-archive","version":1,"matches":rows}).to_string();
+        assert!(import_records(&mut db,&import(json!([second,bad]))).is_err()); assert_eq!(count(&db,"matches"),1);
+        import_records(&mut db,&import(json!([first,second]))).unwrap(); assert_eq!(count(&db,"matches"),2);
+        import_records(&mut db,&import(json!([first,second]))).unwrap(); assert_eq!(count(&db,"matches"),2);
+    }
+    #[test]
+    fn frontend_payloads_roundtrip_all_modes_including_scores_and_dart_metadata() {
+        let mut db = db(); let json = include_str!("../../tests/fixtures/statistics-archive.json");
+        import_records(&mut db,json).unwrap(); import_records(&mut db,json).unwrap();
+        assert_eq!(count(&db,"matches"),4);
+        let (points,darts): (i64,i64) = db.query_row("SELECT sum(v.points),sum(v.counted_darts) FROM visits v JOIN matches m ON m.id=v.match_id WHERE m.mode='x01' AND v.player=0",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+        assert_eq!((points,darts),(501,9));
+        assert_eq!(list_records(&db,Some("shooter"),None).unwrap()[0]["projection"]["winners"],serde_json::json!([0,1]));
+        assert!(!list_records(&db,Some("x01"),None).unwrap()[0]["inputMetadata"].as_object().unwrap().is_empty());
+    }
+    #[test]
+    fn corrections_keep_a_compact_audit_of_replaced_inputs() {
+        let mut db = db(); let mut m: Value = serde_json::from_str(include_str!("../../tests/fixtures/statistics-archive.json")).unwrap();
+        m = m["matches"][0].clone(); save_record(&mut db,&m.to_string()).unwrap();
+        m["revision"] = serde_json::json!(m["revision"].as_i64().unwrap()+1);
+        m["replay"]["game"]["visits"][0][0]["name"] = serde_json::json!("Triple 20");
+        m["projection"]["visits"][0]["darts"][0]["name"] = serde_json::json!("Triple 20");
+        save_record(&mut db,&m.to_string()).unwrap(); assert_eq!(count(&db,"match_changes"),1);
+        let changes: String = db.query_row("SELECT changes FROM match_changes",[],|r|r.get(0)).unwrap();
+        assert!(changes.contains("before")); assert!(changes.contains("after"));
+    }
+    #[test]
+    fn pagination_handles_same_timestamp_without_dropping_matches() {
+        let mut db = db(); for _ in 0..53 { save_record(&mut db,&record("x01").to_string()).unwrap(); }
+        let first = list_records(&db,None,None).unwrap(); assert_eq!(first.len(),50);
+        let second = list_records(&db,None,first.last().unwrap()["id"].as_str()).unwrap(); assert_eq!(second.len(),3);
+        assert!(!first.iter().any(|a| second.iter().any(|b| a["id"]==b["id"])));
+    }
+    #[test]
+    fn deleted_or_renamed_live_profile_does_not_destroy_historical_snapshot() {
+        let mut db = db(); let m = record("x01"); save_record(&mut db,&m.to_string()).unwrap();
+        let name: String = db.query_row("SELECT json_extract(snapshot,'$.name') FROM match_players WHERE player_id='a'",[],|r|r.get(0)).unwrap(); assert_eq!(name,"Jarda");
+        // Archiv úmyslně neobsahuje FK do živého hraci.json.
+        assert_eq!(count(&db,"match_players"),2);
+    }
+    #[test]
+    fn wal_database_reopens_and_backup_is_complete_without_copying_wal_by_hand() {
+        let file = std::env::temp_dir().join(format!("sipky-statistics-{}.sqlite3",uuid::Uuid::new_v4()));
+        let backup = file.with_extension("backup.sqlite3");
+        { let mut db = open_database(&file).unwrap(); save_record(&mut db,&record("x01").to_string()).unwrap(); backup_to(&db,&backup).unwrap(); assert!(backup_to(&db,&backup).is_err()); }
+        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"matches"),1); assert_eq!(count(&Connection::open(&backup).unwrap(),"darts"),1); }
+        std::fs::remove_file(file).unwrap(); std::fs::remove_file(backup).unwrap();
+    }
+    #[test]
+    fn new_database_is_migrated_once_and_future_schema_is_not_downgraded() {
+        let file = std::env::temp_dir().join(format!("sipky-statistics-{}.sqlite3",uuid::Uuid::new_v4()));
+        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),1); }
+        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),1); db.pragma_update(None,"user_version",99).unwrap(); }
+        assert!(open_database(&file).is_err());
+        assert_eq!(Connection::open(&file).unwrap().pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),99);
+        std::fs::remove_file(file).unwrap();
+    }
+}

@@ -1,6 +1,7 @@
 import { BotRunner } from './botRunner.ts';
 import { botThrow, cricketBotTarget } from './bots.ts';
 import { useSyncExternalStore } from 'react';
+import { matchArchives } from '../statistics/archiveStore.ts';
 import { BoardGameInput } from './boardInput.ts';
 import type { BoardPhase } from './boardInput.ts';
 import { addCricketDart, commitCricketVisit, createCricket, deriveCricket, setCricketVisit, undoCricket } from './cricket.ts';
@@ -39,7 +40,8 @@ const botRunner = new BotRunner(() => {
 }, () => { if (snapshot.game) finish(snapshot.game); });
 let speech: { key: string; done: Promise<void>; cancel: () => void } | undefined;
 const key = (game: CricketGame) => JSON.stringify([game.visits.length, game.current.map(({ name, number, multiplier, score, bouncer }) => [name, number, multiplier, score, bouncer])]);
-function set(game?: CricketGame) {
+function set(game?: CricketGame, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
+  matchArchives.cricket.capture(game, origin);
   const before = snapshot.state;
   const after = game ? deriveCricket(game) : undefined;
   snapshot = game ? { game, state: after, boardPhase: board.phase, boardNotice: board.notice, completing: stage, botPaused: botRunner.paused } : {};
@@ -58,6 +60,7 @@ function cancelCompletion() {
 }
 export function startCricket(settings: CricketSettings, players: GamePlayer[]) {
   const game = createCricket(settings, players);
+  matchArchives.cricket.begin(game);
   legCalibration.cancel('cricket');
   cancelCompletion(); matchId++; board.begin(); prepareLeg(1, true); set(game);
   players.filter(player => !player.bot).forEach(player => { void playerSpeech.prepare(player.name, getCallerVoice()); });
@@ -134,7 +137,7 @@ export function feedCricketFromBoard(payload: unknown) {
   const update = board.handle(payload, snapshot.game);
   if (!snapshot.game) return;
   if (update.committed) { finish(snapshot.game); return; }
-  if (update.game !== snapshot.game || snapshot.boardPhase !== board.phase || snapshot.boardNotice !== board.notice) set(update.game);
+  if (update.game !== snapshot.game || snapshot.boardPhase !== board.phase || snapshot.boardNotice !== board.notice) set(update.game, 'board');
   if (snapshot.game && snapshot.game.current.length > previous) miss(snapshot.game, snapshot.game.current.at(-1)!);
   if (snapshot.game && board.phase !== 'manual' && board.phase !== 'blocked') prepareSpeech(snapshot.game);
   if (snapshot.game) finishManualVisit(snapshot.game);

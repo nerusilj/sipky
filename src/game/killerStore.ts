@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { matchArchives } from '../statistics/archiveStore.ts';
 import { BoardGameInput } from './boardInput.ts';
 import type { BoardPhase } from './boardInput.ts';
 import { addKillerDart, commitKillerVisit, createKiller, deriveKiller, killerBotTarget, setKillerVisit, undoKiller } from './killer.ts';
@@ -36,7 +37,8 @@ const bot = new BotRunner(() => {
   set(next); miss(next, next.current.at(-1)!);
 }, () => { if (snapshot.game) finish(snapshot.game); });
 
-function set(game?: KillerGame) {
+function set(game?: KillerGame, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
+  matchArchives.killer.capture(game, origin);
   const before = snapshot.state, state = game ? deriveKiller(game) : undefined;
   snapshot = game ? { game, state, boardPhase: board.phase, boardNotice: board.notice, completing: stage, botPaused: bot.paused } : {};
   listeners.forEach(listener => listener()); bot.sync();
@@ -50,6 +52,7 @@ function cancelCompletion() {
 }
 export function startKiller(settings: KillerSettings, players: GamePlayer[], seed?: number) {
   const game = createKiller(settings, players, seed);
+  matchArchives.killer.begin(game);
   legCalibration.cancel('killer');
   cancelCompletion(); matchId++; board.begin(); prepareLeg(1, true); set(game);
   players.filter(p => !p.bot).forEach(p => { void playerSpeech.prepare(p.name, getCallerVoice()); });
@@ -131,7 +134,7 @@ export function feedKillerFromBoard(payload: unknown) {
   const update = board.handle(payload, snapshot.game);
   if (!snapshot.game) return;
   if (update.committed) { finish(snapshot.game); return; }
-  if (update.game !== snapshot.game || snapshot.boardPhase !== board.phase || snapshot.boardNotice !== board.notice) set(update.game);
+  if (update.game !== snapshot.game || snapshot.boardPhase !== board.phase || snapshot.boardNotice !== board.notice) set(update.game, 'board');
   if (snapshot.game && snapshot.game.current.length > previous) miss(snapshot.game, snapshot.game.current.at(-1)!);
   if (snapshot.game) finishManualVisit(snapshot.game);
 }

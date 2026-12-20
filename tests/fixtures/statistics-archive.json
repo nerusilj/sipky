@@ -1,0 +1,2550 @@
+{
+  "format": "sipky-archive",
+  "version": 1,
+  "matches": [
+    {
+      "formatVersion": 1,
+      "calculationVersion": 1,
+      "id": "f2572e38-46f7-44a9-8e32-874e644c0b61",
+      "sessionId": "00000000-0000-4000-8000-000000000001",
+      "revision": 2,
+      "appVersion": "fixture",
+      "startedAt": "2026-12-20T12:00:00.000Z",
+      "updatedAt": "2026-12-20T12:00:00.000Z",
+      "endedAt": "2026-12-20T12:00:00.000Z",
+      "timezoneOffset": -60,
+      "status": "completed",
+      "replay": {
+        "mode": "x01",
+        "game": {
+          "settings": {
+            "startScore": 501,
+            "doubleOut": true,
+            "legsToWin": 1
+          },
+          "players": [
+            {
+              "id": "a",
+              "name": "Jarda",
+              "color": "#ff0000"
+            },
+            {
+              "id": "b",
+              "name": "Petr",
+              "color": "#00ff00"
+            }
+          ],
+          "visits": [
+            [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            [
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              }
+            ],
+            [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            [
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              }
+            ],
+            [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T19",
+                "number": 19,
+                "multiplier": 3,
+                "score": 57
+              },
+              {
+                "name": "D12",
+                "number": 12,
+                "multiplier": 2,
+                "score": 24
+              }
+            ]
+          ],
+          "current": []
+        }
+      },
+      "projection": {
+        "winners": [
+          0
+        ],
+        "completed": true,
+        "legs": [
+          {
+            "leg": 1,
+            "winner": 0,
+            "places": [
+              0
+            ],
+            "byBullOff": false
+          }
+        ],
+        "visits": [
+          {
+            "scored": 180,
+            "bust": false,
+            "checkout": false,
+            "closed": true,
+            "remaining": 321,
+            "player": 0,
+            "leg": 1,
+            "round": 1,
+            "darts": [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            "remainingBefore": 501,
+            "index": 0,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 180
+          },
+          {
+            "scored": 60,
+            "bust": false,
+            "checkout": false,
+            "closed": true,
+            "remaining": 441,
+            "player": 1,
+            "leg": 1,
+            "round": 1,
+            "darts": [
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              }
+            ],
+            "remainingBefore": 501,
+            "index": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 60
+          },
+          {
+            "scored": 180,
+            "bust": false,
+            "checkout": false,
+            "closed": true,
+            "remaining": 141,
+            "player": 0,
+            "leg": 1,
+            "round": 2,
+            "darts": [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            "remainingBefore": 321,
+            "index": 2,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 180
+          },
+          {
+            "scored": 60,
+            "bust": false,
+            "checkout": false,
+            "closed": true,
+            "remaining": 381,
+            "player": 1,
+            "leg": 1,
+            "round": 2,
+            "darts": [
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              },
+              {
+                "name": "S20",
+                "number": 20,
+                "multiplier": 1,
+                "score": 20
+              }
+            ],
+            "remainingBefore": 441,
+            "index": 3,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 60
+          },
+          {
+            "scored": 141,
+            "bust": false,
+            "checkout": true,
+            "closed": true,
+            "remaining": 0,
+            "player": 0,
+            "leg": 1,
+            "round": 3,
+            "darts": [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              },
+              {
+                "name": "T19",
+                "number": 19,
+                "multiplier": 3,
+                "score": 57
+              },
+              {
+                "name": "D12",
+                "number": 12,
+                "multiplier": 2,
+                "score": 24
+              }
+            ],
+            "remainingBefore": 141,
+            "index": 4,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 141
+          }
+        ]
+      },
+      "inputMetadata": {
+        "0:0": {
+          "id": "bd6bd312-2333-46dc-bbac-1ea3d0c8cf60",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:1": {
+          "id": "634f6b67-63db-46b6-9e75-7db9319e3888",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:2": {
+          "id": "716e35c8-b43b-479c-9a4f-3d78e792bd82",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:0": {
+          "id": "66496e90-d3e6-45a9-8fdd-303b87638187",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:1": {
+          "id": "de596a41-5231-4b9b-ae6c-68d78adbf841",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:2": {
+          "id": "6aad3701-f52a-49a4-9658-465b156f9f7a",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:0": {
+          "id": "a787a40c-1b22-4351-89cf-5b5ed1c25d8b",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:1": {
+          "id": "1ab999fe-7b4f-4a2b-a36c-f5b586fbdd2e",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:2": {
+          "id": "20c05774-776d-4ad8-8a0b-b395670c6317",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:0": {
+          "id": "ad9eda78-8750-400d-93cf-1a051d62f114",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:1": {
+          "id": "d2d32ea3-5b96-428e-adb2-aadf5088a4c9",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:2": {
+          "id": "99fced4e-06aa-4b97-bd7d-0ba6b6279ab7",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:0": {
+          "id": "f95ff596-2e2f-40a0-ae05-4471566638ce",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:1": {
+          "id": "c5a8b1d7-ac14-4f22-a22f-537a2087aa51",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:2": {
+          "id": "0484bff3-e4cc-4b8b-88f8-fcf89261080d",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        }
+      }
+    },
+    {
+      "formatVersion": 1,
+      "calculationVersion": 1,
+      "id": "0cf6d182-c5c3-41a5-8726-e8616ed4ed48",
+      "sessionId": "00000000-0000-4000-8000-000000000001",
+      "revision": 2,
+      "appVersion": "fixture",
+      "startedAt": "2026-12-20T12:00:00.000Z",
+      "updatedAt": "2026-12-20T12:00:00.000Z",
+      "endedAt": "2026-12-20T12:00:00.000Z",
+      "timezoneOffset": -60,
+      "status": "completed",
+      "replay": {
+        "mode": "cricket",
+        "game": {
+          "settings": {
+            "legsToWin": 1,
+            "scoring": "standard",
+            "variant": "classic"
+          },
+          "players": [
+            {
+              "id": "a",
+              "name": "Jarda",
+              "color": "#ff0000"
+            },
+            {
+              "id": "b",
+              "name": "Petr",
+              "color": "#00ff00"
+            }
+          ],
+          "visits": [
+            [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            [],
+            [
+              {
+                "name": "T19",
+                "number": 19,
+                "multiplier": 3,
+                "score": 57
+              }
+            ],
+            [],
+            [
+              {
+                "name": "T18",
+                "number": 18,
+                "multiplier": 3,
+                "score": 54
+              }
+            ],
+            [],
+            [
+              {
+                "name": "T17",
+                "number": 17,
+                "multiplier": 3,
+                "score": 51
+              }
+            ],
+            [],
+            [
+              {
+                "name": "T16",
+                "number": 16,
+                "multiplier": 3,
+                "score": 48
+              }
+            ],
+            [],
+            [
+              {
+                "name": "T15",
+                "number": 15,
+                "multiplier": 3,
+                "score": 45
+              }
+            ],
+            [],
+            [
+              {
+                "name": "Bull",
+                "number": 25,
+                "multiplier": 2,
+                "score": 50
+              },
+              {
+                "name": "25",
+                "number": 25,
+                "multiplier": 1,
+                "score": 25
+              }
+            ]
+          ],
+          "current": [],
+          "randomSeed": 2147483648
+        }
+      },
+      "projection": {
+        "winners": [
+          0
+        ],
+        "completed": true,
+        "legs": [
+          {
+            "leg": 1,
+            "winner": 0,
+            "places": [
+              0
+            ],
+            "byBullOff": false
+          }
+        ],
+        "visits": [
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 1,
+            "darts": [
+              {
+                "name": "T20",
+                "number": 20,
+                "multiplier": 3,
+                "score": 60
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 0,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 1,
+              "darts": [
+                {
+                  "name": "T20",
+                  "number": 20,
+                  "multiplier": 3,
+                  "score": 60
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 1,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 1,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 2,
+            "darts": [
+              {
+                "name": "T19",
+                "number": 19,
+                "multiplier": 3,
+                "score": 57
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 2,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 2,
+              "darts": [
+                {
+                  "name": "T19",
+                  "number": 19,
+                  "multiplier": 3,
+                  "score": 57
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 2,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 3,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 2,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 3,
+            "darts": [
+              {
+                "name": "T18",
+                "number": 18,
+                "multiplier": 3,
+                "score": 54
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 4,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 3,
+              "darts": [
+                {
+                  "name": "T18",
+                  "number": 18,
+                  "multiplier": 3,
+                  "score": 54
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 3,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 5,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 3,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 4,
+            "darts": [
+              {
+                "name": "T17",
+                "number": 17,
+                "multiplier": 3,
+                "score": 51
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 6,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 4,
+              "darts": [
+                {
+                  "name": "T17",
+                  "number": 17,
+                  "multiplier": 3,
+                  "score": 51
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 4,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 7,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 4,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 5,
+            "darts": [
+              {
+                "name": "T16",
+                "number": 16,
+                "multiplier": 3,
+                "score": 48
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 8,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 5,
+              "darts": [
+                {
+                  "name": "T16",
+                  "number": 16,
+                  "multiplier": 3,
+                  "score": 48
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 5,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 9,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 5,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 6,
+            "darts": [
+              {
+                "name": "T15",
+                "number": 15,
+                "multiplier": 3,
+                "score": 45
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 10,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 6,
+              "darts": [
+                {
+                  "name": "T15",
+                  "number": 15,
+                  "multiplier": 3,
+                  "score": 45
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 6,
+            "darts": [],
+            "marks": 0,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": false,
+            "closed": false,
+            "index": 11,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 6,
+              "darts": [],
+              "marks": 0,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 7,
+            "darts": [
+              {
+                "name": "Bull",
+                "number": 25,
+                "multiplier": 2,
+                "score": 50
+              },
+              {
+                "name": "25",
+                "number": 25,
+                "multiplier": 1,
+                "score": 25
+              }
+            ],
+            "marks": 3,
+            "scored": 0,
+            "pointsByPlayer": [
+              0,
+              0
+            ],
+            "checkout": true,
+            "closed": true,
+            "winner": 0,
+            "index": 12,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 2,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 7,
+              "darts": [
+                {
+                  "name": "Bull",
+                  "number": 25,
+                  "multiplier": 2,
+                  "score": 50
+                },
+                {
+                  "name": "25",
+                  "number": 25,
+                  "multiplier": 1,
+                  "score": 25
+                }
+              ],
+              "marks": 3,
+              "scored": 0,
+              "pointsByPlayer": [
+                0,
+                0
+              ],
+              "checkout": true,
+              "closed": true,
+              "winner": 0
+            }
+          }
+        ],
+        "extra": {
+          "targets": [
+            20,
+            19,
+            18,
+            17,
+            16,
+            15,
+            25
+          ],
+          "revealed": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "points": [
+            0,
+            0
+          ],
+          "marks": [
+            [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "inputMetadata": {
+        "0:0": {
+          "id": "49ebdd4c-fe72-4447-b900-6feeaf675d8a",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:0": {
+          "id": "aedd11ba-8568-4f4c-8072-414194aa13bd",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:0": {
+          "id": "16f8e7b0-acdd-4bc9-a75f-d376c9a16afd",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "6:0": {
+          "id": "684009cb-099d-4367-88db-d4a8f057c973",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "8:0": {
+          "id": "6f2e140c-eda9-4a4d-a107-04a0829d3a09",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "10:0": {
+          "id": "b7a31c32-0b76-4e95-92c4-265843207a63",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "12:0": {
+          "id": "940c863d-073b-48e8-9712-bcb96a8cacc3",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "12:1": {
+          "id": "0a6b7b1a-5c8e-4122-a36a-88f0db891562",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        }
+      }
+    },
+    {
+      "formatVersion": 1,
+      "calculationVersion": 1,
+      "id": "7c147b31-3e95-4ed3-97b9-2c4f048293f7",
+      "sessionId": "00000000-0000-4000-8000-000000000001",
+      "revision": 2,
+      "appVersion": "fixture",
+      "startedAt": "2026-12-20T12:00:00.000Z",
+      "updatedAt": "2026-12-20T12:00:00.000Z",
+      "endedAt": "2026-12-20T12:00:00.000Z",
+      "timezoneOffset": -60,
+      "status": "completed",
+      "replay": {
+        "mode": "shooter",
+        "game": {
+          "settings": {
+            "variant": "classic",
+            "finish": "rounds",
+            "rounds": 5,
+            "seconds": 0
+          },
+          "players": [
+            {
+              "id": "a",
+              "name": "Jarda",
+              "color": "#ff0000"
+            },
+            {
+              "id": "b",
+              "name": "Petr",
+              "color": "#00ff00"
+            }
+          ],
+          "seed": 123,
+          "visits": [
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ]
+          ],
+          "current": []
+        }
+      },
+      "projection": {
+        "winners": [
+          0,
+          1
+        ],
+        "completed": true,
+        "legs": [],
+        "visits": [
+          {
+            "player": 0,
+            "round": 1,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              17,
+              17,
+              17
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 0,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 1,
+            "round": 1,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              17,
+              17,
+              17
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 1,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 0,
+            "round": 2,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              4,
+              4,
+              4
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 2,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 1,
+            "round": 2,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              4,
+              4,
+              4
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 3,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 0,
+            "round": 3,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              11,
+              11,
+              11
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 4,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 1,
+            "round": 3,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              11,
+              11,
+              11
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 5,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 0,
+            "round": 4,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              5,
+              5,
+              5
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 6,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 1,
+            "round": 4,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              5,
+              5,
+              5
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 7,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 0,
+            "round": 5,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              9,
+              9,
+              9
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 8,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          },
+          {
+            "player": 1,
+            "round": 5,
+            "darts": [
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              },
+              {
+                "name": "M",
+                "number": 0,
+                "multiplier": 0,
+                "score": 0,
+                "skipped": true
+              }
+            ],
+            "targets": [
+              9,
+              9,
+              9
+            ],
+            "timeLimits": [
+              0,
+              0,
+              0
+            ],
+            "hits": [
+              false,
+              false,
+              false
+            ],
+            "points": 0,
+            "index": 9,
+            "leg": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "bust": false,
+            "checkout": false,
+            "extra": {
+              "hits": [
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        ],
+        "extra": {
+          "points": [
+            0,
+            0
+          ],
+          "attempts": [
+            15,
+            15
+          ],
+          "hitCounts": [
+            0,
+            0
+          ],
+          "dartsThrown": [
+            0,
+            0
+          ]
+        }
+      },
+      "inputMetadata": {
+        "0:0": {
+          "id": "c5e5e171-d520-413e-873a-b2ffce06fdf5",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:1": {
+          "id": "7f6821fd-381c-426e-94d9-8b66bb2891ee",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:2": {
+          "id": "843560d3-5529-4054-a745-19036d5ddbde",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:0": {
+          "id": "0afdff89-ac57-43fa-b178-186ce742b582",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:1": {
+          "id": "e52d1ed4-855d-4759-8d89-1a6acd0a4c2f",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "1:2": {
+          "id": "eb7daa7c-5d24-489b-8a1e-286f289dfc61",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:0": {
+          "id": "7bf9c91c-035c-4598-a141-0f468d4b0788",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:1": {
+          "id": "f2e86a73-9a7f-4bd0-9455-b3ecf815c85d",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:2": {
+          "id": "65df200c-f26f-4eb5-8078-06cdaa995512",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:0": {
+          "id": "fc9f6cba-da2b-48eb-9002-4dca6d68fcc1",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:1": {
+          "id": "637d0f42-9017-4582-aef4-94aeb37a027a",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "3:2": {
+          "id": "f28739f3-18c8-4958-b395-a6407992045a",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:0": {
+          "id": "ea5bc0d4-2051-4db2-8c0f-1dfcb3e8c46b",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:1": {
+          "id": "1794a1d4-365f-4aa9-9510-948ce0a4f3b2",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "4:2": {
+          "id": "4498b726-8b5e-4a2e-b6b8-43a3c77d8245",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "5:0": {
+          "id": "5c67f968-8eec-4eeb-977c-f7a75efdb9ae",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "5:1": {
+          "id": "992dbb48-742e-405f-9a6b-bbe8f8bb048c",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "5:2": {
+          "id": "0a443ac4-2886-4c91-840c-1196af3d7d59",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "6:0": {
+          "id": "eea0a53b-0091-4bfc-98ce-cd5b21426401",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "6:1": {
+          "id": "4593813d-d4d7-44d2-9e07-6f446b3e972e",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "6:2": {
+          "id": "b9febb29-f162-4c87-b413-30e4f2fdf2ec",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "7:0": {
+          "id": "d386132e-1163-4334-98ca-61cd7da1ecbc",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "7:1": {
+          "id": "5da9fdd5-6930-45ea-b487-6aa95247ff8e",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "7:2": {
+          "id": "d02dfa81-05af-4aa0-8a40-ac1a3fe2a35b",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "8:0": {
+          "id": "5aaaa979-a9f6-46f4-9025-bf5a3013762e",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "8:1": {
+          "id": "01eb3aa8-aabf-44ad-a058-790d4ceb0980",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "8:2": {
+          "id": "4e7ec690-4497-49be-921f-6a00540b9522",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "9:0": {
+          "id": "7edc6200-71ab-426c-91a5-a1437c6e52fb",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "9:1": {
+          "id": "1359f3f9-c8ef-4de0-9a11-1498623e4271",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "9:2": {
+          "id": "e5f0fe56-7b10-45d4-b8c0-774b962bae43",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        }
+      }
+    },
+    {
+      "formatVersion": 1,
+      "calculationVersion": 1,
+      "id": "25ddeb71-af97-459a-b67c-0728db70afaa",
+      "sessionId": "00000000-0000-4000-8000-000000000001",
+      "revision": 2,
+      "appVersion": "fixture",
+      "startedAt": "2026-12-20T12:00:00.000Z",
+      "updatedAt": "2026-12-20T12:00:00.000Z",
+      "endedAt": "2026-12-20T12:00:00.000Z",
+      "timezoneOffset": -60,
+      "status": "completed",
+      "replay": {
+        "mode": "killer",
+        "game": {
+          "settings": {
+            "variant": "classic",
+            "lives": 3,
+            "assignment": "random",
+            "legsToWin": 1
+          },
+          "players": [
+            {
+              "id": "a",
+              "name": "Jarda",
+              "color": "#ff0000"
+            },
+            {
+              "id": "b",
+              "name": "Petr",
+              "color": "#00ff00"
+            }
+          ],
+          "seed": 123,
+          "visits": [
+            [
+              {
+                "name": "D18",
+                "number": 18,
+                "multiplier": 2,
+                "score": 36
+              },
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              },
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              }
+            ],
+            [],
+            [
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              }
+            ]
+          ],
+          "current": []
+        }
+      },
+      "projection": {
+        "winners": [
+          0
+        ],
+        "completed": true,
+        "legs": [
+          {
+            "leg": 1,
+            "winner": 0,
+            "places": [
+              0
+            ],
+            "byBullOff": false
+          }
+        ],
+        "visits": [
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 1,
+            "kind": "play",
+            "darts": [
+              {
+                "name": "D18",
+                "number": 18,
+                "multiplier": 2,
+                "score": 36
+              },
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              },
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              }
+            ],
+            "activated": true,
+            "damage": [
+              0,
+              2
+            ],
+            "eliminated": [],
+            "checkout": false,
+            "closed": true,
+            "index": 0,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 3,
+            "points": 2,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 1,
+              "kind": "play",
+              "darts": [
+                {
+                  "name": "D18",
+                  "number": 18,
+                  "multiplier": 2,
+                  "score": 36
+                },
+                {
+                  "name": "S5",
+                  "number": 5,
+                  "multiplier": 1,
+                  "score": 5
+                },
+                {
+                  "name": "S5",
+                  "number": 5,
+                  "multiplier": 1,
+                  "score": 5
+                }
+              ],
+              "activated": true,
+              "damage": [
+                0,
+                2
+              ],
+              "eliminated": [],
+              "checkout": false,
+              "closed": true
+            }
+          },
+          {
+            "player": 1,
+            "leg": 1,
+            "round": 1,
+            "kind": "play",
+            "darts": [],
+            "activated": false,
+            "damage": [
+              0,
+              0
+            ],
+            "eliminated": [],
+            "checkout": false,
+            "closed": false,
+            "index": 1,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 0,
+            "points": 0,
+            "bust": false,
+            "extra": {
+              "player": 1,
+              "leg": 1,
+              "round": 1,
+              "kind": "play",
+              "darts": [],
+              "activated": false,
+              "damage": [
+                0,
+                0
+              ],
+              "eliminated": [],
+              "checkout": false,
+              "closed": false
+            }
+          },
+          {
+            "player": 0,
+            "leg": 1,
+            "round": 2,
+            "kind": "play",
+            "darts": [
+              {
+                "name": "S5",
+                "number": 5,
+                "multiplier": 1,
+                "score": 5
+              }
+            ],
+            "activated": false,
+            "damage": [
+              0,
+              1
+            ],
+            "eliminated": [
+              1
+            ],
+            "checkout": true,
+            "closed": true,
+            "winner": 0,
+            "index": 2,
+            "committed": true,
+            "phase": "play",
+            "countedDarts": 1,
+            "points": 1,
+            "bust": false,
+            "extra": {
+              "player": 0,
+              "leg": 1,
+              "round": 2,
+              "kind": "play",
+              "darts": [
+                {
+                  "name": "S5",
+                  "number": 5,
+                  "multiplier": 1,
+                  "score": 5
+                }
+              ],
+              "activated": false,
+              "damage": [
+                0,
+                1
+              ],
+              "eliminated": [
+                1
+              ],
+              "checkout": true,
+              "closed": true,
+              "winner": 0
+            }
+          }
+        ],
+        "extra": {
+          "numbers": [
+            18,
+            5
+          ],
+          "lives": [
+            3,
+            0
+          ],
+          "killers": [
+            true,
+            false
+          ]
+        }
+      },
+      "inputMetadata": {
+        "0:0": {
+          "id": "fbc3b8a4-a76d-449b-9951-c70855c4e3f0",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:1": {
+          "id": "93805afd-7084-4183-af7d-9caa135f9913",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "0:2": {
+          "id": "d3e1d641-bedd-43d4-bcbe-7e6c38c5cd4e",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        },
+        "2:0": {
+          "id": "08149253-6f44-4d19-a896-c80663e68ab2",
+          "firstAt": "2026-12-20T12:00:00.000Z",
+          "changedAt": "2026-12-20T12:00:00.000Z",
+          "origin": "unknown"
+        }
+      }
+    }
+  ]
+}

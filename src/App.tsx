@@ -9,7 +9,10 @@ import type { ComponentType } from 'react';
 import Confetti from './components/Confetti.tsx';
 import EffectOverlay from './components/EffectOverlay.tsx';
 import GameModeCards from './components/GameModeCards.tsx';
-import { DartIcon, DevIcon, FullscreenIcon, HomeIcon, PlayersIcon, SettingsIcon } from './components/Icons.tsx';
+import { DartIcon, DevIcon, FullscreenIcon, HomeIcon, PlayersIcon, SettingsIcon, StatsIcon } from './components/Icons.tsx';
+import StatisticsPage from './pages/StatisticsPage.tsx';
+import ArchiveNotice from './statistics/ArchiveNotice.tsx';
+import { archiveQueue } from './statistics/archiveStore.ts';
 import { boardConnection } from './connection.ts';
 import { useShowDev } from './settings.ts';
 import flightMotif from './cast/tv-idle-motif.png';
@@ -32,16 +35,18 @@ import { useGame } from './game/gameStore.ts';
 import { useAppUpdate } from './appUpdate.ts';
 import { useGameFullscreen } from './useGameFullscreen.ts';
 
-type Section = 'home' | 'game' | 'players' | 'settings' | 'dev';
+type Section = 'home' | 'game' | 'players' | 'statistics' | 'settings' | 'dev';
 const NAV: { id: Section; label: string; Icon: ComponentType<{ size?: number }> }[] = [
   { id: 'home', label: 'Domů', Icon: HomeIcon },
   { id: 'game', label: 'Hra', Icon: DartIcon },
   { id: 'players', label: 'Hráči', Icon: PlayersIcon },
+  { id: 'statistics', label: 'Statistiky', Icon: StatsIcon },
   { id: 'dev', label: 'DEV', Icon: DevIcon },
 ];
 
 export default function App() {
   const [section, setSection] = useState<Section>('home');
+  const [statisticsPlayer, setStatisticsPlayer] = useState<string>();
   const [mode, setMode] = useState<GameMode>();
   const [pendingMode, setPendingMode] = useState<GameMode>('x01');
   const [setupRevision, setSetupRevision] = useState(0);
@@ -81,7 +86,7 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) {
       const warn = (event: BeforeUnloadEvent) => {
-        if (isAnyGameRunning()) { event.preventDefault(); event.returnValue = ''; }
+        if (isAnyGameRunning() || archiveQueue.size) { event.preventDefault(); event.returnValue = ''; }
       };
       window.addEventListener('beforeunload', warn);
       return () => window.removeEventListener('beforeunload', warn);
@@ -91,9 +96,15 @@ export default function App() {
     const appWindow = getCurrentWindow();
     const guard = new WindowCloseGuard(isAnyGameRunning, open => {
       setCloseError(undefined); setLeave(open ? 'close' : undefined);
-    }, () => appWindow.destroy(), setCloseError);
+    }, async () => { endAnyGame(); await archiveQueue.flush(); await appWindow.destroy(); }, setCloseError);
     closeGuard.current = guard;
-    void appWindow.onCloseRequested(event => { if (disposed || installingRef.current) event.preventDefault(); else guard.request(event); })
+    void appWindow.onCloseRequested(event => {
+      if (disposed || installingRef.current) { event.preventDefault(); return; }
+      if (!isAnyGameRunning() && archiveQueue.size) {
+        event.preventDefault();
+        void archiveQueue.flush().then(() => appWindow.destroy()).catch(() => setCloseError('Historie her není uložená. Zopakujte uložení a zavření.'));
+      } else guard.request(event);
+    })
       .then(stop => { if (disposed) stop(); else unlisten = stop; })
       .catch(() => { if (!disposed) setCloseError('Ochranu při zavírání aplikace se nepodařilo zapnout.'); });
     return () => { disposed = true; unlisten?.(); };
@@ -138,13 +149,15 @@ export default function App() {
         <GameModeCards compact selected={mode} onSelect={newGame} disabled={update.installing} />
       </div>}
       {current === 'game' && mode && (mode === 'killer' ? <KillerPage key={setupRevision} {...gameActions} /> : mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}
-      {current === 'players' && <PlayersPage />}
+      {current === 'players' && <PlayersPage onStatistics={id => { setStatisticsPlayer(id); setSection('statistics'); }} />}
+      {current === 'statistics' && <StatisticsPage initialPlayerId={statisticsPlayer} />}
       {current === 'settings' && <SettingsPage onGame={hasGame ? () => setSection('game') : undefined} update={update} gameRunning={isAnyGameRunning()} />}
       {current === 'dev' && <DevPage onSettings={() => setSection('settings')} />}
     </main>
     <Confetti />
     <EffectOverlay />
     <LegCalibrationDialog />
+    <ArchiveNotice />
     {leave && <ConfirmLeaveDialog key={leave} action={leave} error={closeError}
       onCancel={() => { closeGuard.current?.cancel(); setLeave(undefined); setSection('game'); }}
       onConfirm={async () => {
