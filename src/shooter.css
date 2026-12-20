@@ -53,6 +53,7 @@
 .shooter-wheel-layer{transform-origin:50% 50%;pointer-events:none}
 .shooter-draw-wheel.is-selecting :is(.shooter-wheel-board,.shooter-wheel-sweep){will-change:transform}
 .shooter-wheel-sweep-art{width:100%;height:100%;transform-origin:50% 50%;opacity:.85}
+.shooter-wheel-texture{display:block;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
 .shooter-draw-wheel.is-selecting .shooter-wheel-sweep-art{will-change:transform,opacity}
 .shooter-wheel-overlay{pointer-events:none}
 .shooter-wheel-halo{fill:var(--wheel-surround);stroke:var(--game-edge);stroke-width:1}
@@ -129,6 +130,10 @@
 .tv-stage .shooter-workspace--wide{grid-template-columns:960px minmax(0,1fr)}
 .tv-stage .shooter-players.game-player-list--tiles{--game-score-size:104px;grid-template-columns:repeat(var(--game-player-columns),var(--game-tile-width));grid-template-rows:none;grid-auto-rows:var(--game-tile-height);align-content:center;overflow:hidden;scrollbar-gutter:auto}
 .tv-stage .shooter-players--crowded{--game-score-size:80px}
+/* Změna výsledku na TV má jediný překreslovací krok před začátkem rotace.
+   Animované SVG filtry / průhlednost všech výsečí by rušily kompozitní vrstvu. */
+.tv-stage .shooter-wheel-sector,.tv-stage .shooter-wheel-sector>path{transition:none}
+.tv-stage .shooter-wheel-sector.is-chosen,.tv-stage .shooter-wheel-bull{filter:none}
 .tv-stage .shooter-target{padding:32px 44px;grid-template-columns:minmax(0,1fr) minmax(360px,1fr)}
 .tv-stage .shooter-target.shooter-target--drawing{grid-template-columns:minmax(0,1fr);padding:4px}
 .tv-stage .shooter-target-number>strong{font-size:260px}

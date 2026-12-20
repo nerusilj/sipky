@@ -8,6 +8,7 @@ import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
 import { X01PlayerCard, X01Visit } from '../components/X01Scoreboard.tsx';
 import { CricketScoreboard, CricketVisit } from '../components/CricketScoreboard.tsx';
 import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
+import { preloadShooterSweep } from '../components/ShooterDrawWheel.tsx';
 import { shooterVariantText } from '../game/shooterPresentation.ts';
 import { KillerGuide, KillerScoreboard, KillerVisit } from '../components/KillerScoreboard.tsx';
 import { KILLER_VARIANT_LABELS } from '../game/killerPresentation.ts';
@@ -28,6 +29,7 @@ import { tvViewport } from './layout.ts';
 import tvWordmark from './tv-wordmark.png';
 import { ReceiverAudio } from './receiverAudio.ts';
 import { readTvAudioMessage } from './audioProtocol.ts';
+import { ShooterReceiverPresentation } from './shooterReceiverPresentation.ts';
 import '../styles.css';
 import './receiver.css';
 import '../shooter.css';
@@ -174,6 +176,7 @@ function Receiver() {
   const [viewport, setViewport] = useState(() => tvViewport(innerWidth, innerHeight));
   useEffect(() => {
     preloadBeerNumbers();
+    preloadShooterSweep();
     const resize = () => setViewport(tvViewport(innerWidth, innerHeight));
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
@@ -183,6 +186,7 @@ function Receiver() {
     if (!framework) return;
     const context = framework.CastReceiverContext.getInstance();
     let active: string | undefined;
+    const shooterPresentation = new ShooterReceiverPresentation();
     const audio = new ReceiverAudio(message => { if (active) { try { context.sendCustomMessage(CAST_NAMESPACE, active, message); } catch { /* Odpojený odesílač. */ } } });
     let celebration = 0;
     let effectKey = 0;
@@ -203,7 +207,7 @@ function Receiver() {
       if (message.seq > revision) {
         revisions.set(senderId, message.seq);
         if (message.type === 'state') {
-          if (active !== senderId) { audio.stop(); clearEffect(); }
+          if (active !== senderId) { audio.stop(); clearEffect(); shooterPresentation.reset(); }
           const nextCelebration = message.snapshot.celebration ?? 0;
           if (active === senderId && nextCelebration > celebration) showConfetti();
           const nextEffect = message.snapshot.lastEffect ?? message.snapshot.effect;
@@ -216,10 +220,13 @@ function Receiver() {
           celebration = nextCelebration;
           active = senderId;
           audio.prepare();
-          setSnapshot(message.snapshot);
+          if (message.snapshot.game?.mode === 'shooter') {
+            setSnapshot({ ...message.snapshot, game: shooterPresentation.receive(message.snapshot.game, Date.now()) });
+          } else { shooterPresentation.reset(); setSnapshot(message.snapshot); }
         } else if (active === senderId) {
           audio.stop();
           active = undefined;
+          shooterPresentation.reset();
           clearEffect();
           setSnapshot(undefined);
         }
@@ -233,6 +240,7 @@ function Receiver() {
       if (active !== senderId) return;
       audio.stop();
       active = undefined;
+      shooterPresentation.reset();
       clearEffect();
       setSnapshot(undefined);
     });

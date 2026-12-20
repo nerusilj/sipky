@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import PlayerName from './PlayerName.tsx';
 import ShooterDrawWheel from './ShooterDrawWheel.tsx';
@@ -31,7 +31,7 @@ export function shooterClockText(clock: ShooterClock): string {
   }
 }
 
-export function ShooterPlayers({ score, readOnly = false }: { score: ShooterScore; readOnly?: boolean }) {
+export const ShooterPlayers = memo(function ShooterPlayers({ score, readOnly = false }: { score: ShooterScore; readOnly?: boolean }) {
   const activePlayer = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1260, height: 674 });
@@ -63,7 +63,7 @@ export function ShooterPlayers({ score, readOnly = false }: { score: ShooterScor
       </div>
     </section>;
   })}</div>;
-}
+});
 
 export function ShooterProgress({ score }: { score: ShooterScore }) {
   const rounds = score.settings.finish === 'rounds';
@@ -76,7 +76,7 @@ export function ShooterProgress({ score }: { score: ShooterScore }) {
   </div>;
 }
 
-export function ShooterVisit({ score, selected, onSelect }: { score: ShooterScore; selected?: number; onSelect?: (index: number) => void }) {
+export const ShooterVisit = memo(function ShooterVisit({ score, selected, onSelect }: { score: ShooterScore; selected?: number; onSelect?: (index: number) => void }) {
   return <section className="visit-strip shooter-visit" aria-label="Aktuální hody">
     <ShooterProgress score={score} />
     {[0, 1, 2].map(i => {
@@ -93,7 +93,7 @@ export function ShooterVisit({ score, selected, onSelect }: { score: ShooterScor
     })}
     <div className="visit-total" aria-label={`Body v kole: ${score.visitResult.points}`}><strong>{score.visitResult.points}</strong></div>
   </section>;
-}
+});
 
 export function ShooterTarget({ score, clock, showConnectionStatus = true }: { score: ShooterScore; clock: ShooterClock; showConnectionStatus?: boolean }) {
   const completed = score.visitResult.closed || score.finished;

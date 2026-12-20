@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import sweepTexture from '../assets/shooter-sweep.png';
 import { DARTBOARD_COLORS } from '../game/dartboardGeometry.ts';
 import { shooterTargetLabel } from '../game/shooter.ts';
 import { SHOOTER_DRAW_MS, SHOOTER_DRAW_SPIN_MS, SHOOTER_WHEEL_TARGETS, shooterBoardAngle, shooterWheelAngle } from '../game/shooterDraw.ts';
@@ -15,10 +16,6 @@ function sector(inner: number, outer: number, start: number, end: number) {
   const a = point(outer, start), b = point(outer, end), c = point(inner, end), d = point(inner, start);
   return `M${a.x},${a.y}A${outer},${outer} 0 0 1 ${b.x},${b.y}L${c.x},${c.y}A${inner},${inner} 0 0 0 ${d.x},${d.y}Z`;
 }
-function arc(radius: number, start: number, end: number) {
-  const a = point(radius, start), b = point(radius, end);
-  return `M${a.x},${a.y}A${radius},${radius} 0 0 1 ${b.x},${b.y}`;
-}
 const colors = Object.fromEntries(Object.entries(DARTBOARD_COLORS).map(([name,value])=>[`--wheel-${name}`,value])) as CSSProperties;
 const sectors = SHOOTER_WHEEL_TARGETS.map((target, i) => {
   const angle = i * 18;
@@ -27,7 +24,6 @@ const sectors = SHOOTER_WHEEL_TARGETS.map((target, i) => {
     band: sector(182,234,angle-9,angle+9), outline: sector(14,234,angle-9,angle+9) };
 });
 const lights = Array.from({length:60},(_,i)=>({...point(238,i*6),major:i%3===0}));
-const comet = Array.from({length:16},(_,i)=>({path:arc(238,-90+i*5.6,-85+i*5.6),opacity:Math.pow((i+1)/16,1.6),glow:12+i*.25,core:3+i*.1,coreOpacity:.55+i/34}));
 const timerLength = 2 * Math.PI * 274;
 // x(t) = t, y(t) = 1 - (1-t)^3: shodná křivka jako shooterWheelAngle / shooterBoardAngle.
 const spinTiming: KeyframeAnimationOptions = { duration:SHOOTER_DRAW_SPIN_MS, easing:'cubic-bezier(0.3333333333,1,0.6666666667,1)', fill:'forwards' };
@@ -50,20 +46,16 @@ const Board = memo(function Board({target,revealed}:{target:number|undefined;rev
     </g>;})}
   </g></svg>;
 });
-const Sweep = memo(function Sweep({glowId}:{glowId:string}) {
-  return <svg className="shooter-wheel-svg" viewBox="-40 -40 560 560" aria-hidden="true">
-    <defs><filter id={glowId} filterUnits="userSpaceOnUse" x="-40" y="-40" width="560" height="560">
-      <feGaussianBlur stdDeviation="4.5" result="halo"/><feGaussianBlur stdDeviation="1.8" result="glow"/>
-      <feMerge><feMergeNode in="halo"/><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter></defs>
-    <path className="shooter-wheel-beam" d={sector(20,238,-7.8,7.8)} opacity=".2"/>
-    <g filter={`url(#${glowId})`}>
-      <g className="shooter-wheel-blade"><path className="shooter-wheel-blade-glow" d="M240 216V2"/><path className="shooter-wheel-blade-core" d="M240 216V2"/></g>
-      <g className="shooter-wheel-comet">{comet.map((p,i)=><g key={i} opacity={p.opacity}>
-        <path d={p.path} strokeWidth={p.glow}/><path className="shooter-wheel-comet-core" d={p.path} strokeWidth={p.core} opacity={p.coreOpacity}/>
-      </g>)}<circle className="shooter-wheel-comet-head" cx="240" cy="2" r="7.5"/><circle className="shooter-wheel-comet-head-core" cx="240" cy="2" r="4.5"/></g>
-    </g>
-  </svg>;
+let preloadedSweep: HTMLImageElement | undefined;
+export function preloadShooterSweep() {
+  if (preloadedSweep) return;
+  preloadedSweep = new Image();
+  preloadedSweep.decoding = 'async';
+  preloadedSweep.src = sweepTexture;
+  void preloadedSweep.decode().catch(() => {});
+}
+const Sweep = memo(function Sweep() {
+  return <img className="shooter-wheel-texture" src={sweepTexture} alt="" draggable={false} />;
 });
 interface Spin {
   key:string; rotationKey:number; base:number; boardBase:number; boardEnd:number; target:number;
@@ -71,7 +63,7 @@ interface Spin {
 }
 
 export default function ShooterDrawWheel({ clock, seconds, target, rotateBoard = false, rotationKey = 0, timerKey = '' }: { clock: ShooterClock; seconds: number; target: number | undefined; rotateBoard?: boolean; rotationKey?: number; timerKey?: string }) {
-  const glowId = `shooter-wheel-glow-${useId().replace(/:/g, '')}`;
+  useEffect(preloadShooterSweep, []);
   const boardLayer = useRef<HTMLDivElement>(null), sweepLayer = useRef<HTMLDivElement>(null), sweepArt = useRef<HTMLDivElement>(null);
   const timer = useRef<SVGCircleElement>(null);
   const motion = useRef({spinning:false,key:'',base:0,angle:0,boardBase:0,boardAngle:0,target:undefined as number|undefined});
@@ -162,7 +154,7 @@ export default function ShooterDrawWheel({ clock, seconds, target, rotateBoard =
     <div className="shooter-wheel-artwork">
       <Backdrop/>
       <div ref={boardLayer} className="shooter-wheel-layer shooter-wheel-board"><Board target={shownTarget} revealed={revealed}/></div>
-      {selecting&&!reducedMotion&&<div ref={sweepLayer} className="shooter-wheel-layer shooter-wheel-sweep"><div ref={sweepArt} className="shooter-wheel-sweep-art"><Sweep glowId={glowId}/></div></div>}
+      {selecting&&!reducedMotion&&<div ref={sweepLayer} className="shooter-wheel-layer shooter-wheel-sweep"><div ref={sweepArt} className="shooter-wheel-sweep-art"><Sweep/></div></div>}
       <svg className="shooter-wheel-svg shooter-wheel-overlay" viewBox="-40 -40 560 560" aria-hidden="true">
         <g className={`shooter-wheel-bull${bullChosen?' is-chosen':''}`} transform="translate(240 240)">
           <circle className="shooter-wheel-bull-outer" r={bullChosen?54:20}/><circle className="shooter-wheel-bull-inner" r={bullChosen?24:8}/>
