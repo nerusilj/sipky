@@ -1,8 +1,8 @@
-# Šipky · Windows 0.1.32 / TV 0.1.32 / Linux 0.1.33
+# Šipky · Windows 0.1.32 / TV 0.1.32 / Linux 0.1.34
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
-Linuxové vydání **0.1.33** zahrnuje SQLite archiv všech her, profil a statistiky X01, obnovu životů Killeru a současné úpravy Shooteru. Aktualizuje aplikaci a zvuky 1.0.2; hlasatel 1.0.0 z v0.1.21 zůstává kompatibilní. [Poznámky vydání](docs/releases/0.1.33.md), [instalace a stav ověření](docs/linux.md). Historické odkazy na starší balíčky níže zůstávají pro původní distribuované sestavy; aktuální stav shrnuje [PREDANI.md](PREDANI.md).
+Linuxové vydání **0.1.34** zahrnuje SQLite archiv všech her, profil a statistiky X01, obnovu životů Killeru a současné úpravy Shooteru. Aktualizuje aplikaci a zvuky 1.0.3; hlasatel 1.0.0 z v0.1.21 zůstává kompatibilní. [Poznámky vydání](docs/releases/0.1.34.md), [instalace a stav ověření](docs/linux.md). Historické odkazy na starší balíčky níže zůstávají pro původní distribuované sestavy; aktuální stav shrnuje [PREDANI.md](PREDANI.md).
 
 Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3–10 sekund. Linuxové vydání 0.1.21 zahrnuje dosavadní rozšíření, sjednocení vzhledu podle X01 a opravy časomíry; podrobnosti v [poznámkách vydání](docs/releases/0.1.21.md). Kompletní [Windows + TV test 0.1.24](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24) obsahuje samostatnou aplikaci, zvuky, offline hlasy a aktuální nasazený Chromecast receiver.
 

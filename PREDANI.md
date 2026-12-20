@@ -2,13 +2,19 @@
 
 Aktualizováno 20. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
-## Linux 0.1.33 — příprava vydání 20. 12. 2026
+## Linux 0.1.34 — příprava opraveného vydání 20. 12. 2026
+
+- Během kontroly aktualizátoru zjištěná kolize: zvuky **1.0.2** byly historicky ve v0.1.15, takže instalace s touto verzí by nové zvuky nestáhly. Build **0.1.33 / 50631549710** proto zrušený před publikací. Jeho větev / tag zachované, nic se nepřepisuje. Nové sestavení zvýšené na **0.1.34**, zvuky **1.0.3 / v0.1.34**, hlasatel **1.0.0 / v0.1.21** dál stejný. Poznámky `docs/releases/0.1.34.md`.
+- Herní / nativní implementace beze změny proti ověřeným 510 Node testům / TypeScriptu / produkčnímu frontendu .33. Nový Linux runner zopakuje plnou sadu včetně nativních testů a kontrol DEB. Výsledek dosud čeká. Windows / veřejná TV zůstávají **0.1.32**. Připravuje se samostatný commit a tag **v0.1.34**; checkout a běžný index zůstávají zachované.
+
+## Linux 0.1.33 — zrušený pokus před publikací 20. 12. 2026
 
 - Uživatel zadal nové linuxové sestavení a vydání na GitHubu pro aktualizátor. Verze zvýšená na **0.1.33** v package / Tauri / Cargo / zdrojových metadatech receiveru. Sestavuje se aktuální pracovní strom včetně SQLite statistik a obnovy životů Killeru; současné změny zůstávají zachované.
 - Zvuky mají nové soubory Shooteru a BULL oproti v0.1.21, proto komponenta **zvuky 1.0.2 / v0.1.33**. Hlasatel **1.0.0 / v0.1.21** má nezměněné zdrojové vstupy a dostupný DEB; zůstává kompatibilní. Nový release musí obsahovat aplikaci, zvuky, manifest a SHA256SUMS.
 - Linux se sestavuje přes tag **v0.1.33** v GitHub Actions na Ubuntu 24.04, bez WSL. Příprava vydání neznamená úspěšný build; výsledek workflow / přílohy je třeba ověřit a tento stav doplnit. Windows i veřejná TV dál **0.1.32**, bez jejich nového sestavení / nasazení.
 - Poznámky `docs/releases/0.1.33.md`. Vydávací commit se připravuje přes oddělený index do samostatné větve **codex/release-0.1.33**, bez přepnutí checkoutu či přepsání uživatelova indexu. Fyzická instalace a zvuk / terč na cílovém Linuxu zbývají.
 - Před vydáním místně prošlo **510/510 Node testů** (38,10 s), `pnpm check`, produkční `pnpm build` a `git diff --check`. Logy `.test-tmp/linux-0.1.33-{tests,check,build}.log`. Dosavadní doporučení velikosti JS chunku; bez chyby. Zdrojové vstupy hlasatele proti v0.1.21 beze změny. Nativní Linux / kontrola DEB proběhnou na runneru.
+- Zdrojový commit **bf725b035cd48d1c8c9fe5548354da3c9189d0d6** úspěšně odeslaný na **codex/release-0.1.33** a tag **v0.1.33**. Workflow **https://github.com/nerusilj/sipky/actions/runs/50631549710** spuštěný, výsledek zatím čeká. Checkout a běžný index zůstaly beze změny. První push automatická kontrola pozastavila kvůli neověřenému vlastnictví cíle; po ověření účtu nerusilj / vlastníka 6089715 / admin + push práva přes GitHub konektor stejný příkaz schválený a úspěšný.
 
 ## PC + TV 0.1.32: větší DN, volitelná obnova životů Killeru — sestavené a nasazené 20. 12. 2026
 

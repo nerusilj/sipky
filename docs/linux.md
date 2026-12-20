@@ -1,8 +1,8 @@
 # Sestavení pro Xubuntu x86_64
 
-## Vydání 0.1.33 — příprava 20. 12. 2026
+## Vydání 0.1.34 — příprava 20. 12. 2026
 
-Nové vydání se připravuje z aktuálních zdrojů: SQLite archiv všech her, profil X01, obnova životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.33.md). GitHub Actions na Ubuntu 24.04 sestaví aplikaci 0.1.33 a zvuky 1.0.2; hlasatel 1.0.0 z v0.1.21 se přebírá beze změny. Výsledek sestavení a publikace je nutné potvrdit podle workflow a příloh. Windows / veřejná TV zůstávají 0.1.32. WSL se nepoužívá.
+Nové vydání se připravuje z aktuálních zdrojů: SQLite archiv všech her, profil X01, obnova životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.34.md). GitHub Actions na Ubuntu 24.04 sestaví aplikaci 0.1.34 a zvuky 1.0.3; hlasatel 1.0.0 z v0.1.21 se přebírá beze změny. Výsledek sestavení a publikace je nutné potvrdit podle workflow a příloh. Windows / veřejná TV zůstávají 0.1.32. WSL se nepoužívá.
 
 ## Vydání 0.1.21 — 6. 12. 2026
 
@@ -52,7 +52,7 @@ Prošlo 233 Node testů, 13 Rust testů v Linuxu, frontend a kontrola DEB. Staž
 
 [Šipky 0.1.15](https://github.com/nerusilj/sipky/releases/tag/v0.1.15) jsou zveřejněné jako nejnovější stabilní vydání. Sestavil je [GitHub Actions](https://github.com/nerusilj/sipky/actions/runs/44593827227) na Ubuntu 24.04 z commitu `ca8e37b`, bez WSL. Zdroj je na tagu `v0.1.15` a větvi `codex/release-0.1.15`; hlavní vzdálená větev dosud tento commit neobsahuje.
 
-Toto vydání aktualizuje **všechny tři balíčky**: aplikaci 0.1.15, zvuky 1.0.2 a hlasatel 1.0.1. Model a hlasy Eliška/Martin jsou stejné; změnil se pracovní skript a obsah zvukového balíčku. Aktualizátor převezme nové doplňky podle zveřejněného manifestu. Pro ruční aktualizaci stáhněte tři DEB a spusťte ze stejného adresáře:
+Toto vydání aktualizuje **všechny tři balíčky**: aplikaci 0.1.15, zvuky 1.0.3 a hlasatel 1.0.1. Model a hlasy Eliška/Martin jsou stejné; změnil se pracovní skript a obsah zvukového balíčku. Aktualizátor převezme nové doplňky podle zveřejněného manifestu. Pro ruční aktualizaci stáhněte tři DEB a spusťte ze stejného adresáře:
 
 ```bash
 sudo apt install ./sipky_0.1.15_amd64.deb ./sipky-zvuky_1.0.2_all.deb ./sipky-hlasatel_1.0.1_amd64.deb
