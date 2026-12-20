@@ -1,0 +1,9 @@
+{
+  "version": "0.1.32",
+  "sourceCommit": "fe3ad88a63db9364fec071aee905bd2d0f7202f1",
+  "sourceDirty": true,
+  "builtAt": "2026-12-20T13:04:53.937Z",
+  "kind": "chromecast-killer-recovery",
+  "compatibleWindowsVersion": "0.1.31",
+  "supportsOptionalLifeRecovery": true
+}
