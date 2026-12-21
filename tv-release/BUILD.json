@@ -1,0 +1,11 @@
+{
+  "version": "0.1.36",
+  "sourceCommit": "53fde8235ef0e03a472090ef01912b02e4450da1",
+  "sourceDirty": true,
+  "builtAt": "2026-12-21T18:25:38.731Z",
+  "kind": "chromecast-shooter-performance",
+  "wheelFramesMemoized": true,
+  "wheelAudioCached": true,
+  "compatibleWindowsVersion": "0.1.32",
+  "audioLatencyHint": "playback"
+}
