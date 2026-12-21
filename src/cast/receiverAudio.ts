@@ -10,12 +10,20 @@ export class ReceiverAudio {
   private readonly chunks = new Map<string, { parts: string[]; total: number; size: number }>();
   private readonly seen = new Set<string>();
   private readonly files = new Map<string, AudioBuffer>();
+  private wheel?: AudioBuffer;
   constructor(reply: (message: TvAudioResult) => void) { this.reply = reply; }
   prepare() {
     try {
       // Na TV žádáme souvislé přehrávání i za cenu větší latence místo
       // výchozího interactive režimu s nejnižším zpožděním.
       this.context ??= new AudioContext({ latencyHint: 'playback' });
+      // Stejné cvakání připravíme jednou při připojení. Výroba vzorků
+      // u každého losu by zatěžovala hlavní vlákno při rozběhu animace.
+      if (!this.wheel) {
+        const samples = createShooterWheelSamples(this.context.sampleRate);
+        this.wheel = this.context.createBuffer(1, samples.length, this.context.sampleRate);
+        this.wheel.getChannelData(0).set(samples);
+      }
     } catch { /* Hra může zůstat bez audia. */ }
   }
   stop() { for (const item of [...this.playing.values()]) item.cancel(); this.chunks.clear(); this.seen.clear(); }
@@ -58,8 +66,8 @@ export class ReceiverAudio {
         if (!context) throw Error('Audio není dostupné.');
         let buffer: AudioBuffer;
         if (message.source.kind === 'wheel') {
-          const samples = createShooterWheelSamples(context.sampleRate);
-          buffer = context.createBuffer(1, samples.length, context.sampleRate); buffer.getChannelData(0).set(samples);
+          if (!this.wheel) throw Error('Zvuk losování není dostupný.');
+          buffer = this.wheel;
         } else if (message.source.kind === 'file' && this.files.has(message.source.path)) buffer = this.files.get(message.source.path)!;
         else {
           let bytes: ArrayBuffer;

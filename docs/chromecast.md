@@ -10,6 +10,14 @@ První cílená úprava vytváří společný AudioContext s `latencyHint: 'play
 
 Změna je nasazená ve veřejné TV **0.1.35**, Windows zůstává **0.1.32**, Linux **0.1.34**. [Workflow 50861388733](https://github.com/nerusilj/sipky/actions/runs/50861388733) prošel, veřejné HTML / JS / CSS / metadata / textura a osm WAV obou hlasů zpětně souhlasí SHA256 s balíčkem. Všech 372 WAV zůstalo shodných s TV .32. Pro vyzkoušení **odpojit a znovu připojit TV**; poslechem ověřit jednotlivá čísla / jména v klidu i během animací. Node testy s náhradou zvukového API slyšitelnou plynulost neověřují. Dočasně lze vypnout samostatný zvuk TV a používat zvuk počítače.
 
+## Kontrola trhání Shooteru — zdroje po TV 0.1.35, 21. 12. 2026
+
+Uživatel hlásí trhání kola na Chromecastu 3. Místní pravidlové testy ani živý průchod obou variant chybu bodování / střídání neukázaly. Nové zdrojové odlehčení vynechává opakované React zpracování stejných stavů animace mezi časovými snímky a připravuje neměnný zvuk cvakání pouze jednou při připojení TV. Rotaci / prstenec dál řídí jejich samostatné animace; fáze, odhalení, nový tah, zásah, přístupné sekundy a červená čtvrtina mají zachované aktualizace. Omezený pohyb má samostatný listener.
+
+515/515 Node testů, kontrola typů a 55 kontrol živého průchodu se skutečnými WAV v místním prohlížeči prošly. Při pěti sekundách se 52 časovými snímky klesly změny atributů prstence z 98 na 10; místní FPS se významně nezměnilo. **Není potvrzená příčina ani oprava fyzického trhání Chromecastu. Změna zatím není nasazená; veřejná TV zůstává .35.** Rozsah / omezení důkazů v `PREDANI.md` a `outputs/qa/shooter-review-20261221/verification.json`.
+
+Existují [emulátory přijímače pro místní vývoj](https://github.com/ajhsu/chromecast-device-emulator), nikoli zde ověřená emulace výkonu Chromecastu 3. I [novější popis emulace](https://www.redspace.com/blog/simplifying-chromecast-emulation-for-developers) výslovně vyžaduje fyzické zařízení pro konečné ověření výkonu / specifického chování.
+
 ## TV Shooter 0.1.26: odezva a levnější záře — nasazeno 20. 12. 2026
 
 Barevná odezva používá čas přijetí na TV a nezávisí na shodě hodin počítače a TV. Meč má zachovaný vzhled v jediné předem rasterizované průhledné textuře, bez živých blur filtrů při losu. TV výseč se přepne bez animovaných filtrů / průhlednosti a časové snímky znovu nevykreslují nezměněné hráče. Podrobnosti [TV 0.1.26](releases/0.1.26.md). Po nasazení stačí odpojit / znovu připojit; současný testovací přístroj Xiaomi TV Box, budoucí Chromecast 3. Fyzický výkon čeká na uživatele.

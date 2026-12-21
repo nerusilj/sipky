@@ -1,10 +1,11 @@
 import type { CSSProperties } from 'react';
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import sweepTexture from '../assets/shooter-sweep.png';
 import { DARTBOARD_COLORS } from '../game/dartboardGeometry.ts';
 import { shooterTargetLabel } from '../game/shooter.ts';
 import { SHOOTER_DRAW_MS, SHOOTER_DRAW_SPIN_MS, SHOOTER_WHEEL_TARGETS, shooterBoardAngle, shooterWheelAngle } from '../game/shooterDraw.ts';
-import type { ShooterClock } from '../game/shooterStore.ts';
+import { sameShooterWheelFrame } from '../game/shooterWheelFrame.ts';
+import type { ShooterWheelFrame } from '../game/shooterWheelFrame.ts';
 import { SHOOTER_SHOT_FEEDBACK_MS } from '../game/shooterShotFeedback.ts';
 import type { ShooterShotFeedback } from '../game/shooterShotFeedback.ts';
 
@@ -28,6 +29,13 @@ const timerLength = 2 * Math.PI * 274;
 // x(t) = t, y(t) = 1 - (1-t)^3: shodná křivka jako shooterWheelAngle / shooterBoardAngle.
 const spinTiming: KeyframeAnimationOptions = { duration:SHOOTER_DRAW_SPIN_MS, easing:'cubic-bezier(0.3333333333,1,0.6666666667,1)', fill:'forwards' };
 const rotation = (angle:number) => `rotate(${angle}deg)`;
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const reducedMotionSnapshot = () => window.matchMedia(motionQuery).matches;
+function subscribeReducedMotion(listener: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
 const Backdrop = memo(function Backdrop() {
   return <svg className="shooter-wheel-svg" viewBox="-40 -40 560 560" aria-hidden="true">
     <circle className="shooter-wheel-halo" cx="240" cy="240" r="244" />
@@ -62,7 +70,7 @@ interface Spin {
   sweep:Animation; board?:Animation; collapse?:Animation;
 }
 
-export default function ShooterDrawWheel({ clock, seconds, target, rotateBoard = false, rotationKey = 0, timerKey = '' }: { clock: ShooterClock; seconds: number; target: number | undefined; rotateBoard?: boolean; rotationKey?: number; timerKey?: string }) {
+function ShooterDrawWheel({ clock, seconds, target, rotateBoard = false, rotationKey = 0, timerKey = '' }: ShooterWheelFrame) {
   useEffect(preloadShooterSweep, []);
   const boardLayer = useRef<HTMLDivElement>(null), sweepLayer = useRef<HTMLDivElement>(null), sweepArt = useRef<HTMLDivElement>(null);
   const timer = useRef<SVGCircleElement>(null);
@@ -85,7 +93,7 @@ export default function ShooterDrawWheel({ clock, seconds, target, rotateBoard =
   const spinning = clock.phase === 'drawing';
   const shownTarget = clock.phase === 'announcing' ? motion.current.target : target;
   const revealed = shownTarget !== undefined && (!spinning || clock.drawStage === 'reveal' || clock.remainingMs <= SHOOTER_DRAW_MS - SHOOTER_DRAW_SPIN_MS);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, reducedMotionSnapshot);
   const timed = clock.phase === 'running' && seconds > 0;
   const timeLeft = Math.max(0, Math.min(1, clock.remainingMs / (seconds * 1000 || 1)));
   const selecting = spinning && !revealed;
@@ -173,3 +181,5 @@ export default function ShooterDrawWheel({ clock, seconds, target, rotateBoard =
     {timed&&<span className="sr-only" role="progressbar" aria-live="off" aria-label="Zbývající čas na hod" aria-valuemin={0} aria-valuemax={seconds} aria-valuenow={Math.ceil(clock.remainingMs/1000)}/>}
   </div>;
 }
+
+export default memo(ShooterDrawWheel, sameShooterWheelFrame);

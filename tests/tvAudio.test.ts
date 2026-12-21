@@ -175,3 +175,21 @@ test('Receiver sestaví WAV jména z dílů, neúplný přenos odmítne a uvoln�
   audio.receive({ v: 1, type: 'audio', id: 'missing', channel: 'caller', source: { kind: 'wav' } }); await turn();
   assert.equal(results.at(-1)?.state, 'failed'); audio.stop();
 });
+
+test('Receiver připraví cvakání před losem a sdílí vzorky mezi losy i po odpojení', async () => {
+  const { audio, results } = receiver();
+  audio.prepare();
+  const context = Context.all[0];
+  const send = (id: string) => audio.receive({ v: 1, type: 'audio', id, channel: 'wheel', source: { kind: 'wheel', offsetMs: 0 } });
+  send('first-wheel'); await turn();
+  const first = context.sources[0];
+  send('second-wheel'); await turn();
+  assert.ok(first.stopped, 'starý los se zruší');
+  assert.equal(context.sources[1].buffer, first.buffer, 'nový los nevyrábí nový zvukový buffer');
+  audio.stop();
+  send('reconnected-wheel'); await turn();
+  assert.equal(Context.all.length, 1);
+  assert.equal(context.sources[2].buffer, first.buffer);
+  assert.equal(results.filter(r => r.state === 'started').length, 3);
+  audio.stop();
+});
