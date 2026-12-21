@@ -11,7 +11,13 @@ export class ReceiverAudio {
   private readonly seen = new Set<string>();
   private readonly files = new Map<string, AudioBuffer>();
   constructor(reply: (message: TvAudioResult) => void) { this.reply = reply; }
-  prepare() { try { this.context ??= new AudioContext(); } catch { /* Hra může zůstat bez audia. */ } }
+  prepare() {
+    try {
+      // Na TV žádáme souvislé přehrávání i za cenu větší latence místo
+      // výchozího interactive režimu s nejnižším zpožděním.
+      this.context ??= new AudioContext({ latencyHint: 'playback' });
+    } catch { /* Hra může zůstat bez audia. */ }
+  }
   stop() { for (const item of [...this.playing.values()]) item.cancel(); this.chunks.clear(); this.seen.clear(); }
   receive(message: TvAudioMessage): void {
     if (message.type === 'audio-cancel') {

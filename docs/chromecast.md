@@ -1,6 +1,14 @@
 # Šipky na televizi přes Chromecast
 
-**Aktuální nasazení 20. 12. 2026: TV přijímač 0.1.26, Windows test 0.1.24.** [Vydání a kompletní Windows balíček](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.24), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Fyzický Chromecast, zvuk a Autodarts čekají na uživatelské vyzkoušení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
+**Aktuální nasazení 21. 12. 2026: TV přijímač 0.1.35, místní Windows 0.1.32, vydaný Linux 0.1.34.** [Poznámky TV 0.1.35](releases/0.1.35.md), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Chrčení hlášené na fyzickém Chromecastu 3 řeší první cílená úprava níže; výsledek musí ověřit uživatel poslechem. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
+
+## Chrčení hlasů na Chromecastu 3 — TV 0.1.35 nasazená 21. 12. 2026
+
+Uživatel hlásí chrčení / trhání na TV i během klidného obrazu, zatímco hlas z počítače zní čistě. Příčina zatím není potvrzená. Receiver přehrává celý předem načtený a dekódovaný WAV; nejde o živý síťový stream.
+
+První cílená úprava vytváří společný AudioContext s `latencyHint: 'playback'`, tedy upřednostněním souvislého přehrávání před minimálním zpožděním výchozího interactive režimu. Jde o požadavek pro prohlížeč, který jej může ignorovat; zvuk může mít větší zpoždění. [Význam režimů Web Audio](https://www.w3.org/TR/2021/REC-webaudio-20210617/#dom-audiocontextlatencycategory-playback).
+
+Změna je nasazená ve veřejné TV **0.1.35**, Windows zůstává **0.1.32**, Linux **0.1.34**. [Workflow 50861388733](https://github.com/nerusilj/sipky/actions/runs/50861388733) prošel, veřejné HTML / JS / CSS / metadata / textura a osm WAV obou hlasů zpětně souhlasí SHA256 s balíčkem. Všech 372 WAV zůstalo shodných s TV .32. Pro vyzkoušení **odpojit a znovu připojit TV**; poslechem ověřit jednotlivá čísla / jména v klidu i během animací. Node testy s náhradou zvukového API slyšitelnou plynulost neověřují. Dočasně lze vypnout samostatný zvuk TV a používat zvuk počítače.
 
 ## TV Shooter 0.1.26: odezva a levnější záře — nasazeno 20. 12. 2026
 

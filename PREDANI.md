@@ -1,6 +1,17 @@
 # Předání projektu Šipky
 
-Aktualizováno 20. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
+Aktualizováno 21. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
+
+## TV 0.1.35 — režim plynulého audia nasazený 21. 12. 2026
+
+- Uživatel na fyzickém Chromecastu 3 hlásí trhané / chrčící hlasy **i v klidu**, zatímco počítač přehrává stejný hlas čistě. Konkrétní příčina zatím není potvrzená, místní fyzický Chromecast ani záznam zvuku nebyly dostupné.
+- Receiver před spuštěním stahuje / skládá a dekóduje celý WAV. Nejde o průběžný síťový stream audia; samotné pozdní stažení proto vysvětluje prodlevu před začátkem, nikoli výpadky uvnitř již spuštěné nahrávky.
+- `src/cast/receiverAudio.ts`: společný AudioContext nově žádá **latencyHint: playback** namísto výchozího interactive. Jde o první cílenou úpravu pro plynulé přehrávání, nikoli prokázanou opravu příčiny. Prohlížeč může požadavek ignorovat; může vzrůst zpoždění zvuku. Nahrávky, vzorkovací frekvence, protokol i potvrzení dohrání zachované. Podrobnosti / zdroj API v `docs/chromecast.md`.
+- **13/13 cílených Node testů** `tests/tvAudio.test.ts` a `tests/audioSource.test.ts`, **pnpm check** a **git diff --check** prošly. Testy používají náhradu AudioContext a nepotvrzují slyšitelnou plynulost na zařízení.
+- Na následný pokyn uživatele **TV sestavená a nasazená jako 0.1.35**. `pnpm build:cast` včetně TypeScriptu prošel, dosavadní upozornění na velikost JS a informace Vite o časech pluginů bez chyby. Znovu 13/13 cílených testů. V sestaveném JS ověřený playback, v HTML .35; všech **373 souborů sounds (372 WAV + licence)** se shoduje SHA256 s TV .32. Verze konzistentně zvýšená v package / Tauri / Cargo / HTML; Windows ani Linux se nesestavovaly.
+- **[Workflow 50861388733](https://github.com/nerusilj/sipky/actions/runs/50861388733) success**, build i deploy dokončené úspěšně. Distribuční commit **ccab0318201bd9c44140ee4bcf6c463872afb7f8**, větev **codex/tv-artifact-0.1.35**, bez rodičů, pouze **389 veřejných sestavených souborů tv-release/**. Lokálně všechny SHA256 ověřené, workflow je před nasazením znovu ověřilo. Přes GitHub konektor potvrzený vlastník nerusilj / 6089715 a admin + push práva. Konektor neumí dispatch workflow, použil se stávající projektový API postup; přístup fungoval mimo sandbox. Bez změny main / zdrojového push / GitHub release.
+- **[Veřejná TV .35](https://nerusilj.github.io/sipky/receiver.html) zpětně ověřená 21. 12. 2026 17:46:27 UTC**: SHA256 HTML / index / BUILD.json / JS / CSS / textury Shooteru a osmi hlasových WAV obou hlasů souhlasí s balíčkem. Veřejné URL bez cache parametru. Důkaz `outputs/tv/0.1.35/pages-verification.json`, balíček `outputs/tv/0.1.35/tv-release/`, pomocné skripty / build a test logy `.test-tmp/*tv*0.1.35*`. Poznámky `docs/releases/0.1.35.md`.
+- **Zdroje + veřejná TV 0.1.35, místní Windows 0.1.32, vydaný Linux 0.1.34.** PC se kvůli této změně neaktualizuje. TV **odpojit a znovu připojit**, pak poslechem ověřit čísla / jména v klidu i při animacích a vnímanou prodlevu. Fyzický účinek opravy není místními testy potvrzený. Dočasně lze vypnout samostatný zvuk TV a přehrávat hlasy z počítače. Příští nové sestavení nejméně **0.1.36**; hotové .35 nepřepisovat. Zdrojový základ artefaktu c5b309e12dd736a85dfa414ca0fa534d06a3e6b5 / sourceDirty true; závěrečná místní dokumentace a stav checkoutu viz `outputs/tv/0.1.35/source-handoff.json`.
 
 ## Linux 0.1.34 — sestavené, vydané a ověřené 20. 12. 2026
 
