@@ -1,0 +1,9 @@
+{
+  "version": "0.1.35",
+  "sourceCommit": "c5b309e12dd736a85dfa414ca0fa534d06a3e6b5",
+  "sourceDirty": true,
+  "builtAt": "2026-12-21T17:43:24.272Z",
+  "kind": "chromecast-audio-playback",
+  "compatibleWindowsVersion": "0.1.32",
+  "audioLatencyHint": "playback"
+}
