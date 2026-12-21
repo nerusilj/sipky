@@ -2,7 +2,16 @@
 
 Aktualizováno 21. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
-## Kontrola Shooteru a další odlehčení — pouze zdroje po TV 0.1.35, 21. 12. 2026
+## TV 0.1.36 — odlehčený Shooter nasazený 21. 12. 2026
+
+- Na pokyn uživatele nasadit odlehčený Shooter pro fyzické vyzkoušení. Verze konzistentně zvýšená v package / Tauri / Cargo / HTML na **0.1.36**. Windows ani Linux se nesestavují, GitHub release ani main se nemění.
+- `pnpm build:cast` včetně TypeScriptu prošel, Vite 3,20 s; dosavadní upozornění na velikost JS a informace Vite o časech pluginů bez chyby. Znovu **63/63 cílených testů** (2,21 s), předchozích **515/515 a 55/55 živých kontrol** níže zůstává platných. Logy `.test-tmp/tv-shooter-0.1.36-{build,tests}.log`.
+- Ve výsledném JS potvrzené playback, cache cvakání a porovnání snímků kola. Všech **373 souborů sounds (372 WAV + licence)** i celkem **384 nezměněných veřejných prostředků** souhlasí SHA256 s TV .35. HTML má .36, JS `receiver-ClLKDZzm.js` SHA256 **2901a33bc64da0c7ba0585d2eb9eaeaa1301885c32b34c6027a2dd74895ca035**. Důkaz `outputs/tv/0.1.36/build-verification.json`.
+- Distribuční commit **20fdf56720e02bc585af7c265d5d70e268a87b07**, větev **codex/tv-artifact-0.1.36**, bez rodičů, **389 veřejných sestavených souborů tv-release/**. Všechny SHA256 místně ověřené a workflow je znovu kontroluje. Balíček `outputs/tv/0.1.36/tv-release/`, zdrojový základ **53fde8235ef0e03a472090ef01912b02e4450da1** / sourceDirty true.
+- **[Workflow 50869141432](https://github.com/nerusilj/sipky/actions/runs/50869141432) success**, build i deploy dokončené úspěšně. **[Veřejná TV .36](https://nerusilj.github.io/sipky/receiver.html) zpětně ověřená 21. 12. 2026 18:27:55 UTC**: přesné SHA256 HTML / index / BUILD.json / JS / CSS / textury a osmi hlasových WAV obou hlasů souhlasí s balíčkem. Veřejné URL bez cache parametru. Důkaz `outputs/tv/0.1.36/pages-verification.json`. Poznámky `docs/releases/0.1.36.md`.
+- **Zdroje + veřejná TV .36, Windows dál .32, vydaný Linux .34**, bez jejich nového sestavení. TV **odpojit a znovu připojit**, PC se neaktualizuje. Účinek na fyzickém Chromecastu 3 musí ověřit uživatel; místní kontroly jej nepotvrzují. Příští nové sestavení nejméně **0.1.37**. Místní závěrečný commit a čistota checkoutu viz `outputs/tv/0.1.36/source-handoff.json`; bez zdrojového push / změny main / GitHub release. Historické poznámky pouze zdroje níže jsou v rozsahu TV tímto nasazením překonané.
+
+## Kontrola Shooteru a další odlehčení — původně pouze zdroje po TV 0.1.35, 21. 12. 2026
 
 - Uživatel na Chromecastu 3 vidí trhání i při losování kola a neurčitý špatný průchod; upřesnil, že neumí určit konkrétní chybu a především se trhá obraz. **Chyba pravidel, bodování ani střídání se při místních kontrolách nereprodukovala. Výkon fyzického Chromecastu není potvrzený jako opravený.**
 - Před úpravou **510/510 Node testů** (38,92 s). Živý průchod se skutečným store / ShooterPage / TV receiverem .35 / skutečnými WAV a Web Audio v izolovaném prohlížeči prošel **55/55 kontrolami**, 80 zvukovými výsledky bez failed. Obě varianty, dva hráči po třech hodech, společný cíl Klasického, shodné cíle host/TV, správné body, čekání na dohrání, Zpět přes tah, oprava, první časovaný hod po hlášení a automatický timeout → gong → nový los → celý limit. Jména v prohlížeči bez nativní syntézy; síťový relay nahrazený přímým předáním stejného protokolu. Není to fyzický terč / Cast síť / poslech TV ani úplné nativní UI.
