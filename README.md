@@ -1,16 +1,16 @@
-# Šipky · Windows 0.1.38 / TV 0.1.39 / Linux 0.1.34
+# Šipky · Windows 0.1.38 / TV 0.1.39 / Linux 0.1.40
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
-Linuxové vydání **0.1.34** zahrnuje SQLite archiv všech her, profil a statistiky X01, obnovu životů Killeru a současné úpravy Shooteru. Aktualizuje aplikaci a zvuky 1.0.3; hlasatel 1.0.0 z v0.1.21 zůstává kompatibilní. [Poznámky vydání](docs/releases/0.1.34.md), [instalace a stav ověření](docs/linux.md). Historické odkazy na starší balíčky níže zůstávají pro původní distribuované sestavy; aktuální stav shrnuje [PREDANI.md](PREDANI.md).
+Linuxové vydání **0.1.40** zahrnuje všechny dosavadní opravy auditů, optimalizace statistik / her, profilové zálohy, revize archivu a společné volby automatické přípravy terče v Podrobnostech i Nastavení. Aktualizuje aplikaci; zvuky 1.0.3 z v0.1.34 a hlasatel 1.0.0 z v0.1.21 zůstávají kompatibilní. [Poznámky vydání](docs/releases/0.1.40.md), [instalace a stav ověření](docs/linux.md). Historické odkazy na starší balíčky níže zůstávají pro původní distribuované sestavy; aktuální stav shrnuje [PREDANI.md](PREDANI.md).
 
-Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3–10 sekund. Windows **0.1.38** zahrnuje dosavadní opravy auditů, volitelnou přípravu terče i poslední úpravy Podrobností Autodarts a TV; [poznámky sestavení](docs/releases/0.1.38.md). Veřejná TV je .39 a Linux .34. Rozdílné vydané verze jednotlivých komponent jsou záměrné.
+Lokální aplikace v Tauri 2, Reactu, TypeScriptu a Vite. Rozhraní je česky, tmavé s barevnou identitou her. Obsahuje X01, Cricket, Shooter, Killer, správu hráčů a inspektor událostí terče. Cricket podporuje 12 kombinací bodování a čísel, [Killer](docs/killer.md) tři varianty pro 2–8 hráčů a [Shooter](docs/shooter.md) losovací terč s volitelným časem 3–10 sekund. Windows **0.1.38** zahrnuje dosavadní opravy auditů, volitelnou přípravu terče i poslední úpravy Podrobností Autodarts a TV; [poznámky sestavení](docs/releases/0.1.38.md). Veřejná TV je .39 a Linux .40. Rozdílné vydané verze jednotlivých komponent jsou záměrné.
 
 **Stav: hry automaticky zpracovávají lokální Autodarts Board Manager (`ws://<host>:3180/api/events`).** Zpracování je ověřené záznamy 1 167 skutečných událostí z 11. 10. 2026 i přehráním přes WebSocket v prohlížeči. Účet Autodarts ani cloud nejsou potřeba. Windows aplikace se sestavuje včetně místního hlasatele. Podrobný návod a rozsah najdete v [herním režimu](docs/herni-rezim.md).
 
 TV přijímač **0.1.39** obsahuje všechny aktuální společné úpravy her a vzhledu, odlehčené zpracování rulety / zvuku a potvrzení verze přijímače; [poznámky vydání](docs/releases/0.1.39.md). Po aktualizaci odpojte a znovu připojte TV. Výkon a chrčení fyzického Chromecastu 3 zůstávají předmětem ověření na zařízení, viz [Chromecast](docs/chromecast.md).
 
-Windows **.38** už obsahuje ovládání zvuku TV uvnitř **Podrobností** se společným odsazením i volby automatického resetu a resetu s kalibrací v **Podrobnostech Autodarts**, sdílené s Nastavením. Podrobnosti a poslední ověření v [PREDANI.md](PREDANI.md). Zdroje jsou .39, další nové sestavení nejméně .40.
+Windows **.38** už obsahuje ovládání zvuku TV uvnitř **Podrobností** se společným odsazením i volby automatického resetu a resetu s kalibrací v **Podrobnostech Autodarts**, sdílené s Nastavením. Podrobnosti a poslední ověření v [PREDANI.md](PREDANI.md). Zdroje jsou .40, další nové sestavení nejméně .41.
 
 ## Předpoklady
 
@@ -80,7 +80,7 @@ Používejte jeden správce balíčků. Součástí dodávky je `pnpm-lock.yaml`
 ## Co funguje v základu
 
 - Horní lišta se stavem Autodarts a menu Domů, Hra, Hráči, Nastavení a volitelné DEV. Turnaje zatím nejsou součástí aplikace.
-- Domů nabízí hry X01, Cricket, Shooter, Killer a stav připojení terče. Shooter je dostupný bez DEV: Klasický podle Karella Premium Silver (stejný cíl na celé kolo, S/D/T za 1/2/3 a střed 2/4) i původní Nový cíl po šipce. Kola nebo závod na 15 bodů, volitelný čas, opravy, boti a TV; podrobnosti [Shooter](docs/shooter.md). Světelnou ruletu, časové znamení a volitelný rozstřel obsahují nynější Windows .38, TV .39 a Linux .34; následné opravy auditů jsou v místní Windows .38.
+- Domů nabízí hry X01, Cricket, Shooter, Killer a stav připojení terče. Shooter je dostupný bez DEV: Klasický podle Karella Premium Silver (stejný cíl na celé kolo, S/D/T za 1/2/3 a střed 2/4) i původní Nový cíl po šipce. Kola nebo závod na 15 bodů, volitelný čas, opravy, boti a TV; podrobnosti [Shooter](docs/shooter.md). Světelnou ruletu, časové znamení a volitelný rozstřel obsahují nynější Windows .38, TV .39 a Linux .40; následné opravy auditů jsou v místní Windows .38.
 - **X01 (rychlá volba 301/501, další 101/201/401/601/701)** (dlaždice na Domů nebo sekce Hra):
   - Nastavení: až 8 hráčů, náhodné / zvolené pořadí, 1–5 vítězných legů nebo hra dokola, Double / Straight Out, pořadí dalšího legu, limit kol a počet hráčů, kteří musí zavřít.
   - Přehoz pod nulou, při Double Out i zbytek 1 a nula bez doublu. Po limitu kol rozhoduje rozhoz na střed se souřadnicemi terče a opakováním při shodě.

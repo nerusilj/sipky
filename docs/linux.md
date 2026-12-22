@@ -1,5 +1,21 @@
 # Sestavení pro Xubuntu x86_64
 
+## Vydání 0.1.40 — 22. 12. 2026
+
+Nejnovější stabilní **[vydání 0.1.40](https://github.com/nerusilj/sipky/releases/tag/v0.1.40)** obsahuje všechny dosavadní opravy celkového / designového / funkčního / výkonnostního auditu, archiv / profilové zálohy a poslední volby přípravy terče v Podrobnostech i Nastavení. [Poznámky vydání](releases/0.1.40.md). **[GitHub Actions 51053328670](https://github.com/nerusilj/sipky/actions/runs/51053328670) success**, Ubuntu 24.04, **576/576 Node a 34/34 Rust testů**, TypeScript / produkční frontend a kontrola DEB. Zdrojový commit `c358a0eacb3084ff982776c640c5c7207fc4dbd3`, tag `v0.1.40`, větev `codex/release-0.1.40`. Bez WSL.
+
+Nově vydaná aplikace má **11 494 362 B**, SHA256 `7618bec2125967503869948c8f4fb0e12899d86451919f0a3b10d95353549ee0`. **Zvuky 1.0.3 z v0.1.34** a **hlasatel 1.0.0 z v0.1.21** se přebírají beze změny. Všechny 3 nové přílohy stažené do `outputs/linux/0.1.40/`; velikosti / GitHub digesty / SHA256SUMS i manifest souhlasí. Nezávisle zkontrolované metadata DEB, skutečný ELF x86_64 / desktopový spouštěč a nepřítomnost Windows runtime nebo přibalených oddělených zvuků. `github-release-verification.json`, `payload-verification.json`, stav `build-status.txt` **COMPLETE**. Dostupnost obou přebíraných doplňků ověřená, nová syntéza hlasů se v tomto vydání neopakovala.
+
+Při běžné aktualizaci s kompatibilními doplňky použijte aktualizátor v Nastavení → Systém, nebo stáhněte [nový DEB aplikace](https://github.com/nerusilj/sipky/releases/download/v0.1.40/sipky_0.1.40_amd64.deb):
+
+```bash
+sudo apt install ./sipky_0.1.40_amd64.deb
+```
+
+Pro první instalaci stáhněte navíc [zvuky 1.0.3](https://github.com/nerusilj/sipky/releases/download/v0.1.34/sipky-zvuky_1.0.3_all.deb) a [hlasatele 1.0.0](https://github.com/nerusilj/sipky/releases/download/v0.1.21/sipky-hlasatel_1.0.0_amd64.deb) a přidejte je do příkazu apt.
+
+Archiv ze schématu 1 přejde na 2; před migrací vznikne původní záloha vedle databáze. Pro návrat k .34 je nutná tato původní záloha při zavřené aplikaci. Instalace / slyšitelný zvuk / fyzický terč na cílovém Xubuntu touto kontrolou nejsou potvrzené. Windows **.38** a TV **.39** zůstávají beze změny. Starší etapy níže jsou historické.
+
 ## Vydání 0.1.34 — 20. 12. 2026
 
 Nejnovější stabilní **[vydání 0.1.34](https://github.com/nerusilj/sipky/releases/tag/v0.1.34)** obsahuje SQLite archiv všech her, profil X01, obnovu životů Killeru a úpravy Shooteru / společného vzhledu. [Poznámky vydání](releases/0.1.34.md). **[GitHub Actions 50631777006](https://github.com/nerusilj/sipky/actions/runs/50631777006) success**, Ubuntu 24.04, **510 Node / 29 Rust testů**, produkční frontend a kontroly obou DEB. Zdrojový commit `ff05000d663009f52793deb3756aa0e0ecc13257`, větev `codex/release-0.1.34`, tag `v0.1.34`. WSL se nepoužilo.
