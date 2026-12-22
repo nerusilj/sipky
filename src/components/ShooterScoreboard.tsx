@@ -7,7 +7,7 @@ import ClockOffIcon from './ClockOffIcon.tsx';
 import MissedDartIcon from './MissedDartIcon.tsx';
 import { shooterDartLabel, shooterDartPoints, shooterShotSeconds, shooterTargetLabel, shooterVariant } from '../game/shooter.ts';
 import type { ShooterScore } from '../game/shooterPresentation.ts';
-import { shooterWheelTarget } from '../game/shooterPresentation.ts';
+import { shooterCompactTarget, shooterWheelTarget } from '../game/shooterPresentation.ts';
 import type { ShooterClock } from '../game/shooterStore.ts';
 import { gamePanelLayout, tvPanelLayout } from '../game/panelLayout.ts';
 
@@ -112,5 +112,18 @@ export function ShooterTarget({ score, clock, showConnectionStatus = true }: { s
     {(showClock || score.finished || completed && !suspended && !drawing && !sounding && !announcing) && <div className="shooter-clock shooter-wheel-status" role="status">
       {clockLabel && <span>{clockLabel}</span>}
     </div>}
+  </section>;
+}
+
+/** Mimo posuvnou pracovní plochu, pouze pro úzké PC okno. TV dál používá celé kolo. */
+export function ShooterTargetSummary({ score, clock }: { score: ShooterScore; clock: ShooterClock }) {
+  const target = shooterCompactTarget(score, clock);
+  const running = clock.phase === 'running';
+  const label = clock.phase === 'announcing' ? 'Hlášení hráče…' : clock.phase === 'drawing' && target === undefined ? 'Losování…' : '';
+  const status = !['off', 'ready', 'manual', 'paused', 'offline'].includes(clock.phase) ? shooterClockText(clock) : '';
+  return <section className="shooter-target-summary card" data-phase={clock.phase} aria-label="Cíl a čas">
+    <span className="shooter-summary-target">{target !== undefined ? <><span>Cíl</span><strong className="game-score-number">{shooterTargetLabel(target)}</strong></> : <span role="status">{label || 'Čekání na cíl'}</span>}</span>
+    {running ? <span className="shooter-summary-time" aria-label={`Zbývá ${Math.max(0, Math.ceil(clock.remainingMs / 1000))} sekund`}><strong className="game-score-number">{Math.max(0, Math.ceil(clock.remainingMs / 1000))}</strong><span>s</span></span>
+      : !label && status && <span className="shooter-summary-status" role="status">{status}</span>}
   </section>;
 }

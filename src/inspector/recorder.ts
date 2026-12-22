@@ -32,6 +32,7 @@ export class Recorder {
   private readonly listeners = new Set<() => void>();
   private snapshot: RecorderSnapshot;
   private flushing = false;
+  private currentWrite?: Promise<void>;
 
   constructor(write: RecordingWriter | undefined, session = sessionName()) {
     this.write = write;
@@ -48,7 +49,23 @@ export class Recorder {
     this.push(JSON.stringify({ timestamp: new Date().toISOString(), meta: event, ...details }));
   }
 
-  async flush(): Promise<void> {
+  flush(): Promise<void> {
+    if (this.currentWrite) return Promise.resolve(); // Interval nezakládá další zápis.
+    this.currentWrite = this.flushBatch().finally(() => { this.currentWrite = undefined; });
+    return this.currentWrite;
+  }
+
+  // Závěrečné uložení čeká i na rozepsanou dávku a vyprázdní celou frontu.
+  async drain(): Promise<void> {
+    if (!this.write) return;
+    do {
+      if (this.currentWrite) await this.currentWrite;
+      else await this.flush();
+      if (this.snapshot.error) throw new Error(`Záznam nelze uložit: ${this.snapshot.error}`);
+    } while (this.queue.length);
+  }
+
+  private async flushBatch(): Promise<void> {
     if (!this.write || this.flushing || !this.queue.length) return;
     this.flushing = true;
     const count = Math.min(this.queue.length, MAX_BATCH_LINES);

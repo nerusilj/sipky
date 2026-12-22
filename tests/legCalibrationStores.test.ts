@@ -14,13 +14,19 @@ import { DEFAULT_SHOOTER_SETTINGS } from '../src/game/shooter.ts';
 import { isLegAutoCalibrationEnabled, setLegAutoCalibrationEnabled, setSoundEnabled } from '../src/settings.ts';
 
 const players = ['A', 'B'].map(id => ({ id, name: id, color: '#ffffff' }));
+let preparationCommands: string[]=[];
 const frame = (darts: Dart[] = [], status = 'Throw') => ({ type: 'state', data: { status, connected: true, running: true,
   throws: darts.map(d => ({ segmentNumber: d.number, multiplier: d.multiplier, segmentName: d.name })) } });
 function feed(darts: Dart[] = [], status = 'Throw') { const payload = frame(darts, status); feedActiveGame(payload); legCalibration.observe(payload); }
 function setup() {
   endAnyGame(); setSoundEnabled(false); setLegAutoCalibrationEnabled(true);
   let calls = 0;
-  legCalibration.configure(true, async () => { calls++; });
+  preparationCommands=[];
+  legCalibration.configure(true, async action => {
+    preparationCommands.push(action);
+    if(action==='reset')queueMicrotask(()=>feed());
+    else calls++;
+  });
   legCalibration.syncConnection(true, false); feed();
   return () => calls;
 }
@@ -52,11 +58,12 @@ for (const mode of modes) test(`${mode.mode}: start i odveta čekají, během ka
   const calls = setup();
   try {
     mode.start(); await turn(); assert.equal(calls(), 1); assert.equal(legCalibration.get()?.mode, mode.mode);
+    assert.deepEqual(preparationCommands,['reset','calibrate']);
     mode.hit(makeDart(20, 1)); mode.next(); mode.undo(); feed([makeDart(20, 1)]);
     assert.equal(mode.get().game?.current.length, 0); assert.equal(mode.get().game?.visits.length, 0);
     await calibrated(); feed([makeDart(20, 1)]); assert.equal(mode.get().game?.current.length, 1);
     mode.rematch(); await turn(); assert.equal(calls(), 1); assert.equal(legCalibration.get()?.phase, 'waiting-empty');
-    feed(); await turn(); assert.equal(calls(), 2); await calibrated();
+    feed(); await turn(); assert.equal(calls(), 2);assert.deepEqual(preparationCommands,['reset','calibrate','reset','calibrate']); await calibrated();
     mode.end(); assert.equal(legCalibration.get(), undefined);
   } finally { cleanup(); }
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { useAppUpdate } from '../appUpdate.ts';
 import AppUpdatePanel from '../components/AppUpdatePanel.tsx';
 import ConnectionPanel from '../components/ConnectionPanel.tsx';
+import ProfileBackupPanel from '../components/ProfileBackupPanel.tsx';
 import InlineNotice from '../components/InlineNotice.tsx';
 import Toggle from '../components/Toggle.tsx';
 import DisclosureSection from '../components/DisclosureSection.tsx';
@@ -86,6 +87,7 @@ export default function SettingsPage({ onGame, update, gameRunning }: {
         </li>
       </ul>
     </DisclosureSection>
+    <ProfileBackupPanel gameRunning={gameRunning} />
     <DisclosureSection eyebrow="Systém" title="Pokročilé a informace o aplikaci" className="settings-disclosure card" bodyClassName="settings-panel-body settings-disclosure-body"
       overview={<span className="settings-category-description">Verze {update.version} · DEV {showDev ? 'v menu' : 'skryté'}</span>}>
     <AppUpdatePanel update={update} gameRunning={gameRunning} location="settings" />

@@ -1,5 +1,5 @@
 /* Souhrny a průběhy her mají stejnou hustotu i číselnou typografii. */
-.statistics-scroll{flex:none;min-width:0;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--panel);scrollbar-color:#606c7b transparent;scrollbar-width:thin}
+.statistics-scroll{position:relative;flex:none;min-width:0;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--panel);scrollbar-color:#606c7b transparent;scrollbar-width:thin}
 .statistics-scroll:focus-visible{outline:2px solid var(--accent-light);outline-offset:-3px}
 .data-table{width:100%;min-width:max-content;border-collapse:collapse;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
 .data-table :is(th,td){height:40px;padding:7px 12px;text-align:left;vertical-align:middle;white-space:nowrap;border-bottom:1px solid var(--line)}

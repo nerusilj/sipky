@@ -57,8 +57,8 @@ class BoardConnection {
   private takeoutResetAttempts = 0;
 
   constructor() {
-    legCalibration.configure(isTauri(), async () => {
-      const error = await this.sendBoardCommand('calibrate', false);
+    legCalibration.configure(isTauri(), async action => {
+      const error = await this.sendBoardCommand(action, false);
       if (error) throw error;
     });
     subscribeSettings(() => { this.syncTakeoutAutoReset(); this.syncCalibration(); });

@@ -9,10 +9,11 @@ import type { ComponentType } from 'react';
 import Confetti from './components/Confetti.tsx';
 import EffectOverlay from './components/EffectOverlay.tsx';
 import GameModeCards from './components/GameModeCards.tsx';
+import GameSetupHeading from './components/GameSetupHeading.tsx';
 import { DartIcon, DevIcon, FullscreenIcon, HomeIcon, PlayersIcon, SettingsIcon, StatsIcon } from './components/Icons.tsx';
 import StatisticsPage from './pages/StatisticsPage.tsx';
 import ArchiveNotice from './statistics/ArchiveNotice.tsx';
-import { archiveQueue } from './statistics/archiveStore.ts';
+import { hasPendingApplicationWrites, saveAndClose } from './applicationShutdown.ts';
 import { boardConnection } from './connection.ts';
 import { useShowDev } from './settings.ts';
 import flightMotif from './cast/tv-idle-motif.png';
@@ -52,6 +53,8 @@ export default function App() {
   const [setupRevision, setSetupRevision] = useState(0);
   const [leave, setLeave] = useState<'close' | 'newGame'>();
   const [closeError, setCloseError] = useState<string>();
+  const [closingApp, setClosingApp] = useState(false);
+  const closingRef = useRef(false);
   const closeGuard = useRef<WindowCloseGuard | undefined>(undefined);
   const content = useRef<HTMLElement>(null);
   const update = useAppUpdate();
@@ -86,7 +89,7 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) {
       const warn = (event: BeforeUnloadEvent) => {
-        if (isAnyGameRunning() || archiveQueue.size) { event.preventDefault(); event.returnValue = ''; }
+        if (isAnyGameRunning() || hasPendingApplicationWrites()) { event.preventDefault(); event.returnValue = ''; }
       };
       window.addEventListener('beforeunload', warn);
       return () => window.removeEventListener('beforeunload', warn);
@@ -96,14 +99,16 @@ export default function App() {
     const appWindow = getCurrentWindow();
     const guard = new WindowCloseGuard(isAnyGameRunning, open => {
       setCloseError(undefined); setLeave(open ? 'close' : undefined);
-    }, async () => { endAnyGame(); await archiveQueue.flush(); await appWindow.destroy(); }, setCloseError);
+    }, async () => {
+      closingRef.current = true; setClosingApp(true);
+      try { await saveAndClose(() => appWindow.destroy()); }
+      finally { closingRef.current = false; if (!disposed) setClosingApp(false); }
+    // I klidná aplikace zapíše závěrečné app-close před zničením okna.
+    }, setCloseError, () => true);
     closeGuard.current = guard;
     void appWindow.onCloseRequested(event => {
       if (disposed || installingRef.current) { event.preventDefault(); return; }
-      if (!isAnyGameRunning() && archiveQueue.size) {
-        event.preventDefault();
-        void archiveQueue.flush().then(() => appWindow.destroy()).catch(() => setCloseError('Historie her není uložená. Zopakujte uložení a zavření.'));
-      } else guard.request(event);
+      guard.request(event);
     })
       .then(stop => { if (disposed) stop(); else unlisten = stop; })
       .catch(() => { if (!disposed) setCloseError('Ochranu při zavírání aplikace se nepodařilo zapnout.'); });
@@ -111,7 +116,7 @@ export default function App() {
   }, [installingRef]);
 
   const newGame = (nextMode: GameMode) => {
-    if (installingRef.current) return;
+    if (installingRef.current || closingRef.current) return;
     setPendingMode(nextMode);
     setCloseError(undefined);
     if (isAnyGameRunning()) { setLeave('newGame'); return; }
@@ -133,19 +138,19 @@ export default function App() {
         <img className="brand-flight" src={flightMotif} alt="" />
         <img className="brand-wordmark" src={sipkyWordmark} alt="Šipky" />
       </div>
-      <button className={`icon-button topbar-settings ${current === 'settings' ? 'active' : ''}`} disabled={update.installing} onClick={() => setSection('settings')} aria-label="Nastavení" title="Nastavení"
+      <button className={`icon-button topbar-settings ${current === 'settings' ? 'active' : ''}`} disabled={update.installing || closingApp} onClick={() => setSection('settings')} aria-label="Nastavení" title="Nastavení"
         aria-current={current === 'settings' ? 'page' : undefined}><SettingsIcon size={20} /></button>
     </header>
     <nav className="sidebar" aria-label="Hlavní navigace">
       {nav.map(({ id, label, Icon }) => <button key={id} className={`nav-item ${current === id ? 'active' : ''} ${id === 'dev' ? 'nav-dev' : ''}`}
         aria-current={current === id ? 'page' : undefined} title={id === 'game' ? gameTitle : undefined}
-        disabled={update.installing}
+        disabled={update.installing || closingApp}
         onClick={() => id === 'game' ? openLastGame() : setSection(id)}><Icon /><span>{label}</span></button>)}
     </nav></>}
-    <main className="content" ref={content}>
+    <main className="content" ref={content} inert={closingApp} aria-busy={closingApp || undefined}>
       {current === 'home' && <HomePage onPlay={newGame} onSettings={() => setSection('settings')} update={update} gameRunning={isAnyGameRunning()} />}
       {current === 'game' && !hasGame && <div className="game-setup-navigation">
-        <div className="page-heading"><div><h1>Hra</h1><p>Vyberte herní režim, hráče a pravidla.</p></div></div>
+        <GameSetupHeading mode={mode} />
         <GameModeCards compact selected={mode} onSelect={newGame} disabled={update.installing} />
       </div>}
       {current === 'game' && mode && (mode === 'killer' ? <KillerPage key={setupRevision} {...gameActions} /> : mode === 'shooter' ? <ShooterPage key={setupRevision} {...gameActions} /> : mode === 'cricket' ? <CricketPage key={setupRevision} {...gameActions} /> : <GamePage key={setupRevision} {...gameActions} />)}

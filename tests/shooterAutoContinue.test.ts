@@ -8,6 +8,7 @@ import { SHOOTER_DRAW_MS } from '../src/game/shooterDraw.ts';
 import { makeDart } from '../src/game/x01.ts';
 import type { Dart } from '../src/game/x01.ts';
 import { isAutodartsEnabled, isSoundEnabled, setAutodartsEnabled, setSoundEnabled } from '../src/settings.ts';
+import { caller } from '../src/caller/caller.ts';
 
 const previous = { autodarts: isAutodartsEnabled(), sound: isSoundEnabled() };
 const players = ['Anna', 'Petr'].map(name => ({ id: name, name, color: '#fff' }));
@@ -103,4 +104,61 @@ test('Bot po zavření dialogu pokračuje automaticky a počká na obnovený los
   store.continueShooterAutomatically(); assert.equal(view().botPaused, false); assert.equal(view().clock.phase, 'drawing');
   assert.equal(view().game!.current.length, 0); advance(SHOOTER_DRAW_MS); await turn();
   mock.timers.tick(901); assert.equal(view().game!.current.length, 1);
+});
+
+test('Zpět bota se neobnoví automatickým efektem ani návratem z dialogu; pouze výslovným pokračováním', async () => {
+  for(const variant of ['classic','dart'] as const)for(const roulette of [false,true]){
+    start();store.endShooter();mock.timers.enable({apis:['setTimeout']});
+    store.startShooter({...DEFAULT_SHOOTER_SETTINGS,variant,roulette,seconds:3},[{...players[0],bot:'easy'},players[1]],42);
+    ready();await turn();mock.timers.tick(901);await turn();
+    assert.equal(view().game!.current.length,1);
+    store.undoShooterDart();store.continueShooterAutomatically();
+    store.pauseShooter();store.continueShooterAutomatically();advance(20000);mock.timers.tick(5000);await turn();
+    assert.equal(view().botPaused,true);assert.equal(view().game!.current.length,0);
+    store.nextShooterPlayer();ready();await turn();mock.timers.tick(901);await turn();
+    assert.equal(view().botPaused,false);assert.equal(view().game!.current.length,1);
+    store.endShooter();mock.timers.reset();
+  }
+});
+
+test('vytažení třetí fyzické šipky pod dialogem neodstartuje čas ani bota', async () => {
+  for (const variant of ['classic', 'dart'] as const) for (const nextBot of [false, true]) {
+    start({ ...DEFAULT_SHOOTER_SETTINGS, variant, seconds: 3, timeFromFirstDart: true }, true);
+    if (nextBot) {
+      store.endShooter(); store.startShooter({ ...DEFAULT_SHOOTER_SETTINGS, variant, seconds: 3, timeFromFirstDart: true }, [players[0], { ...players[1], bot: 'hard' }], 765);
+    }
+    ready();
+    const darts: Dart[] = [];
+    for (let i = 0; i < 3; i++) {
+      darts.push(makeDart(view().state!.target!, 1)); store.feedShooterFromBoard(frame(darts)); ready();
+    }
+    store.pauseShooter(); store.feedShooterFromBoard(frame()); advance(60000);
+    assert.equal(view().state!.history.length, 0); assert.equal(view().state!.current, 0);
+    assert.equal(view().game!.current.some(d => d.timeout), false); assert.equal(view().clock.phase, 'paused');
+    store.continueShooterAutomatically(); ready();
+    assert.equal(view().state!.history.length, 1); assert.equal(view().state!.current, 1);
+    assert.equal(view().clock.phase, nextBot ? 'bot' : 'running');
+    if (!nextBot) assert.equal(view().clock.remainingMs, 3000);
+    store.endShooter(); mock.restoreAll();
+  }
+});
+
+test('pauza během zvuku třetího hodu drží tah i po dohrání a vytažení', async () => {
+  start({ ...DEFAULT_SHOOTER_SETTINGS, seconds: 3, timeFromFirstDart: true }, true); ready();
+  const target = view().state!.target!, darts = Array.from({ length: 3 }, () => makeDart(target, 1));
+  let release!: () => void;
+  mock.method(caller, 'enqueueTurnSound', () => new Promise<void>(resolve => { release = resolve; }));
+  mock.method(caller, 'enqueuePlayer', async () => {}); mock.method(caller, 'enqueueShooterTarget', async () => {});
+  setSoundEnabled(true);
+  // Každý fyzický snapshot odpovídá jedné nově přijaté šipce.
+  for (let i = 1; i <= 3; i++) {
+    store.feedShooterFromBoard(frame(darts.slice(0, i)));
+    if (i < 3) { release(); await turn(); }
+  }
+  store.pauseShooter(); store.feedShooterFromBoard(frame()); release(); await turn(); advance(60000);
+  assert.equal(view().state!.current, 0); assert.equal(view().state!.history.length, 0);
+  assert.equal(view().clock.phase, 'paused');
+  store.continueShooterAutomatically(); await turn();
+  assert.equal(view().state!.current, 1); assert.equal(view().clock.phase, 'running');
+  assert.equal(view().clock.remainingMs, 3000);
 });

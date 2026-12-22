@@ -41,9 +41,9 @@ const botRunner = new BotRunner(() => {
 let speech: { key: string; done: Promise<void>; cancel: () => void } | undefined;
 const key = (game: CricketGame) => JSON.stringify([game.visits.length, game.current.map(({ name, number, multiplier, score, bouncer }) => [name, number, multiplier, score, bouncer])]);
 function set(game?: CricketGame, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
-  matchArchives.cricket.capture(game, origin);
   const before = snapshot.state;
   const after = game ? deriveCricket(game) : undefined;
+  matchArchives.cricket.capture(game, origin, { cricket: after });
   snapshot = game ? { game, state: after, boardPhase: board.phase, boardNotice: board.notice, completing: stage, botPaused: botRunner.paused } : {};
   listeners.forEach(listener => listener());
   botRunner.sync();

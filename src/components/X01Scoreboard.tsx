@@ -45,7 +45,7 @@ export function X01PlayerCard({ score }: { score: ReturnType<typeof x01PlayerSco
     {busted && <BustFragments />}
     {place !== undefined && <PlacementBadge place={place} />}
     <div className="score-head">
-      <div className="score-player-details"><PlayerName {...player} avatarSeed={player.id} avatarSize={52} className="plain" /></div>
+      <div className="score-player-details"><PlayerName {...player} avatarSeed={player.id} avatarSize={52} className="game-player-name" /></div>
     </div>
     <div className="player-score-line"><div className="score-remaining">{remaining}</div>
       <span className="player-legs-badge" aria-label={`Vyhrané legy: ${legsWon}`} title={`Vyhráno ${legCount(legsWon)}`}><span>{legsWon}</span></span>

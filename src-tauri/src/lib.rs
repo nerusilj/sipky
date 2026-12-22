@@ -94,6 +94,25 @@ async fn save_players(app: tauri::AppHandle, json: String) -> Result<(), String>
         .await.map_err(|_| "Uložení hráčů selhalo.".to_string())?
 }
 
+fn restore_players_file(path: &std::path::Path, json: &str) -> Result<String,String> {
+    check_players(json)?;
+    let parent=path.parent().ok_or("Nelze najít složku hráčů.")?;
+    let backup=parent.join("zalohy").join(format!("hraci-pred-obnovou-{}.json",uuid::Uuid::new_v4()));
+    if path.exists() {
+        std::fs::create_dir_all(backup.parent().unwrap()).map_err(|e|e.to_string())?;
+        // Zachovat i poškozený původní soubor; chyba zálohy musí zastavit obnovu.
+        std::fs::copy(path,&backup).map_err(|e|format!("Původní hráče nelze zálohovat: {e}"))?;
+        std::fs::OpenOptions::new().read(true).write(true).open(&backup).and_then(|f|f.sync_all()).map_err(|e|e.to_string())?;
+    }
+    write_atomic(path,json).map_err(|e|format!("Obnova hráčů selhala: {e}"))?;
+    Ok(if backup.exists(){backup.to_string_lossy().to_string()}else{"Původní soubor hráčů neexistoval.".into()})
+}
+#[tauri::command]
+async fn restore_players(app: tauri::AppHandle,json:String)->Result<String,String> {
+    let path=data_dir(&app)?.join(PLAYERS_FILE);
+    tauri::async_runtime::spawn_blocking(move||restore_players_file(&path,&json)).await.map_err(|e|e.to_string())?
+}
+
 // Průběžný bezztrátový záznam: dávku řádků připojí na konec souboru relace a vrátí jeho cestu.
 #[tauri::command]
 async fn append_recording(app: tauri::AppHandle, session: String, lines: String) -> Result<String, String> {
@@ -180,6 +199,14 @@ mod tests {
         assert!(check_jsonl("").is_ok());
         assert!(check_jsonl("{\"a\":1}\nnot json\n").is_err());
     }
+    #[test]
+    fn restore_keeps_even_corrupt_original_and_rejects_bad_input_before_write(){
+        let dir=std::env::temp_dir().join(format!("sipky-restore-{}",uuid::Uuid::new_v4()));std::fs::create_dir_all(&dir).unwrap();let file=dir.join("hraci.json");
+        std::fs::write(&file,"broken original").unwrap();
+        assert!(restore_players_file(&file,"{}").is_err());assert_eq!(std::fs::read_to_string(&file).unwrap(),"broken original");
+        let backup=restore_players_file(&file,"[]").unwrap();assert_eq!(std::fs::read_to_string(backup).unwrap(),"broken original");assert_eq!(std::fs::read_to_string(file).unwrap(),"[]");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -190,8 +217,8 @@ pub fn run() {
         .manage(updates::UpdateInstall::default())
         .manage(cast::CastState::default())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![save_session, append_recording, load_players, save_players,
-            statistics::archive_save, statistics::archive_list, statistics::archive_info, statistics::archive_backup, statistics::archive_import,
+        .invoke_handler(tauri::generate_handler![save_session, append_recording, load_players, save_players, restore_players,
+            statistics::archive_save, statistics::archive_list, statistics::archive_query, statistics::archive_info, statistics::archive_backup, statistics::archive_import, statistics::archive_review,
             board_control::send_board_command, cast::cast_discover, cast::cast_connect, cast::cast_disconnect, cast::cast_publish, cast::cast_audio, cast::cast_audio_cancel,
             player_speech::player_speech, static_audio::static_audio, updates::check_app_update, updates::install_app_update])
         .run(tauri::generate_context!())

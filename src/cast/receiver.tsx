@@ -231,7 +231,7 @@ function Receiver() {
         }
       }
       try {
-        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq, audio: 1 });
+        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq, audio: 1, receiverVersion: document.querySelector<HTMLMetaElement>('meta[name="sipky-tv-version"]')?.content });
       } catch { /* Odesílač může mezitím opustit relaci. */ }
     });
     context.addEventListener(framework.system.EventType.SENDER_DISCONNECTED, ({ senderId }) => {

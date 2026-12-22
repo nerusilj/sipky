@@ -2,6 +2,25 @@
 
 Šipky přebírají hierarchii akcí, konzistentní rozměry a formulářové stavy z Carbon Design Systemu. Zachovávají vlastní tmavé barvy, tlumenou modrou společného ovládání a barevné akcenty jednotlivých her. Carbon React není přidanou závislostí.
 
+## Panel Televize na Domů — 22. 12. 2026
+
+Základní řádek obsahuje název, stav, připojení / odpojení a **Podrobnosti**. **Zvuk v TV**, jeho skutečný výstup a informace o přijímači patří do rozbalených **Podrobností** společně s vyhledáním zařízení. Zvuk nesmí být samostatně viditelný pod sbaleným řádkem ani přilepený k okrajům karty. Využívá společné odsazení Podrobností **20 px**, do 760 px **16 px**, a stávající Toggle **44×26 px**. Název Podrobnosti se po rozbalení nemění. Stejná komponenta zvuku zůstává také v podnabídce hry. Tuto následnou opravu obsahuje místní Windows .38; ve starší .37 ještě není.
+
+Podobně **Podrobnosti Autodarts** obsahují sdílené `BoardAutomationControls`: automatický reset při zaseknutém vyjímání a reset s kalibrací před hrou / legem. Obě volby mají přesně stejné názvy, vysvětlení, stav a původní přepínače jako Nastavení → Připojení / Autodarts. Při sbalení nejsou viditelné, zachovávají vnitřní odsazení panelu a mezi sebou 14px mezeru. Základní řádek a schválené herní rozměry se nemění. Také toto následné doplnění obsahuje místní Windows .38.
+
+## Dotažení podle auditu designu — zdroje 21. 12. 2026
+
+- Přípravy mají jediné společné hlavní záhlaví `GameSetupHeading`: po výběru **Nová hra X01 / Cricket / Shooter / Killer**, pod ním běžné 15px vysvětlení a stávající kompaktní přepínač her. Obecné Hra se zobrazuje jen před výběrem režimu. Další menší nadpis přípravy uvnitř stránky je odstraněný; geometrie dlaždic a hráčů zůstává.
+- Jména všech her včetně X01 používají `game-player-name`, **22 px / 600**, do 760 px šířky **20 px**, na TV herní token 28 px. Aktivní jméno je bílé. Číslice dál ScoreDisplay, avatary X01 52 px / ostatní herní panely 40 px se tím nemění. Herní typografii vlastní `game-appearance.css`; obecné neherní jméno má jediný základ v `styles.css`.
+- **Shooter do 800 px šířky PC:** nad posuvnou pracovní plochou zůstává přehled cíle a běžícího času, s 56px číslicemi ScoreDisplay a nejméně 16px popiskem. Cíl se neprozradí před odhalením losu a během dohrání zvuku zůstává právě dohraný. Přehled se neposouvá s hráči ani klávesnicí; plné kolo zůstává v pracovní ploše. Výška karet dál výhradně z `gamePanelLayout` **270–360 px**, šířka nejvýše **480 px**, nezávisle na počtu hráčů / klávesnici. Jde o výjimku úzké PC plochy, na širokém desktopu a TV přehled není přidaný. Toto nahrazuje starší zákaz opakovaného údaje cíle / času pouze v tomto úzkém kontextu.
+- Statistiky sdílejí `DisclosureSection` pro Filtry X01 i vysvětlení výpočtů. Filtry jsou při vstupu zavřené; záhlaví ukazuje skutečně zvolené skóre, zavírání, druh hry, boty a případná další omezení. Zavření zachovává hodnoty. Hráč / Hra / Období zůstávají přímo přístupné.
+- Statistická pole používají společné `.form-controls` v `controls.css` s hustotou `.compact-controls`: **40 px**, rádius **8 px**, stejný povrch, spodní hrana, fokus a deaktivovaný stav jako ostatní pole. Vlastní období má tutéž variantu. Výběr hráčů dál **104 × 40 / 64 / 36 / 16 px**; profilový formulář dál 44 px.
+- Podtržené společné volby, včetně přehledu Statistik a Single / Double / Triple, přebírají společný modrý akcent. Herní barva se přiřazuje místně pouze herním pravidlům a akcím. Schválená oranžová X01 se nemění.
+- `StatisticsTable` místně ukotvuje skrytý caption, aby nevytvářel druhý svislý posuvník celé stránky. Zůstává popisek pro čtečku i vodorovný posun široké tabulky; dlouhý obsah se svisle posouvá v hlavní ploše / těle dialogu.
+- Vlastníci stylů: běžné ovládání / pole `controls.css`, dialogy `dialogs.css`, rozbalování `disclosures.css`, tabulky `tables.css`, herní písmo `game-appearance.css`, herní paleta `game-themes.css`. Příprava má pojmenovanou místní výjimku `--setup-control-radius: 10px`; společný ovladač používá `--control-radius: 8px`. Není to pokyn k plošnému přepisu ostatních CSS.
+
+Jde o nevydané zdrojové úpravy po auditu v `docs/audit-designu.md`. Windows .32 / Linux .34 / veřejná TV .36 je zatím neobsahují; tato etapa nemění verzi a neprovádí nové sestavení ani nasazení.
+
 ## Barevná identita her — aktualizace 5. 12. 2026
 
 Jedna paleta v `src/game-themes.css` propojuje dlaždice na Domů, vybraný režim v přípravě a samotnou hru včetně TV receiveru. Barva je přiřazená přes místní `data-game-mode`; nemění globální `--accent` společného ovládání. Každá hra má výrazný akcent, světlou barvu textu a hran, plnou kontrastní barvu a její hover, tlumenou plochu a barvy domovské dlaždice.

@@ -51,13 +51,12 @@ function CricketSetup() {
   const available = availableGamePlayers(players);
   const chosen = selected.flatMap(id => available.filter(player => player.id === id));
   function start() {
-    if (!chosen.length) return;
+    if (!loaded || !chosen.length) return;
     startCricket(rules, (random ? shuffle(chosen) : chosen).map(({ id, name, color, avatarId, avatarColor, bot }) => ({ id, name, color, avatarId, avatarColor, bot })));
     try { localStorage.setItem(SETUP_KEY, JSON.stringify({ playerIds: chosen.map(p => p.id), ...rules, randomOrder: random })); } catch { /* Nastavení je volitelné. */ }
     rememberLastPlayedMode('cricket');
   }
   return <div className="page game-setup cricket-setup" data-game-mode="cricket">
-    <div className="page-heading game-setup-heading"><div><h2>Nová hra Cricket</h2><p>Zvolte bodování a variantu čísel, která budete zavírat.</p></div></div>
     <SetupPlayersPanel loaded={loaded} count={chosen.length} randomOrder={random} onRandomOrder={setRandom}>
         {chosen.map(player => <div className="setup-member" key={player.id}>
           <PlayerName {...player} avatarSeed={player.id} avatarSize={32} />
@@ -82,7 +81,7 @@ function CricketSetup() {
     </DisclosureSection>
     <p className="small cricket-setup-description" aria-live="polite">{cricketRulesDescription(rules)} Každé číslo zavřete třemi zásahy: single za jeden, double za dva a triple za tři. Vnější BULL za jeden, vnitřní za dva. V sólo hře stačí všechno zavřít.</p>
     <div className="setup-start"><span className="muted">{chosen.length ? `${legsText(legs)} · ${playerCount(chosen.length)}${random ? ' · náhodné pořadí' : ''}` : 'Vyberte alespoň jednoho hráče.'}</span>
-      <button className="ui-button primary-game setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button></div>
+      <button className="ui-button primary-game setup-start-button" disabled={!loaded || !chosen.length} onClick={start}>Začít hru</button></div>
   </div>;
 }
 function CricketBoard({ state, ...actions }: { state: CricketState } & GameToolbarActions) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dart } from '../game/x01.ts';
 import { parseShooterSetup } from '../game/shooterSetup.ts';
 import type { ShooterSettings, ShooterState } from '../game/shooter.ts';
@@ -27,7 +27,7 @@ import GameControls from '../components/GameControls.tsx';
 import ThrowKeypad from '../components/ThrowKeypad.tsx';
 import ConfirmLeaveDialog from '../components/ConfirmLeaveDialog.tsx';
 import { CloseIcon, ExitIcon, PlusIcon, TrophyIcon } from '../components/Icons.tsx';
-import { ShooterPlayers, ShooterTarget, ShooterVisit } from '../components/ShooterScoreboard.tsx';
+import { ShooterPlayers, ShooterTarget, ShooterTargetSummary, ShooterVisit } from '../components/ShooterScoreboard.tsx';
 import '../shooter.css';
 import BullOffArena, { BullOffResults } from '../components/BullOffArena.tsx';
 import { bullThrowNeedsDistance, bullThrowRequiresTakeout } from '../game/bullOffRanking.ts';
@@ -67,7 +67,6 @@ function ShooterSetup() {
     rememberLastPlayedMode('shooter');
   }
   return <div className="page game-setup shooter-setup" data-game-mode="shooter">
-    <div className="page-heading game-setup-heading"><div><h2>Nová hra Shooter</h2><p>Zasáhni vylosovaný cíl a nasbírej nejvíc bodů.</p></div></div>
     <SetupPlayersPanel loaded={loaded} count={chosen.length} randomOrder={random} onRandomOrder={setRandom}>
         {chosen.map(player => <div className="setup-member" key={player.id}>
           <PlayerName {...player} avatarSeed={player.id} avatarSize={32} />
@@ -115,7 +114,7 @@ function ShooterBoard({ state, visible, ...actions }: { state: ShooterState; vis
   useEffect(() => {
     if (visible && !end && !stats && !skip && !editing) continueShooterAutomatically();
   }, [visible, end, stats, skip, editing, clock.phase, physicalEmpty, boardPhase, boardNotice, botPaused, state.history.length, state.visit.length]);
-  const choose = (index: number) => { if (index < state.visit.length) pauseShooter(); setManual(true); setSelected(index); setMultiplier(state.visit[index]?.multiplier || 1); };
+  const choose = useCallback((index: number) => { if (index < state.visit.length) pauseShooter(); setManual(true); setSelected(index); setMultiplier(state.visit[index]?.multiplier || 1); }, [state.visit]);
   const hit = (dart: Dart) => {
     if (editIndex === undefined) return;
     if (editIndex < state.visit.length) replaceShooterDart(editIndex, dart); else enterShooterDart(dart);
@@ -131,6 +130,7 @@ function ShooterBoard({ state, visible, ...actions }: { state: ShooterState; vis
       {!bull && !bullOffResultOpen && <ShooterVisit score={score} selected={manual ? editIndex : undefined} onSelect={!state.finished && !botTurn && !drawing ? choose : undefined} />}
       <div className="game-head-actions"><GameToolbar {...actions} onSettings={() => { pauseShooter(); actions.onSettings(); }} layoutOptions={false} boardOption={false} statisticsOpen={stats} onStatistics={() => { pauseShooter(); setStats(true); }} /></div>
     </div>
+    {!bull && !bullOffResultOpen && !state.finished && <ShooterTargetSummary score={score} clock={clock} />}
     {boardNotice && <InlineNotice className="game-inline-notice">{boardNotice}</InlineNotice>}
     {state.finished && !bullOffResultOpen && <section className="winner-panel card" role="status" aria-label="Výsledek zápasu">
       <div className="winner-heading"><span className="winner-trophy"><TrophyIcon size={30} /></span><div><span className="eyebrow">{state.winners.length > 1 ? 'SPOLEČNÍ VÍTĚZOVÉ' : 'VÍTĚZ HRY'}</span><h2>{state.winners.map(i => state.players[i].name).join(' · ')}</h2></div></div>
@@ -145,6 +145,7 @@ function ShooterBoard({ state, visible, ...actions }: { state: ShooterState; vis
       {manual && !state.finished && <aside className="shooter-keypad"><ThrowKeypad disabled={editIndex === undefined || botTurn || editIndex >= state.visit.length && (drawing || !!(state.settings.seconds || state.settings.roulette) && !['off', 'running'].includes(clock.phase))} completing={false} multiplier={multiplier} onMultiplier={setMultiplier} onHit={hit} /></aside>}
     </div>}
     {!bullOffResultOpen && <div className="game-controls-anchor">
+      {botTurn && botPaused && <p className="bot-paused-note">Bot pozastavený · pokračujte tlačítkem vpravo</p>}
       {skip && <div className="skip-confirm card" role="alert"><p>Zapsat zbývající pokusy bez zásahu?</p><button className="ui-button primary" onClick={() => { setSkip(false); nextShooterPlayer(); }}>Potvrdit kolo</button><button className="ui-button" onClick={() => setSkip(false)}>Zrušit</button></div>}
       <GameControls canUndo={!!game?.visits.length || !!game?.current.length || !!game?.tieBreak} onUndo={() => { undoShooterDart(); setSelected(undefined); if (!tie) setManual(true); }}
         onMiss={bull && !bullDart && !botTurn ? markShooterBullOffMiss : undefined} missDisabled={!!bullOffBusy || boardPhase !== 'ready'}
@@ -152,7 +153,7 @@ function ShooterBoard({ state, visible, ...actions }: { state: ShooterState; vis
         onKeyboard={!tie && !state.finished && !botTurn ? () => { setManual(!manual); setSelected(undefined); } : undefined} keyboardOpen={!tie && manual}
         confirmSkip={skip}
         onNext={!state.finished && (!bull || !!bullDart || botTurn && botPaused) ? () => { if (tie || botTurn || state.visitResult.closed || skip) nextShooterPlayer(); else { pauseShooter(); setSkip(true); } } : undefined}
-        nextLabel="Další hráč"
+        nextLabel={botTurn && botPaused ? 'Pokračovat s botem' : 'Další hráč'}
         nextDisabled={bull ? !!bullOffBusy || (botTurn ? !botPaused : waitingForBull) || !!bullDart && bullThrowNeedsDistance(bullDart) : drawing || (botTurn ? !botPaused : physicalInput && !physicalEmpty)} />
     </div>}
     {end && <ConfirmLeaveDialog action="endGame" onCancel={() => setEnd(false)} onConfirm={endShooter} />}

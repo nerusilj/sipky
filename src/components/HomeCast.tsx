@@ -4,6 +4,7 @@ import DisclosureLabel from './DisclosureLabel.tsx';
 import HomeStatus from './HomeStatus.tsx';
 import InlineNotice from './InlineNotice.tsx';
 import { EmptyState } from './ContentState.tsx';
+import TelevisionSoundControl from './TelevisionSoundControl.tsx';
 
 export default function HomeCast({ disabled }: { disabled: boolean }) {
   const { remembered, connected, devices, busy, error } = useLocalCast();
@@ -37,6 +38,8 @@ export default function HomeCast({ disabled }: { disabled: boolean }) {
     </div>
     {error && <InlineNotice tone="error" className="home-notice">{error}</InlineNotice>}
     <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
+      {connected&&<p className="small muted">Verze TV: {connected.receiverVersion??'přijímač ji neposkytl'}. PC a TV mohou mít odlišné verze.</p>}
+      {(television||connected)&&<TelevisionSoundControl />}
       <div className="home-board-row home-detail-row">
         <div className="home-board-info">
           {connected ? <p>Po spuštění hry se skóre automaticky zobrazí na televizi.</p> : <>

@@ -14,7 +14,9 @@ import type { useAppUpdate } from '../appUpdate.ts';
 import AppUpdatePanel from '../components/AppUpdatePanel.tsx';
 import HomeCast from '../components/HomeCast.tsx';
 import HomeStatus from '../components/HomeStatus.tsx';
-import { useAutodartsEnabled } from '../settings.ts';
+import BoardAutomationControls from '../components/BoardAutomationControls.tsx';
+import { useAutodartsEnabled, useTakeoutAutoResetEnabled, setTakeoutAutoResetEnabled,
+  useLegAutoCalibrationEnabled, setLegAutoCalibrationEnabled } from '../settings.ts';
 
 const BOARD_COMMANDS = {
   start: { label: 'Start', title: 'Spustit detekci hodů', Icon: PlayIcon },
@@ -39,6 +41,8 @@ export default function HomePage({ onPlay, onSettings, update, gameRunning }: {
 }) {
   const connection = useConnection();
   const autodartsEnabled = useAutodartsEnabled();
+  const takeoutAutoReset = useTakeoutAutoResetEnabled();
+  const legAutoCalibration = useLegAutoCalibrationEnabled();
   const [now, setNow] = useState(Date.now());
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
@@ -88,6 +92,8 @@ export default function HomePage({ onPlay, onSettings, update, gameRunning }: {
       </div>
       {commandMessage && <InlineNotice className="home-notice" tone={connection.commandPending ? 'pending' : commandResult?.error ? 'error' : 'success'}>{commandMessage}</InlineNotice>}
       <div id={detailsId} hidden={!detailsOpen} className="home-panel-details">
+        <BoardAutomationControls autoReset={takeoutAutoReset} onAutoReset={setTakeoutAutoResetEnabled}
+          autoCalibration={legAutoCalibration} onAutoCalibration={setLegAutoCalibrationEnabled} />
         <div className="status-card home-detail-row">
           <div>
             <dl>

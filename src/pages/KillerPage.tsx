@@ -51,7 +51,6 @@ function KillerSetup() {
     rememberLastPlayedMode('killer');
   }
   return <div className="page game-setup killer-setup" data-game-mode="killer">
-    <div className="page-heading game-setup-heading"><div><h2>Nová hra Killer</h2><p>Staňte se Killerem, ubírejte soupeřům životy a zůstaňte poslední ve hře.</p></div></div>
     <SetupPlayersPanel loaded={loaded} count={chosen.length} randomOrder={random} onRandomOrder={setRandom}>
       {chosen.map(player => <div className="setup-member" key={player.id}>
         <PlayerName {...player} avatarSeed={player.id} avatarSize={32} />

@@ -75,14 +75,13 @@ function GameSetup() {
   const finishers = Math.min(minFinishers, maxFinishers);
   function start() {
     const order = randomOrder ? shuffle(chosen) : chosen;
-    if (!order.length) return;
+    if (!loaded || !order.length) return;
     startGame({ startScore: score, doubleOut, legsToWin, nextLegOrder: legOrder, maxRounds, minFinishers: finishers, checkoutSetupEnabled } satisfies X01Settings,
       order.map(({ id, name, color, avatarId, avatarColor, bot, preferredDouble }) => ({ id, name, color, avatarId, avatarColor, bot, preferredDouble })));
     saveLastSetup({ startScore: score, playerIds: chosen.map(player => player.id), randomOrder, legsToWin, doubleOut, nextLegOrder: legOrder, maxRounds, minFinishers: finishers, checkoutSetupEnabled });
     rememberLastPlayedMode('x01');
   }
   return <div className="page game-setup" data-game-mode="x01">
-    <div className="page-heading game-setup-heading"><div><h2>Nová hra X01</h2><p>Vyberte počáteční skóre, hráče a pravidla.</p></div></div>
     <section className="settings-card card setup-section setup-score-panel" aria-label="Počáteční skóre">
       <div className="setup-score-choice">
         <SegmentedControl label="Počáteční skóre" value={score} onChange={chooseScore} options={QUICK_SCORES.map(value => ({ value, label: value }))} />
@@ -129,7 +128,7 @@ function GameSetup() {
     </DisclosureSection>
     <div className="setup-start">
       <span className="muted">{chosen.length ? `${score} · ${legsText(legsToWin)} · ${chosen.length} ${chosen.length === 1 ? 'hráč' : chosen.length < 5 ? 'hráči' : 'hráčů'}${randomOrder && chosen.length > 1 ? ' · pořadí se vylosuje' : ''}` : 'Vyberte alespoň jednoho hráče.'}</span>
-      <button className="ui-button primary-game setup-start-button" disabled={!chosen.length} onClick={start}>Začít hru</button>
+      <button className="ui-button primary-game setup-start-button" disabled={!loaded || !chosen.length} onClick={start}>Začít hru</button>
     </div>
   </div>;
 }

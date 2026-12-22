@@ -41,6 +41,9 @@ const listeners = new Set<() => void>();
 let snapshot: ShooterSnapshot = { clock: { phase: 'off', remainingMs: 0 }, physicalEmpty: false };
 let physicalEmpty = false, connected = false, frozen = false;
 let hold: 'ready' | 'paused' | 'manual' = 'ready';
+let pausedByView = false;
+// Vědomé Zpět musí přežít automatický návrat pohledu i otevření dialogu.
+let botPausedByUndo = false;
 let deadline: number | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let match = 0;
@@ -57,7 +60,7 @@ const bullOff = new ShooterBullOffController(() => snapshot.game?.tieBreak,
 
 const bot = new BotRunner(() => {
   const state = snapshot.state;
-  if (legCalibration.blocked('shooter') || announcing || feedback || targetCall || drawEnd !== undefined || !state || state.finished || state.tieBreak || !state.players[state.current].bot) return;
+  if (pausedByView || legCalibration.blocked('shooter') || announcing || feedback || targetCall || drawEnd !== undefined || !state || state.finished || state.tieBreak || !state.players[state.current].bot) return;
   return { id: `${match}:${state.history.length}`, darts: state.visit.length, closed: state.visitResult.closed };
 }, () => {
   const { game, state } = snapshot;
@@ -83,8 +86,8 @@ function clock(now = performance.now()): ShooterClock {
   if (hold === 'manual') return { phase: 'manual', remainingMs: 0 };
   if ((!connected || !isAutodartsEnabled()) && hold === 'paused') return { phase: 'offline', remainingMs: 0 };
   if (physicalClock() && (board.notice || board.phase === 'blocked')) return { phase: 'blocked', remainingMs: 0 };
-  if (state.visitResult.closed || physicalClock() && board.phase === 'takeout') return { phase: 'takeout', remainingMs: 0 };
   if (hold === 'paused') return { phase: 'paused', remainingMs: 0 };
+  if (state.visitResult.closed || physicalClock() && board.phase === 'takeout') return { phase: 'takeout', remainingMs: 0 };
   // Bez zapnuté volby čeká první šipka každého tahu bez časového limitu.
   if (!state.visit.length && !state.settings.timeFromFirstDart) return { phase: 'off', remainingMs: 0 };
   return { phase: deadline !== undefined ? 'running' : 'ready', remainingMs };
@@ -99,9 +102,9 @@ function notify(now?: number) {
   listeners.forEach(listener => listener());
 }
 function set(game?: ShooterGame, soundNewDarts = false, announce?: 'start' | 'player', origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
-  matchArchives.shooter.capture(game, origin);
   const before = snapshot.state;
   const state = game ? deriveShooter(game) : undefined;
+  matchArchives.shooter.capture(game, origin, { shooter: state });
   snapshot = { ...snapshot, game, state };
   // Bránu hlášení nastavíme ještě před prvním pokusem spustit los.
   if (announce) announcePlayer(announce === 'start');
@@ -236,27 +239,31 @@ export function endShooter() {
   stopClock(); bot.reset();
   announcing = undefined; feedback = undefined; feedbackFinish = undefined;
   if (snapshot.game) { caller.stop(); recorder.meta('shooter-end', { winners: snapshot.state?.winners }); }
-  prefix = []; prefixManual = false; frozen = false; hold = 'ready'; revealedDraws.clear(); announcement = Promise.resolve(); set();
+  prefix = []; prefixManual = false; frozen = false; hold = 'ready'; pausedByView = false; botPausedByUndo = false; revealedDraws.clear(); announcement = Promise.resolve(); set();
 }
 export const hasShooter = () => !!snapshot.game;
 export const isShooterRunning = () => !!snapshot.state && !snapshot.state.finished;
 export function rematchShooter() {
   if (snapshot.game) { const { settings, players } = snapshot.game; startShooter(settings, [...players.slice(1), players[0]]); }
 }
-function finish(game: ShooterGame) {
+function finish(game: ShooterGame, resume = false) {
+  // Fyzické vytažení může přijít pod dialogem nebo v Nastavení.
+  // Dokončený tah podržíme do výslovného návratu z viditelné hry.
+  if (pausedByView && !resume) return;
+  if (resume) { pausedByView = false; hold = 'ready'; }
   if (feedback) { feedbackFinish = game; return; }
   cancelTimer(); bot.reset(); caller.cancelPlayer();
   const next = commitShooterVisit(game);
   if (next === game) return;
-  prefix = []; prefixManual = false; frozen = false; hold = 'ready'; board.begin(); set(next, false, 'player');
+  prefix = []; prefixManual = false; frozen = false; hold = 'ready'; botPausedByUndo = false; board.begin(); set(next, false, 'player');
   const visit = snapshot.state?.history.at(-1);
   if (visit) recorder.meta('shooter-visit', { ...visit, darts: visit.darts.map(d => ({ name: d.name, timeout: d.timeout, skipped: d.skipped })) });
 }
 export function nextShooterPlayer() {
   if (legCalibration.blocked('shooter')) return;
-  if (snapshot.game?.tieBreak) { bullOff.next(); notify(); return; }
-  if (snapshot.state?.players[snapshot.state.current].bot) { if (bot.paused) { bot.resume(); notify(); } return; }
-  if (snapshot.game && (!physicalClock() || physicalEmpty)) finish(snapshot.game);
+  if (snapshot.game?.tieBreak) { botPausedByUndo = false; bullOff.next(); notify(); return; }
+  if (snapshot.state?.players[snapshot.state.current].bot) { if (bot.paused) { botPausedByUndo = false; pausedByView = false; hold = 'ready'; beginDraw(); bot.resume(); notify(); } return; }
+  if (snapshot.game && (!physicalClock() || physicalEmpty)) finish(snapshot.game, true);
 }
 export function enterShooterDart(dart: Dart) {
   if (legCalibration.blocked('shooter')) return;
@@ -289,6 +296,7 @@ export function replaceShooterDart(index: number, dart: Dart) {
 export function undoShooterDart() {
   if (legCalibration.blocked('shooter')) return;
   if (!snapshot.game) return;
+  botPausedByUndo = true;
   if (snapshot.game.tieBreak) {
     const next = undoShooter(snapshot.game); bullOff.stop(); bullOff.board.begin(); set(next); bullOff.pause(); notify(); return;
   }
@@ -297,11 +305,12 @@ export function undoShooterDart() {
   cancelTimer(); caller.cancelPlayer(); bot.pause(); board.editManually(); prefix = []; prefixManual = false; frozen = false; hold = 'manual';
   set(undoShooter(snapshot.game));
 }
-export function pauseShooter() { if (snapshot.game?.tieBreak) bullOff.pause(); shotFeedback = undefined; cancelTimer(); hold = 'paused'; if (snapshot.state?.players[snapshot.state.current].bot) bot.pause(); notify(); }
+export function pauseShooter() { pausedByView = true; if (snapshot.game?.tieBreak) bullOff.pause(); shotFeedback = undefined; cancelTimer(); hold = 'paused'; if (snapshot.state?.players[snapshot.state.current].bot) bot.pause(); notify(); }
 export function resumeShooterClock() {
   if (legCalibration.blocked('shooter')) return;
   const { game, state } = snapshot;
   if (!game || !state || state.finished || physicalClock() && board.notice || state.players[state.current].bot) return;
+  pausedByView = false;
   // Po timeoutu nebo ruční opravě nesmí staré/pozdní šipky přetéct do nového cíle.
   if (frozen || board.phase === 'manual' || board.phase === 'blocked') {
     if (connected && isAutodartsEnabled() && !physicalEmpty) return;
@@ -309,7 +318,7 @@ export function resumeShooterClock() {
     prefix = [...game.current]; board.begin(); frozen = false;
   }
   if (announcing || feedback || targetCall) { hold = 'ready'; if (state.visitResult.closed) finish(game); notify(); return; }
-  if (state.visitResult.closed) { if (!physicalClock() || physicalEmpty) finish(game); return; }
+  if (state.visitResult.closed) { if (!physicalClock() || physicalEmpty) finish(game, true); return; }
   hold = 'ready'; cancelTimer();
   if (beginDraw()) drawResume = canRunClock();
   else restartShotClock();
@@ -319,12 +328,13 @@ export function resumeShooterClock() {
 // Obnova nadále respektuje hlasatele, zvuky, kalibraci a vyprázdnění fyzického terče.
 export function continueShooterAutomatically() {
   const state = snapshot.state;
-  if (state?.tieBreak) { if (connected && isAutodartsEnabled() || state.tieBreak.players[state.tieBreak.current].bot) bullOff.resume(); return; }
+  if (botPausedByUndo && (state?.tieBreak ? state.tieBreak.players[state.tieBreak.current].bot : state?.players[state.current].bot)) return;
+  if (state?.tieBreak) { pausedByView = false; if (connected && isAutodartsEnabled() || state.tieBreak.players[state.tieBreak.current].bot) bullOff.resume(); return; }
   if (!state || state.finished || board.notice || legCalibration.blocked('shooter')) return;
   const phase = clock().phase;
   if (state.players[state.current].bot) {
     if (phase !== 'bot' || !bot.paused) return;
-    hold = 'ready'; beginDraw(); bot.resume(); notify();
+    pausedByView = false; hold = 'ready'; beginDraw(); bot.resume(); notify();
   } else if (['ready', 'paused', 'timeout', 'manual', 'offline'].includes(phase)) resumeShooterClock();
 }
 export function setShooterBoardConnected(value: boolean) {

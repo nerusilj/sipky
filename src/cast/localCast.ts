@@ -15,7 +15,7 @@ import { getActiveEffect, subscribeEffect } from '../effects/effects.ts';
 import type { ActiveEffect } from '../effects/effects.ts';
 import { setTelevisionAudioOutput } from '../caller/televisionAudio.ts';
 
-interface Television { id: string; name: string }
+interface Television { id: string; name: string; receiverVersion?:string }
 interface ConnectedTelevision extends Television { certificate: string }
 interface CastUi {
   remembered?: ConnectedTelevision;

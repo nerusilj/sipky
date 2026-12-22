@@ -8,7 +8,8 @@ import { playTelevisionAudio, setTelevisionAudioOutput, televisionSoundSource } 
 import { createAudioBlob, releaseAudioBlob, getAudioBlob } from '../src/caller/audioBlob.ts';
 import { SHOOTER_TIME_WAV_BASE64 } from '../src/caller/shooterTimeEmbedded.ts';
 import { caller } from '../src/caller/caller.ts';
-import { isSoundEnabled, isCallerEnabled, setSoundEnabled, setCallerEnabled, isTelevisionSoundEnabled, setTelevisionSoundEnabled } from '../src/settings.ts';
+import { isSoundEnabled, isCallerEnabled, setSoundEnabled, setCallerEnabled, isTelevisionSoundEnabled, setTelevisionSoundEnabled, getCallerVoice, setCallerVoice } from '../src/settings.ts';
+import { playerSpeech } from '../src/caller/playerSpeech.ts';
 
 const previous = { sound: isSoundEnabled(), caller: isCallerEnabled(), television: isTelevisionSoundEnabled() };
 const originals = new Map(['Audio', 'AudioContext', 'document'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -16,9 +17,11 @@ const originalFetch = globalThis.fetch;
 class AudioStub {
   static all: AudioStub[] = [];
   onended?: () => void; onpause?: () => void; ended = false;
-  constructor(_url: string) { AudioStub.all.push(this); }
+  paused = false;
+  readonly url: string;
+  constructor(url: string) { this.url = url; AudioStub.all.push(this); }
   play() { return Promise.resolve(); }
-  pause() { this.onpause?.(); }
+  pause() { this.paused = true; this.onpause?.(); }
   finish() { this.ended = true; this.onended?.(); }
 }
 function prepare() {
@@ -127,10 +130,12 @@ class Context {
   static all: Context[] = [];
   state = 'running'; sampleRate = 44100; currentTime = 0; destination = {};
   sources: BufferSource[] = [];
-  constructor() { Context.all.push(this); }
+  options?: AudioContextOptions;
+  bufferCreates = 0;
+  constructor(options?: AudioContextOptions) { this.options=options;Context.all.push(this); }
   async resume() { this.state = 'running'; }
   async decodeAudioData(_bytes: ArrayBuffer) { return { duration: 1.3 }; }
-  createBuffer(_channels: number, length: number, rate: number) { return { duration: length / rate, getChannelData: () => new Float32Array(length) }; }
+  createBuffer(_channels: number, length: number, rate: number) { this.bufferCreates++;return { duration: length / rate, getChannelData: () => new Float32Array(length) }; }
   createBufferSource() { const node = new BufferSource(); this.sources.push(node); return node; }
 }
 function receiver() {
@@ -180,6 +185,10 @@ test('Receiver připraví cvakání před losem a sdílí vzorky mezi losy i po 
   const { audio, results } = receiver();
   audio.prepare();
   const context = Context.all[0];
+  assert.deepEqual(context.options,{latencyHint:'playback'},'stejný souvislý režim platí také pro hlasy X01');
+  for(let i=0;i<30;i++)audio.prepare();
+  assert.equal(Context.all.length,1,'stavové snímky nezakládají další kontexty');
+  assert.equal(context.bufferCreates,1,'cvakání vznikne jednou, nikoli při každém snímku');
   const send = (id: string) => audio.receive({ v: 1, type: 'audio', id, channel: 'wheel', source: { kind: 'wheel', offsetMs: 0 } });
   send('first-wheel'); await turn();
   const first = context.sources[0];
@@ -192,4 +201,45 @@ test('Receiver připraví cvakání před losem a sdílí vzorky mezi losy i po 
   assert.equal(context.sources[2].buffer, first.buffer);
   assert.equal(results.filter(r => r.state === 'started').length, 3);
   audio.stop();
+});
+
+test('vypnutí hlasatele zruší aktivní a čekající skóre, ale nechá hrát herní efekt', async () => {
+  prepare();
+  const one = caller.handle({ kind: 'visit', darts: [], total: 60 }, true);
+  const two = caller.handle({ kind: 'visit', darts: [], total: 100 }, true);
+  const effect = caller.enqueueTurnSound('miss');
+  await turn(); assert.equal(AudioStub.all.length, 1);
+  setCallerEnabled(false); await Promise.all([one, two]); await turn();
+  assert.equal(AudioStub.all[0].paused, true); assert.equal(AudioStub.all.length, 2);
+  assert.equal(AudioStub.all[1].url, '/sounds/game/miss.wav');
+  AudioStub.all[1].finish(); await effect;
+});
+
+test('změna hlasu zruší starou frontu a nové skóre použije nový hlas', async t => {
+  prepare(); const voice = getCallerVoice(); t.after(() => setCallerVoice(voice));
+  const old = caller.handle({ kind: 'visit', darts: [], total: 60 }, true);
+  const queued = caller.handle({ kind: 'visit', darts: [], total: 100 }, true);
+  await turn(); setCallerVoice(voice === 'eliska' ? 'martin' : 'eliska'); await Promise.all([old, queued]);
+  const next = caller.handle({ kind: 'visit', darts: [], total: 80 }, true); await turn();
+  assert.equal(AudioStub.all.length, 2); assert.equal(AudioStub.all[0].paused, true);
+  assert.equal(AudioStub.all[1].url, `/sounds/cs/${getCallerVoice()}/score/80.wav`);
+  AudioStub.all[1].finish(); await next;
+});
+
+test('zrušení TV hlasu nečeká na pozdní potvrzení a nepřejde na PC', async () => {
+  prepare(); setTelevisionSoundEnabled(true);
+  let finish!: (handled: boolean) => void; const cancellations: string[] = [];
+  setTelevisionAudioOutput({ play: () => new Promise(resolve => { finish = resolve; }), cancel: id => { cancellations.push(id); } });
+  const spoken = caller.handle({ kind: 'visit', darts: [], total: 60 }, true); await turn();
+  setCallerEnabled(false); await spoken;
+  assert.equal(cancellations.length, 1); assert.equal(AudioStub.all.length, 0);
+  finish(false); await turn(); assert.equal(AudioStub.all.length, 0);
+});
+
+test('vypnutí hlasatele uvolní i čekání na syntézu jména bez pozdějšího přehrání', async t => {
+  prepare(); let generated!: (url: string) => void;
+  t.mock.method(playerSpeech, 'prepare', () => new Promise<string>(resolve => { generated = resolve; }));
+  const announced = caller.enqueuePlayer('Anna', () => true); await turn();
+  setCallerEnabled(false); await announced;
+  generated('blob:old-name'); await turn(); assert.equal(AudioStub.all.length, 0);
 });

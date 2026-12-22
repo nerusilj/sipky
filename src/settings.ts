@@ -29,7 +29,7 @@ export const DEFAULT_VENUE_NAME = 'HOLICE';
 export const MAX_VENUE_NAME = 32;
 
 // Cast protokol v1 očekává název místa i u dříve uložených nastavení.
-const venueName = normalizeVenueName(read(VENUE_KEY) ?? '');
+let venueName = normalizeVenueName(read(VENUE_KEY) ?? '');
 // Hlasatel je ve výchozím stavu zapnutý.
 let callerEnabled = read(CALLER_KEY) !== 'false';
 let soundEnabled = read(SOUND_KEY) !== 'false';
@@ -164,4 +164,46 @@ export function useBoardVisible(): boolean { return useSyncExternalStore(subscri
 
 export function getCastDisplaySettings() {
   return { venue: venueName, boardVisible: autodartsEnabled && boardVisible, autodartsEnabled };
+}
+
+// Přenositelné uživatelské volby. Spojení s konkrétním terčem / TV se nepřenáší.
+export function exportPreferences(): Record<string,string> {
+  return {
+    [VENUE_KEY]:venueName,[CALLER_KEY]:String(callerEnabled),[SOUND_KEY]:String(soundEnabled),
+    [TV_SOUND_KEY]:String(televisionSoundEnabled),[VOICE_KEY]:callerVoice,[EFFECTS_KEY]:String(effectsEnabled),
+    [DISABLED_EFFECTS_KEY]:JSON.stringify(disabledEffects),[CONFETTI_KEY]:String(confettiEnabled),
+    [DEV_KEY]:String(showDev),[GAME_VIEW_KEY]:gameView,[AUTODARTS_KEY]:String(autodartsEnabled),
+    [TAKEOUT_AUTO_RESET_KEY]:String(takeoutAutoResetEnabled),[LEG_AUTO_CALIBRATION_KEY]:String(legAutoCalibrationEnabled),[BOARD_VISIBLE_KEY]:String(boardVisible),
+  };
+}
+export function validatePreferences(value: unknown): Record<string,string> {
+  if (!value || typeof value!=='object' || Array.isArray(value)) throw Error('Neplatné nastavení v záloze.');
+  const data=value as Record<string,unknown>, expected=Object.keys(exportPreferences());
+  if (Object.keys(data).length!==expected.length || expected.some(key=>typeof data[key]!=='string')) throw Error('Záloha neobsahuje podporovanou sadu voleb.');
+  for (const key of expected) {
+    const text=data[key] as string;
+    if (key===VOICE_KEY) { if(!isVoiceId(text)) throw Error('Neplatný hlas v záloze.'); }
+    else if (key===GAME_VIEW_KEY) { if(!['tiles','rows','focus'].includes(text)) throw Error('Neplatné zobrazení v záloze.'); }
+    else if (key===VENUE_KEY) { if(text!==normalizeVenueName(text)) throw Error('Neplatný název místa v záloze.'); }
+    else if (key===DISABLED_EFFECTS_KEY) {
+      let ids: unknown; try {ids=JSON.parse(text);} catch {throw Error('Neplatné efekty v záloze.');}
+      if(!Array.isArray(ids)||ids.some(id=>!isEffectId(id))||new Set(ids).size!==ids.length) throw Error('Neplatné efekty v záloze.');
+    } else if(!['true','false'].includes(text)) throw Error('Neplatná přepínací volba v záloze.');
+  }
+  return Object.fromEntries(expected.map(key=>[key,data[key] as string]));
+}
+// Zápis před obnovou profilů, bez změny živých voleb. Při chybě profilů lze vrátit původní hodnoty.
+export function preparePreferencesRestore(value: unknown): { publish(): void; rollback(): void } {
+  const data=validatePreferences(value), before=new Map(Object.keys(data).map(key=>[key,localStorage.getItem(key)]));
+  const rollback=()=>{ for(const [key,text] of before) {if(text===null)localStorage.removeItem(key);else localStorage.setItem(key,text);} };
+  try {for(const [key,text] of Object.entries(data)) localStorage.setItem(key,text);}
+  catch(error) { try{rollback();}catch {throw Error('Nastavení nelze uložit ani vrátit. Obnovte původní zálohu.');} throw error; }
+  return {rollback,publish:()=>{
+    venueName=data[VENUE_KEY];callerEnabled=data[CALLER_KEY]==='true';soundEnabled=data[SOUND_KEY]==='true';
+    televisionSoundEnabled=data[TV_SOUND_KEY]==='true';callerVoice=data[VOICE_KEY] as VoiceId;effectsEnabled=data[EFFECTS_KEY]==='true';
+    disabledEffects=JSON.parse(data[DISABLED_EFFECTS_KEY]);confettiEnabled=data[CONFETTI_KEY]==='true';showDev=data[DEV_KEY]==='true';
+    gameView=data[GAME_VIEW_KEY] as GameView;autodartsEnabled=data[AUTODARTS_KEY]==='true';takeoutAutoResetEnabled=data[TAKEOUT_AUTO_RESET_KEY]==='true';
+    legAutoCalibrationEnabled=data[LEG_AUTO_CALIBRATION_KEY]==='true';boardVisible=data[BOARD_VISIBLE_KEY]==='true';
+    listeners.forEach(listener=>listener());
+  }};
 }

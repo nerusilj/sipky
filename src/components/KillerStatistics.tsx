@@ -19,7 +19,12 @@ export default function KillerStatistics({ state, onClose }: { state: KillerStat
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
   return <dialog ref={dialog} id="game-statistics" className="app-dialog statistics-dialog" aria-labelledby="killer-stats-title" onCancel={e => { e.preventDefault(); onClose(); }}>
     <DialogHeader titleId="killer-stats-title" title="Statistiky hry" eyebrow="KILLER" closeLabel="Zavřít statistiky" onClose={onClose} />
-    <div className="dialog-body statistics-body">
+    <div className="dialog-body statistics-body"><KillerStatisticsContent state={state} /></div>
+  </dialog>;
+}
+
+export function KillerStatisticsContent({ state }: { state: KillerState }) {
+  return <>
       <p className="small">{KILLER_VARIANT_LABELS[state.settings.variant]} · {killerLivesText(state.settings.lives)}{state.settings.restoreLives ? ' · obnova životů zapnutá' : ''}. Souhrn celého zápasu; hody pro výběr čísla se do šipek nepočítají. Počítají se skutečně zadané šipky, včetně minutí.</p>
       <StatisticsTable label="Souhrn hráčů Killer">
         <thead><tr><th scope="col">Hráč</th><th scope="col" className="numeric">Legy</th><th scope="col" className="numeric">Odebrané životy</th>{state.settings.restoreLives && <th scope="col" className="numeric">Obnovené životy</th>}<th scope="col" className="numeric">Vyřazení</th><th scope="col" className="numeric">Šipky</th></tr></thead>
@@ -35,6 +40,5 @@ export default function KillerStatistics({ state, onClose }: { state: KillerStat
             <td>{state.players[v.player].name}</td><td className="statistics-darts">{v.darts.map(dartLabel).join(' · ') || '—'}</td><td>{outcome(v, state)}</td></tr>)}</tbody>
         </StatisticsTable> : <EmptyState compact description="Zatím nebylo dokončeno žádné kolo." />}
       </section>
-    </div>
-  </dialog>;
+  </>;
 }

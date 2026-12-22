@@ -7,8 +7,11 @@ import type { ShooterGame } from '../game/shooter.ts';
 import { deriveKiller, validKillerSettings } from '../game/killer.ts';
 import { isStartScore } from '../game/startScores.ts';
 import type { KillerGame } from '../game/killer.ts';
+import {parseStatisticsReview} from './archiveReview.ts';
+import type {StatisticsReview} from './archiveReview.ts';
 
 export interface ArchiveGames { x01: X01Game; cricket: CricketGame; shooter: ShooterGame; killer: KillerGame }
+export type ArchiveStates = { x01: ReturnType<typeof deriveState>; cricket: ReturnType<typeof deriveCricket>; shooter: ReturnType<typeof deriveShooter>; killer: ReturnType<typeof deriveKiller> };
 export type ArchiveMode = keyof ArchiveGames;
 export type ArchiveReplay = { [M in ArchiveMode]: { mode: M; game: ArchiveGames[M] } }[ArchiveMode];
 export type MatchStatus = 'active' | 'completed' | 'aborted';
@@ -23,14 +26,47 @@ export interface ArchivedMatch {
   formatVersion: 1; calculationVersion: 1; id: string; sessionId: string; revision: number;
   appVersion: string; startedAt: string; updatedAt: string; endedAt: string | null; timezoneOffset: number;
   status: MatchStatus; replay: ArchiveReplay; projection: MatchProjection;
+  statisticsReview?:StatisticsReview;
   inputMetadata?: Record<string, { id: string; firstAt: string; changedAt: string; origin: 'board' | 'manual' | 'bot' | 'unknown' }>;
+}
+// Katalog / agregace nemohou být omylem použité jako úplný replay pro detail či export.
+export type ArchiveSummary = Omit<ArchivedMatch, 'replay'|'projection'|'inputMetadata'> & {
+  replay: { [M in ArchiveMode]: { mode: M; game: Pick<ArchiveGames[M], 'players'|'settings'> } }[ArchiveMode];
+  projection: Pick<MatchProjection, 'legs'|'winners'|'completed'>;
+};
+export type ArchiveStatisticsMatch = Omit<ArchiveSummary, 'projection'> & { projection: Pick<MatchProjection, 'legs'|'winners'|'completed'|'visits'> };
+export function archiveSummary(m: ArchivedMatch): ArchiveSummary {
+  const { replay, projection, inputMetadata: _metadata, ...envelope } = m;
+  return { ...envelope, replay: {mode:replay.mode,game:{players:replay.game.players,settings:replay.game.settings}} as ArchiveSummary['replay'],
+    projection: {legs:projection.legs,winners:projection.winners,completed:projection.completed} };
+}
+export function archiveStatisticsMatch(m: ArchivedMatch): ArchiveStatisticsMatch {
+  const summary=archiveSummary(m);
+  return {...summary,projection:{...summary.projection,visits:m.projection.visits}};
+}
+export function parseArchiveSummary(value: unknown): ArchiveSummary {
+  const m = value as ArchiveSummary;
+  if (!m || m.formatVersion!==1 || m.calculationVersion!==1 || typeof m.id!=='string' || !Number.isSafeInteger(m.revision)
+    || !Number.isFinite(Date.parse(m.startedAt)) || !Object.hasOwn(modeLabels,m.replay?.mode??'') || !m.replay.game?.settings
+    || !Array.isArray(m.replay.game.players) || !m.replay.game.players.length || !Array.isArray(m.projection?.legs)
+    || !Array.isArray(m.projection.winners) || typeof m.projection.completed!=='boolean') throw Error('Neplatný katalog archivu.');
+  // Stejná validace obálky, hráčů, pravidel a výsledků jako u plného záznamu.
+  // Prázdné vstupy slouží pouze této validaci, do katalogu se nikdy nevracejí.
+  const checked=parseArchivedMatch({...m,replay:{mode:m.replay.mode,game:{...m.replay.game,visits:[],current:[],seed:0,randomSeed:0}},projection:{...m.projection,visits:[]}});
+  return checked.statisticsReview ? {...m,statisticsReview:checked.statisticsReview} : m;
+}
+export function parseArchiveStatisticsMatch(value:unknown):ArchiveStatisticsMatch {
+  const m=value as ArchiveStatisticsMatch;
+  parseArchiveSummary(m);
+  parseArchivedMatch({...m,replay:{mode:m.replay.mode,game:{...m.replay.game,visits:[],current:[],seed:0,randomSeed:0}}});
+  return m;
 }
 export const modeLabels: Record<ArchiveMode, string> = { x01: 'X01', cricket: 'Cricket', shooter: 'Shooter', killer: 'Killer' };
 export function matchPlayers(match: ArchivedMatch): readonly GamePlayer[] { return match.replay.game.players; }
-export function projectMatch(replay: ArchiveReplay): MatchProjection {
+export function projectMatch(replay: ArchiveReplay, states: Partial<ArchiveStates> = {}): MatchProjection {
   switch (replay.mode) {
     case 'x01': {
-      const state = deriveState(replay.game);
+      const state = states.x01 ?? deriveState(replay.game);
       const visits: ArchivedVisit[] = state.history.map((v, index) => ({ ...v, index, committed: true, phase: 'play', countedDarts: v.checkout ? v.darts.length : 3, points: v.scored }));
       if (state.visit.length) visits.push({ ...state.visitResult, index: visits.length, leg: state.leg, round: state.round, player: state.current,
         darts: state.visit, committed: false, phase: state.bullOff ? 'bullOff' : 'play', countedDarts: state.visit.length,
@@ -38,7 +74,7 @@ export function projectMatch(replay: ArchiveReplay): MatchProjection {
       return { winners: state.winner === undefined ? [] : [state.winner], completed: state.winner !== undefined, legs: state.legResults, visits };
     }
     case 'cricket': {
-      const state = deriveCricket(replay.game);
+      const state = states.cricket ?? deriveCricket(replay.game);
       const visits: ArchivedVisit[] = state.history.map((v, index) => ({ ...v, index, committed: true, phase: 'play', countedDarts: v.checkout ? v.darts.length : 3, points: v.scored, bust: false, extra: v }));
       if (state.visit.length) visits.push({ index: visits.length, leg: state.leg, round: state.round, player: state.current, committed: false, phase: 'play',
         darts: state.visit, countedDarts: state.visit.length, points: state.visitResult.scored, bust: false, checkout: state.visitResult.checkout, targets: state.targets, extra: state.visitResult });
@@ -47,7 +83,7 @@ export function projectMatch(replay: ArchiveReplay): MatchProjection {
         extra: { targets: state.targets, revealed: state.revealed, points: state.points, marks: state.marks } };
     }
     case 'shooter': {
-      const state = deriveShooter(replay.game);
+      const state = states.shooter ?? deriveShooter(replay.game);
       const visits: ArchivedVisit[] = state.history.map((v, index) => ({ ...v, index, leg: 1, committed: true, phase: 'play', countedDarts: v.darts.length, bust: false, checkout: false, extra: { hits: v.hits } }));
       if (!state.finished && !replay.game.tieBreak && state.visit.length) visits.push({ index: visits.length, leg: 1, round: state.round, player: state.current,
         committed: false, phase: 'play', darts: state.visit, countedDarts: state.visit.length, points: state.visitResult.points, bust: false,
@@ -56,7 +92,7 @@ export function projectMatch(replay: ArchiveReplay): MatchProjection {
         extra: { points: state.points, attempts: state.attempts, hitCounts: state.hitCounts, dartsThrown: state.dartsThrown, tieBreak: state.tieBreak } };
     }
     case 'killer': {
-      const state = deriveKiller(replay.game);
+      const state = states.killer ?? deriveKiller(replay.game);
       const visits: ArchivedVisit[] = state.history.map((v, index) => ({ ...v, index, committed: true, phase: v.kind, countedDarts: v.darts.length, points: v.damage.reduce((a, b) => a + b, 0), bust: false, extra: v }));
       if (state.winner === undefined && state.visit.length) visits.push({ index: visits.length, leg: state.leg, round: state.round, player: state.current,
         committed: false, phase: state.visitResult.kind, darts: state.visit, countedDarts: state.visit.length,
@@ -71,6 +107,7 @@ export function projectMatch(replay: ArchiveReplay): MatchProjection {
 // Neznámý formát neinterpretujeme jako prázdnou historii ani jej automaticky nepřepisujeme.
 export function parseArchivedMatch(value: unknown): ArchivedMatch {
   const m = value as ArchivedMatch;
+  if(m?.statisticsReview!==undefined)m.statisticsReview=parseStatisticsReview(m.statisticsReview);
   if (!m || m.formatVersion !== 1 || m.calculationVersion !== 1 || typeof m.id !== 'string' || typeof m.sessionId !== 'string'
     || !Number.isSafeInteger(m.revision) || m.revision < 1 || !Number.isFinite(Date.parse(m.startedAt)) || !Number.isFinite(Date.parse(m.updatedAt))
     || !['active', 'completed', 'aborted'].includes(m.status) || !m.replay || !Object.hasOwn(modeLabels, m.replay.mode)

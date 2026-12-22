@@ -46,6 +46,8 @@ pub struct ConnectedTelevision {
     #[serde(flatten)]
     television: Television,
     certificate: String,
+    #[serde(rename="receiverVersion")]
+    receiver_version: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -260,10 +262,13 @@ async fn run(
     let television = ConnectedTelevision {
         television: device.television,
         certificate,
+        receiver_version: None,
     };
-    sync_scores(channel, active, updates, audio_requests, stopped, || {
+    sync_scores(channel, active, updates, audio_requests, stopped, |payload| {
         if let Some(ready) = ready.take() {
-            let _ = ready.send(Ok(television.clone()));
+            let mut connected=television.clone();
+            connected.receiver_version=payload["receiverVersion"].as_str().filter(|v|v.len()<=40&&v.chars().all(|c|c.is_ascii_alphanumeric()||".-_".contains(c))).map(str::to_string);
+            let _ = ready.send(Ok(connected));
         }
     })
     .await
@@ -370,7 +375,7 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
     mut updates: watch::Receiver<Arc<str>>,
     mut audio_requests: mpsc::Receiver<audio::Command>,
     mut stopped: oneshot::Receiver<()>,
-    mut on_ready: impl FnMut(),
+    mut on_ready: impl FnMut(&Value),
 ) -> Result<(), String> {
     let mut sequence = 1;
     let mut relay = audio::Relay::default();
@@ -435,7 +440,7 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
                     if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "received" {
                         audio_supported = payload["audio"] == 1;
                         if let Some(received) = payload["seq"].as_u64().filter(|seq| *seq > acknowledged && *seq <= sequence) {
-                            if acknowledged == 0 { on_ready(); }
+                            if acknowledged == 0 { on_ready(&payload); }
                             acknowledged = received;
                             pending_since = (acknowledged < sequence).then(Instant::now);
                         }
@@ -478,7 +483,7 @@ mod tests {
                 let app = launch(&mut channel, "1234ABCD").await.unwrap();
                 let mut ready = Some(ready);
                 let (_audio, audio_requests) = mpsc::channel(8);
-                sync_scores(channel, app, updates, audio_requests, stopped, || {
+                sync_scores(channel, app, updates, audio_requests, stopped, |_| {
                     if let Some(ready) = ready.take() { ready.send(()).unwrap(); }
                 }).await.unwrap();
             });
