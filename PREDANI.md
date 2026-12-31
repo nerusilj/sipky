@@ -2,12 +2,15 @@
 
 Aktualizováno 31. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
-## TV 0.1.41 — příprava vydání na pokyn uživatele, 31. 12. 2026
+## TV 0.1.41 — dokončené vydání, commit / push a veřejné ověření, 31. 12. 2026
 
 - Uživatel výslovně zadal commit / push dokončených změn a nové vydání TV na GitHubu. Zachovaný celý rozpracovaný strom, žádný návrat starých hlasů / reset. Verze zdrojů zvýšená .40 → **.41**, receiver .39 → **.41**; nové balíčky Windows / Linux se nesestavují a zůstávají **.38 / .40**.
 - Aktuálně provedené **627/627 Node, 40/40 Rust**, TypeScript a produkční TV build pro Chrome 87, `git diff --check` bez chyby. Logy `outputs/tv/0.1.41/{node-tests,build}.log`, `.test-tmp/release-tv-0.1.41-rust.log`. Vite upozorňuje na JS chunk nad 500 kB.
 - Nová živá kontrola sestaveného receiveru **neprovedena**: computer-use selhalo při získání Chrome okna (`unknown or expired node_repl continuation`). Dřívější živé kontroly zdrojů v níže uvedených sekcích platí jen pro své tehdejší běhy; nejsou novým testem balíčku .41. Fyzický Chromecast / poslech dál zbývá.
-- Poznámky `docs/releases/0.1.41.md`. Stav push / nasazení a veřejné hash kontroly se doplní po skutečném dokončení. Příští nové sestavení nejméně **.42**.
+- **Commit / push dokončený:** zdrojový snapshot **`3fc6938ab35434d183771ca6b34ac67c7654223f`**, větev **`codex/release-0.1.41`**, všech 148 dosavadních změněných / nových souborů; navazující dokumentační commit ukládá tento výsledek. Zveřejněná samostatná větev artefaktu **`codex/tv-artifact-0.1.41`**, commit **`99ff2d0d885dfb56e4a1447e4171ab19e69418f3`**. Main se neměnila, žádné slučování / přepis historie.
+- **[TV vydání tv-v0.1.41](https://github.com/nerusilj/sipky/releases/tag/tv-v0.1.41)** zveřejněné, ZIP **33 193 925 B** SHA256 **`a3cf61cb00c84409764ca4fb996013f8d1e6bce101d95699ff60a49c85625b9d`** a `SHA256SUMS.txt`; oba GitHub digesty shodné s místními soubory. Všech **389/389 položek ZIP** nezávisle porovnaných proti místním souborům, všech **373 zvukových souborů** odpovídá očekávanému sestavení (hlasové TV WAV po trimu, ostatní původní).
+- **[Pages workflow 52991426600](https://github.com/nerusilj/sipky/actions/runs/52991426600) completed / success.** **Všech 389 veřejných souborů** včetně `SHA256SUMS`, obou HTML / JS / CSS / PNG / písem / všech WAV shodných SHA256, kontrola **31. 12. 2026 15:34:17 UTC** bez cache parametrů. Doklady `outputs/tv/0.1.41/{BUILD v tv-release,build-verification,artifact-manifest,dispatch,runs,pages-verification,release}.json` a ZIP / součty; pomůcky `.test-tmp/{release-tv,verify-tv-pages}-0.1.41.mjs`. Dočasný QA server zastavený.
+- Aktuálně vydané **TV .41 / Windows .38 / Linux .40**. Notebookové / odesílající změny v novém zdrojovém commitu vyžadují budoucí sestavení aplikace. **TV odpojit a znovu připojit**; fyzický Chromecast / odstranění chrčení tímto nepotvrzené. Poznámky `docs/releases/0.1.41.md`. Starší „bez buildu / commitu / push“ níže jsou historie před touto publikací. Příští nové sestavení nejméně **.42**.
 
 ## Notebook: skutečné měření celkového CPU / GPU Radkoviny a Ambrožovky — bez buildu, 31. 12. 2026
 

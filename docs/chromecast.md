@@ -1,6 +1,6 @@
 # Šipky na televizi přes Chromecast
 
-**TV 0.1.41:** nové úpravy zvuku, vykreslování a čísel Cricketu; [stav vydání a kontroly](releases/0.1.41.md). Windows .38 / Linux .40 beze změny. Starší údaje níže jsou historie předchozích nasazení.
+**Aktuálně nasazeno 31. 12. 2026: TV 0.1.41.** Nové úpravy zvuku, vykreslování a čísel Cricketu; [vydání a kontroly](releases/0.1.41.md). Pages workflow úspěšné, všech 389 veřejných souborů shodných SHA256 s ověřeným balíčkem. Windows .38 / Linux .40 beze změny. Po aktualizaci TV odpojte a znovu připojte. Starší údaje níže jsou historie předchozích nasazení.
 
 **Aktuální nasazení 22. 12. 2026: TV přijímač 0.1.39, místní Windows 0.1.38, vydaný Linux 0.1.40.** [Poznámky TV 0.1.39](releases/0.1.39.md), [veřejný receiver](https://nerusilj.github.io/sipky/receiver.html). Obsahuje X01, všech 12 variant Cricketu, Shooter včetně světelné rulety / prstence / odezvy hodu / rozstřelu a Killer. Nasazení prošlo kontrolou SHA256 veřejného HTML / JS / CSS / BUILD.json. Po aktualizaci odpojte a znovu připojte TV. Chrčení a trhání na fyzickém Chromecastu 3 řeší cílené úpravy níže; výsledek musí ověřit uživatel na zařízení. Níže uvedené starší poznámky „bez nasazení“ popisují stav v době příslušné zdrojové úpravy a jsou tímto vydáním překonané.
 
