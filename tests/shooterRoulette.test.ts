@@ -208,7 +208,7 @@ test('Ruleta: předčasný druhý hod zachová první body a čeká na čistý t
   assert.equal(view().game?.current.length,1); assert.equal(view().state?.points[0],1);
   store.feedShooterFromBoard(frame()); store.resumeShooterClock(); advance(SHOOTER_DRAW_MS);
   store.feedShooterFromBoard(frame([makeDart(view().state!.target!,1)]));
-  assert.equal(view().game?.current.length,2); assert.equal(view().state?.points[0],2);
+  assert.equal(view().game?.current.length,2); assert.equal(view().state?.points[0],3); // Single 1 + vnější BULL 2.
 });
 
 test('Ruleta: dva nové hody v jednom snapshotu nepřeskočí další losování', () => {
@@ -254,7 +254,7 @@ test('Opravený fyzický tah se předá i po předčasném hodu během dalšího
   assert.equal(view().game?.current.length,2);
   store.feedShooterFromBoard(frame()); store.resumeShooterClock(); advance(SHOOTER_DRAW_MS);
   store.feedShooterFromBoard(frame([makeDart(view().state!.target!,1)]));
-  assert.equal(view().state?.current,1); assert.equal(view().state?.points[0],2);
+  assert.equal(view().state?.current,1); assert.equal(view().state?.points[0],3); // Vnější BULL 2 + single 1 po opravě první šipky.
 });
 
 test('Pauza, odpojení a konec hry zruší losování bez pozdějšího timeoutu', () => {

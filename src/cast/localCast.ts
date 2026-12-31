@@ -14,8 +14,11 @@ import { onCelebrate } from '../effects/confetti.ts';
 import { getActiveEffect, subscribeEffect } from '../effects/effects.ts';
 import type { ActiveEffect } from '../effects/effects.ts';
 import { setTelevisionAudioOutput } from '../caller/televisionAudio.ts';
+import { televisionAudioWarmup as audioWarmup } from './audioWarmup.ts';
+import { NativeAudioTransport } from './nativeAudio.ts';
+import type { NativeAudioReply } from './nativeAudio.ts';
 
-interface Television { id: string; name: string }
+interface Television { id: string; name: string; receiverVersion?:string; audioCache?: boolean }
 interface ConnectedTelevision extends Television { certificate: string }
 interface CastUi {
   remembered?: ConnectedTelevision;
@@ -108,7 +111,9 @@ async function publish() {
   pending = false;
   const current = attempt;
   if (!current) return;
-  const json = JSON.stringify(snapshot());
+  const display = snapshot();
+  audioWarmup.update(display);
+  const json = JSON.stringify(display);
   if (previous?.attempt === current && previous.json === json) return;
   inFlight = true;
   try {
@@ -122,6 +127,7 @@ async function publish() {
 }
 
 function endAttempt() {
+  audioWarmup.stop();
   setTelevisionAudioOutput();
   attempt = undefined;
   previous = undefined;
@@ -186,9 +192,14 @@ export async function connectTelevision(television: Television, certificate?: st
     if (attempt !== current) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(connected)); } catch { /* Spojení funguje i bez uložení. */ }
     update({ remembered: connected, connected, busy: undefined, devices: undefined });
+    const audio = new NativeAudioTransport(
+      request => invoke<NativeAudioReply>('cast_audio', { attempt: current, request }),
+      id => { void invoke('cast_audio_cancel', { attempt: current, id }).catch(() => {}); },
+    );
     setTelevisionAudioOutput({
-      play: request => invoke<boolean>('cast_audio', { attempt: current, request }),
-      cancel: id => { void invoke('cast_audio_cancel', { attempt: current, id }).catch(() => {}); },
+      play: request => audio.play(request),
+      ...(connected.audioCache ? { prepare: (request: import('./audioProtocol.ts').TvAudioRequest) => audio.play({ ...request, preload: true }) } : {}),
+      cancel: id => audio.cancel(id),
     });
     schedule();
   } catch (error) {

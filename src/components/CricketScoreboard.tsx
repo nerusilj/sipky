@@ -16,9 +16,9 @@ function CricketMarks({ count }: { count: number }) {
 
 export function CricketScoreboard({ score, readOnly }: { score: ReturnType<typeof cricketScore>; readOnly?: boolean }) {
   return <div className="cricket-table-scroll card" tabIndex={readOnly ? undefined : 0} role="region" aria-label="Tabulka Cricketu">
-    <table className="cricket-table" style={readOnly ? undefined : { minWidth: 82 + score.players.length * 190 }}>
+    <table className="cricket-table" style={readOnly ? undefined : { minWidth: `calc(var(--game-cricket-target-width, 128px) + ${score.players.length * 190}px)` }}>
       <thead><tr>
-        <th scope="col" className="cricket-target-heading"><span>Číslo</span></th>
+        <th scope="col" className="cricket-target-heading" aria-label="Cílová čísla" />
         {score.players.map(({ player, points, legsWon, darts, mpr }, i) => {
           const active = i === score.active;
           return <th key={player.id} scope="col" className={active ? 'cricket-active' : ''} aria-current={active ? 'true' : undefined}>
@@ -38,7 +38,9 @@ export function CricketScoreboard({ score, readOnly }: { score: ReturnType<typeo
       <tbody>{(score.targets ?? CRICKET_TARGETS).map((target, row) => {
         const closed = score.players.every(({ marks }) => marks[row] === 3);
         return <tr key={row} className={closed ? 'cricket-target-closed' : ''}>
-          <th scope="row" aria-label={target === null ? `Skryté číslo ${row + 1}` : undefined} title={closed ? 'Zavřeno všemi hráči' : target === null ? 'Číslo odhalíte zásahem' : undefined}>{target === null ? '?' : target === 25 ? 'BULL' : target}</th>
+          <th scope="row" aria-label={target === null ? `Skryté číslo ${row + 1}` : undefined} title={closed ? 'Zavřeno všemi hráči' : target === null ? 'Číslo odhalíte zásahem' : undefined}>
+            <span className="cricket-target-label"><span>{target === null ? '?' : target === 25 ? 'BULL' : target}</span></span>
+          </th>
           {score.players.map(({ player, marks }, i) => <td key={player.id} className={i === score.active ? 'cricket-active' : ''}>
             <CricketMarks count={marks[row]} />
           </td>)}

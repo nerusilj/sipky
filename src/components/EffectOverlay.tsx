@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
+import { memo, useEffect } from 'react';
 import { EFFECTS } from '../effects/effectRules.ts';
 import type { EffectRule } from '../effects/effectRules.ts';
-import BoardSectors from './BoardSectors.tsx';
-import BeerNumber from './BeerNumber.tsx';
+import BoardSectors, { prepareBoardSectors } from './BoardSectors.tsx';
+import BeerNumber, { preloadBeerNumbers } from './BeerNumber.tsx';
 import { dismissEffect, effectDurationMs, useActiveEffect } from '../effects/effects.ts';
 import type { ActiveEffect } from '../effects/effects.ts';
 
@@ -16,15 +17,24 @@ const CONFETTI = Array.from({ length: 56 }, (_, i) => {
     '--rot': `${(i * 97) % 720 - 360}deg`, '--delay': `${(i % 7) * 40}ms`, '--color': COLORS[i % COLORS.length],
   } as CSSProperties;
 });
+const confetti = CONFETTI.map((style, i) => <i key={i} style={style} />);
+const tvConfetti = confetti.slice(0, 18);
+const rings = <div className="effect-rings" aria-hidden="true"><span /><span /><span /></div>;
 
-// Efekt přes celou obrazovku; kliknutím se zavře dřív.
-export default function EffectOverlay() {
-  return <EffectVisual active={useActiveEffect()} onDismiss={dismissEffect} />;
+function prepareEffectArt() {
+  preloadBeerNumbers();
+  prepareBoardSectors(EFFECTS.ambrozovina.highlight);
 }
 
-export function EffectVisual({ active, onDismiss, lightweight = false }: {
+// Efekt přes celou obrazovku; kliknutím se zavře dřív.
+export default memo(function EffectOverlay() {
+  return <EffectVisual active={useActiveEffect()} onDismiss={dismissEffect} />;
+});
+
+export const EffectVisual = memo(function EffectVisual({ active, onDismiss, lightweight = false }: {
   active?: ActiveEffect; onDismiss?: () => void; lightweight?: boolean;
 }) {
+  useEffect(prepareEffectArt, []);
   if (!active) return null;
   const effect: EffectRule = EFFECTS[active.id];
   const className = `effect-overlay${lightweight ? ' effect-overlay--tv' : ''}`;
@@ -41,9 +51,9 @@ export function EffectVisual({ active, onDismiss, lightweight = false }: {
     </div>
   </div>;
   return <div key={active.key} className={className} role="alert" onClick={onDismiss}>
-    {!lightweight && <div className="effect-rings" aria-hidden="true"><span /><span /><span /></div>}
-    <div className="effect-confetti" aria-hidden="true">{(lightweight ? CONFETTI.slice(0, 18) : CONFETTI).map((style, i) => <i key={i} style={style} />)}</div>
+    {!lightweight && rings}
+    <div className="effect-confetti" aria-hidden="true">{lightweight ? tvConfetti : confetti}</div>
     <div className="effect-text" aria-label={`${effect.title} ${effect.subtitle}`}><strong>{effect.title}</strong>
       {effect.highlight ? <BoardSectors highlight={effect.highlight} /> : <span>{effect.subtitle}</span>}</div>
   </div>;
-}
+});

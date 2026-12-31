@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Recorder, sessionName, MAX_PENDING_LINES } from '../src/inspector/recorder.ts';
 import { captureMessage } from '../src/autodarts/envelope.ts';
+import { setImmediate as turn } from 'node:timers/promises';
 
 function fakeDisk() {
   const writes: { session: string; lines: string }[] = [];
@@ -83,4 +84,33 @@ test('plná fronta při dlouhé chybě disku přičítá ztracené řádky míst
   for (let i = 0; i < MAX_PENDING_LINES + 5; i++) recorder.meta('x');
   assert.equal(recorder.get().pending, MAX_PENDING_LINES);
   assert.equal(recorder.get().lost, 5);
+});
+
+test('závěrečný drain počká na rozpracovaný zápis a uloží všechny dávky i závěr', async () => {
+  let release!: () => void;
+  const batches: string[] = [];
+  const recorder = new Recorder(async (_session, lines) => {
+    batches.push(lines);
+    if (batches.length === 1) await new Promise<void>(resolve => { release = resolve; });
+    return 'isolated.jsonl';
+  });
+  for (let i = 0; i < 4501; i++) recorder.meta('input', { index: i });
+  void recorder.flush(); recorder.meta('app-close');
+  let completed = false;
+  const closing = recorder.drain().then(() => { completed = true; });
+  await turn(); assert.equal(completed, false); assert.equal(batches.length, 1);
+  release(); await closing;
+  assert.deepEqual(batches.map(batch => batch.trimEnd().split('\n').length), [2000, 2000, 502]);
+  const rows = batches.join('').trimEnd().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(rows.slice(0, -1).map(row => row.index), Array.from({ length: 4501 }, (_, i) => i));
+  assert.equal(rows.at(-1).meta, 'app-close'); assert.equal(recorder.get().pending, 0);
+});
+
+test('drain odmítne chybu a po opakování nezduplikuje potvrzené řádky', async () => {
+  const disk = fakeDisk(), recorder = new Recorder(disk.write);
+  recorder.meta('last'); disk.fail(true);
+  await assert.rejects(recorder.drain(), /Disk je plný/);
+  assert.equal(recorder.get().pending, 1); assert.equal(disk.writes.length, 0);
+  disk.fail(false); await recorder.drain();
+  assert.equal(disk.writes.length, 1); assert.equal(recorder.get().pending, 0);
 });

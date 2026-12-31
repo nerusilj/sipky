@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import PlayerName from '../components/PlayerName.tsx';
@@ -30,6 +30,7 @@ import tvWordmark from './tv-wordmark.png';
 import { ReceiverAudio } from './receiverAudio.ts';
 import { readTvAudioMessage } from './audioProtocol.ts';
 import { ShooterReceiverPresentation } from './shooterReceiverPresentation.ts';
+import { sameDisplayValue, sameTvDisplay } from './displayFrame.ts';
 import '../styles.css';
 import './receiver.css';
 import '../shooter.css';
@@ -65,7 +66,7 @@ function AutodartsStatus({ status }: { status: BoardStatusDisplay }) {
   </div>;
 }
 
-function TvBrand() {
+const TvBrand = memo(function TvBrand() {
   return <span className="tv-brand">
     <img src={tvWordmark} alt="Šipky TV" />
     <svg viewBox="0 0 72 68" fill="none" stroke="currentColor" strokeWidth="4.5"
@@ -74,7 +75,17 @@ function TvBrand() {
       <path d="M36 50v12M23 62h26" />
     </svg>
   </span>;
-}
+});
+
+// Síť posílá nové JSON objekty i při změně pouhého stavu terče. Na TV
+// proto porovnáváme malé obsahové projekce; desktopové komponenty se nemění.
+const TvDartboard = memo(Dartboard, (a, b) => a.target === b.target && sameDisplayValue(a.darts, b.darts));
+const TvX01PlayerCard = memo(X01PlayerCard, (a, b) => sameDisplayValue(a.score, b.score));
+const TvCricketScoreboard = memo(CricketScoreboard, (a, b) => a.readOnly === b.readOnly && sameDisplayValue(a.score, b.score));
+const TvKillerScoreboard = memo(KillerScoreboard, (a, b) => a.readOnly === b.readOnly && a.pending === b.pending
+  && sameDisplayValue(a.score, b.score) && sameDisplayValue(a.result, b.result));
+const TvConfetti = memo(Confetti);
+const TvEffectVisual = memo(EffectVisual);
 
 type X01PlayersDisplay = Extract<NonNullable<CastSnapshot['game']>, { mode: 'x01' }>['players'];
 
@@ -84,7 +95,10 @@ function X01Players({ players }: { players: X01PlayersDisplay }) {
   useEffect(() => {
     const node = viewport.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
+    const measure = () => {
+      const width = node.clientWidth, height = node.clientHeight;
+      setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -99,7 +113,7 @@ function X01Players({ players }: { players: X01PlayersDisplay }) {
   } as CSSProperties;
   return <div className="tv-player-viewport" ref={viewport}>
     <div className="game-players tv-players" style={style}>
-      {players.map(score => <X01PlayerCard key={score.player.id} score={score} />)}
+      {players.map(score => <TvX01PlayerCard key={score.player.id} score={score} />)}
     </div>
   </div>;
 }
@@ -130,8 +144,8 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
       <KillerVisit darts={game.darts} result={game.result} readOnly /><div className="tv-header-status"><TvBrand />{autodarts}</div>
     </div>
     {game.score.winner !== undefined && <Winner player={game.score.players[game.score.winner].player} />}
-    <div className={`killer-workspace${snapshot.boardVisible && game.score.winner === undefined ? ' has-killer-side' : ''}`}><KillerScoreboard score={game.score} result={game.result} readOnly />
-      {snapshot.boardVisible && game.score.winner === undefined && <aside className="tv-board" aria-label="Živý terč"><Dartboard darts={game.darts} /></aside>}
+    <div className={`killer-workspace${snapshot.boardVisible && game.score.winner === undefined ? ' has-killer-side' : ''}`}><TvKillerScoreboard score={game.score} result={game.result} readOnly />
+      {snapshot.boardVisible && game.score.winner === undefined && <aside className="tv-board" aria-label="Živý terč"><TvDartboard darts={game.darts} /></aside>}
     </div>
   </main>;
 
@@ -162,12 +176,14 @@ function Scoreboard({ snapshot }: { snapshot?: CastSnapshot }) {
       : <>
         {winner && <Winner player={winner} />}
         <div className="tv-workspace" data-player-count={x01 ? game.players.length : game.score.players.length}>
-          {x01 ? <X01Players players={game.players} /> : <CricketScoreboard score={game.score} readOnly />}
-          {liveBoard && <aside className="tv-board" aria-label="Živý terč"><Dartboard darts={game.darts} /></aside>}
+          {x01 ? <X01Players players={game.players} /> : <TvCricketScoreboard score={game.score} readOnly />}
+          {liveBoard && <aside className="tv-board" aria-label="Živý terč"><TvDartboard darts={game.darts} /></aside>}
         </div>
       </>}
   </main>;
 }
+
+const TvScoreboard = memo(Scoreboard, (a, b) => sameTvDisplay(a.snapshot, b.snapshot));
 
 function Receiver() {
   const [snapshot, setSnapshot] = useState<CastSnapshot>();
@@ -218,7 +234,7 @@ function Receiver() {
           }
           celebration = nextCelebration;
           active = senderId;
-          audio.prepare();
+          if (message.snapshot.game?.mode === 'shooter') audio.prepare();
           if (message.snapshot.game?.mode === 'shooter') {
             setSnapshot({ ...message.snapshot, game: shooterPresentation.receive(message.snapshot.game, Date.now()) });
           } else { shooterPresentation.reset(); setSnapshot(message.snapshot); }
@@ -231,7 +247,7 @@ function Receiver() {
         }
       }
       try {
-        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq, audio: 1 });
+        context.sendCustomMessage(CAST_NAMESPACE, senderId, { v: CAST_PROTOCOL, type: 'received', seq: message.seq, audio: 1, audioCache: 1, receiverVersion: document.querySelector<HTMLMetaElement>('meta[name="sipky-tv-version"]')?.content });
       } catch { /* Odesílač může mezitím opustit relaci. */ }
     });
     context.addEventListener(framework.system.EventType.SENDER_DISCONNECTED, ({ senderId }) => {
@@ -247,16 +263,16 @@ function Receiver() {
       disableIdleTimeout: true,
       customNamespaces: { [CAST_NAMESPACE]: framework.system.MessageType.JSON },
     });
-    return () => { audio.stop(); clearTimeout(effectTimer); };
+    return () => { audio.dispose(); clearTimeout(effectTimer); };
   }, []);
   return <>
     <div className={snapshot?.game ? 'tv-display' : 'tv-display tv-display--idle'}>
       <div className="tv-stage game-screen" style={{ transform: `translate(-50%, -50%) scale(${viewport.scale})` }}>
-        <Scoreboard snapshot={snapshot} />
+        <TvScoreboard snapshot={snapshot} />
       </div>
     </div>
-    <Confetti />
-    <EffectVisual active={effect} lightweight />
+    <TvConfetti lightweight />
+    <TvEffectVisual active={effect} lightweight />
   </>;
 }
 

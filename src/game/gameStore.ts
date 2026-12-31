@@ -51,9 +51,10 @@ const botRunner = new BotRunner(() => {
 }, () => { if (snapshot.game) completeVisit(snapshot.game); });
 
 function set(game: X01Game | undefined, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : boardInput.hasManualInput ? 'manual' : 'unknown'): void {
-  matchArchives.x01.capture(game, origin);
   const before = snapshot.state;
-  snapshot = game ? { game, state: deriveState(game), boardPhase: boardInput.phase, boardNotice: boardInput.notice, completing: completionStage, botPaused: botRunner.paused, bullOffResultOpen } : {};
+  const state = game ? deriveState(game) : undefined;
+  matchArchives.x01.capture(game, origin, { x01: state });
+  snapshot = game ? { game, state, boardPhase: boardInput.phase, boardNotice: boardInput.notice, completing: completionStage, botPaused: botRunner.paused, bullOffResultOpen } : {};
   listeners.forEach(listener => listener());
   botRunner.sync();
   // Oslava patří zavírací šipce, nikoli pozdějšímu potvrzení vytažením.

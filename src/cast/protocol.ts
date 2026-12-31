@@ -10,7 +10,7 @@ import type { BoardStatusDisplay } from '../autodarts/boardStatus.ts';
 import { EFFECT_IDS } from '../effects/effectRules.ts';
 import type { ActiveEffect } from '../effects/effects.ts';
 import type { ShooterState } from '../game/shooter.ts';
-import { shooterDartPoints, shooterHit, shooterRandomSeconds, shooterVariant, validShooterSettings } from '../game/shooter.ts';
+import { shooterDartPoints, shooterHit, shooterMultipliers, shooterRandomSeconds, shooterVariant, validShooterSettings } from '../game/shooter.ts';
 import { shooterScore } from '../game/shooterPresentation.ts';
 import type { ShooterClock } from '../game/shooterStore.ts';
 import { SHOOTER_DRAW_MS, SHOOTER_DRAW_REVEAL_MS } from '../game/shooterDraw.ts';
@@ -149,6 +149,7 @@ function validShooterDisplay(game: ReturnType<typeof shooterDisplay>): boolean {
     if (!Array.isArray(values) || values.length !== score.players.length || !values.every(n => Number.isSafeInteger(n) && n >= 0)) return false;
   }
   if (shooterVariant(game.settings) !== shooterVariant(score.settings) || game.settings.finish !== score.settings.finish
+    || shooterMultipliers(game.settings) !== shooterMultipliers(score.settings)
     || game.settings.rounds !== score.settings.rounds || game.settings.seconds !== score.settings.seconds
     || game.round !== score.round || score.target !== undefined && score.target !== score.targets[score.visit.length]
     || shooterVariant(game.settings) === 'classic' && !score.targets.every(n => n === score.targets[0])
@@ -156,7 +157,7 @@ function validShooterDisplay(game: ReturnType<typeof shooterDisplay>): boolean {
     || score.visitResult.points !== score.visit.reduce((sum, dart, i) => sum + shooterDartPoints(dart, score.targets[i], score.settings), 0)) return false;
   // Původní snapshot bez hitCounts měl jediný bod za zásah.
   if (score.hitCounts === undefined) {
-    if (shooterVariant(game.settings) !== 'dart') return false;
+    if (shooterVariant(game.settings) !== 'dart' || shooterMultipliers(game.settings)) return false;
   } else if (!Array.isArray(score.hitCounts) || score.hitCounts.length !== score.players.length
     || !score.hitCounts.every((n, i) => Number.isSafeInteger(n) && n >= 0 && n <= score.attempts[i] && n <= score.dartsThrown[i])) return false;
   if (score.dartsThrown.some((n, i) => n > score.attempts[i])) return false;

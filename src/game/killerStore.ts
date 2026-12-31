@@ -38,8 +38,8 @@ const bot = new BotRunner(() => {
 }, () => { if (snapshot.game) finish(snapshot.game); });
 
 function set(game?: KillerGame, origin: 'board' | 'manual' | 'bot' | 'unknown' = snapshot.state?.players[snapshot.state.current]?.bot ? 'bot' : board.hasManualInput ? 'manual' : 'unknown') {
-  matchArchives.killer.capture(game, origin);
   const before = snapshot.state, state = game ? deriveKiller(game) : undefined;
+  matchArchives.killer.capture(game, origin, { killer: state });
   snapshot = game ? { game, state, boardPhase: board.phase, boardNotice: board.notice, completing: stage, botPaused: bot.paused } : {};
   listeners.forEach(listener => listener()); bot.sync();
   if (state?.winner === undefined && state?.visitResult.checkout && before && before.players === state.players

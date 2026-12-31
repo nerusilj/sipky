@@ -156,7 +156,7 @@ test('Shooter Klasický: závod lze vyhrát překročením 15 bodů, další fyz
 test('Shooter: starší sestavy a hry zachovají nový cíl po každé šipce', () => {
   const old = { finish: 'rounds', rounds: 10, seconds: 0 } as const;
   const setup = parseShooterSetup(JSON.stringify({ settings: old, playerIds: ['A', 'A', 'B'], randomOrder: false }));
-  assert.deepEqual(setup, { settings: { ...old, variant: 'dart', roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false }, playerIds: ['A', 'B'], randomOrder: false });
+  assert.deepEqual(setup, { settings: { ...old, variant: 'dart', multipliers: true, roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false }, playerIds: ['A', 'B'], randomOrder: false });
   const game = createShooter(old, players, 13);
   assert.deepEqual(deriveShooter(game).targets, shooterTargets(13, 0));
   assert.equal(shooterDartPoints(makeDart(20, 3), 20, game.settings), 1);
@@ -169,13 +169,13 @@ test('Shooter: starší sestavy a hry zachovají nový cíl po každé šipce', 
   }
 });
 
-test('Shooter boti: Klasický cílí triple a vnitřní BULL, původní varianta single', () => {
+test('Shooter boti: násobky cílí triple a vnitřní BULL, bez násobků single', () => {
   const game = createShooter(classic, players, bullSeed);
   assert.deepEqual(shooterBotTarget(deriveShooter(game)), makeDart(25, 2));
   const next = commitShooterVisit(commitShooterVisit(game));
   const state = deriveShooter(next);
   assert.deepEqual(shooterBotTarget(state), makeDart(state.target!, 3));
-  const dart = deriveShooter(createShooter({ ...classic, variant: 'dart' }, players, 1));
+  const dart = deriveShooter(createShooter({ ...classic, variant: 'dart', multipliers: false }, players, 1));
   assert.deepEqual(shooterBotTarget(dart), makeDart(dart.target!, 1));
 });
 

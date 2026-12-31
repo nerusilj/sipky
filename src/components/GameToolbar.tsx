@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { DartIcon, FocusPlayerIcon, RowsIcon, SettingsIcon, SoundIcon, StatsIcon, TilesIcon } from './Icons.tsx';
 import Toggle from './Toggle.tsx';
+import TelevisionSoundControl from './TelevisionSoundControl.tsx';
 import { setBoardVisible, setCallerEnabled, setEffectsEnabled, setGameView, setSoundEnabled, useAutodartsEnabled, useBoardVisible, useCallerEnabled, useEffectsEnabled, useGameView, useSoundEnabled } from '../settings.ts';
 
 function ToolMenu({ label, icon, children, className = '' }: { label: string; icon: ReactNode; children: ReactNode; className?: string }) {
@@ -53,6 +54,7 @@ export default function GameToolbar({ onStatistics, onSettings, fullscreenButton
       <span className="tool-menu-label">Hlas a efekty</span>
       <Toggle checked={sound && caller} disabled={!sound} onChange={setCallerEnabled}>Hlasatel</Toggle>
       <Toggle checked={effects} onChange={setEffectsEnabled}>Zábavné efekty</Toggle>
+      <TelevisionSoundControl />
       <div className="tool-divider" />
       <button className="ui-button text-button tool-menu-action" onClick={onSettings}><SettingsIcon size={18} />Nastavení aplikace</button>
     </ToolMenu>

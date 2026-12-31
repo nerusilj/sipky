@@ -9,7 +9,7 @@ import type { Ref } from 'react';
 import { PencilIcon, PlayersIcon, PlusIcon, SearchIcon, TrashIcon, StatsIcon } from '../components/Icons.tsx';
 import { FINISHING_DOUBLES, MAX_NAME_LENGTH, nameError } from '../players/playerList.ts';
 import type { Player } from '../players/playerList.ts';
-import { changePlayerProfile, createPlayer, deletePlayer, usePlayers } from '../players/players.ts';
+import { changePlayerProfile, createPlayer, deletePlayer, usePlayers,reloadPlayers } from '../players/players.ts';
 
 export default function PlayersPage({ onStatistics }: { onStatistics?: (playerId: string) => void }) {
   const { loaded, readOnly, players, error } = usePlayers();
@@ -39,7 +39,7 @@ export default function PlayersPage({ onStatistics }: { onStatistics?: (playerId
     <div className="page-heading"><div><h1>Hráči <span className="roster-count">{players.length}</span></h1><p>Vyberte hráči avatar nebo iniciály. Ve hře ho poznáte na první pohled.</p></div>
       <button className={`ui-button roster-add ${addOpen ? '' : 'primary'}`} aria-expanded={addOpen} aria-controls="create-player-panel" onClick={() => setAddOpen(open => !open)} disabled={!loaded || readOnly}><PlusIcon size={18} />Přidat hráče</button>
     </div>
-    {error && <InlineNotice tone="error" className="page-notice">{error}</InlineNotice>}
+    {error && <InlineNotice tone="error" className="page-notice">{error} Obnova zálohy je v Nastavení → Záloha hráčů a nastavení. <button className="ui-button secondary" disabled={!loaded} onClick={()=>void reloadPlayers().catch(()=>{})}>Znovu načíst hráče</button></InlineNotice>}
     {addOpen && <form id="create-player-panel" className="settings-card card add-player profile-form" aria-labelledby="add-title" onSubmit={event => { event.preventDefault(); add(); }}>
       <h2 id="add-title">Přidat hráče</h2>
       <div className="profile-fields"><PlayerAvatar player={{ name: name || 'Hráč', avatarColor: color, avatarId }} size={56} />

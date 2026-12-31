@@ -37,6 +37,8 @@ Základ pravidel odpovídá [Cricketu v dokumentaci Autodarts](https://docs.auto
 
 ## Ovládání
 
+Levý seznam cílových čísel včetně BULLu používá po upřesnění 31. 12. 2026 písmo 52 px na desktopu, 48 px v okně vysokém nejvýše 740 px a 80 jednotek TV plochy. Podbarvení vyplňuje celou výšku řádku na desktopu i TV. Stejný vzhled mají Low a skrytá čísla `?`. Nápis Číslo je odstraněný. Změna zatím není ve vydaných balíčcích ani veřejném TV receiveru; aktuální stav a ověření jsou v `PREDANI.md`.
+
 Oranžový sloupec označuje aktivního hráče. Značky /, X a zakroužkované X znamenají jeden, dva a tři zásahy. Společně zavřené řádky jsou ztlumené. Horní pruh obsahuje aktuální šipky a počet platných zásahů; při bodování navíc ukáže i získané body.
 
 - Klávesnice se zapíná spodní ikonou. Zůstane otevřená i při střídání hráčů a nahradí zobrazený terč.

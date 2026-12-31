@@ -95,7 +95,15 @@ export function removePlayer(players: readonly Player[], id: string): Player[] {
   return players.filter(player => player.id !== id);
 }
 
-// Načtení ze souboru: neplatné položky a duplicitní id se přeskočí, nic dalšího se nemění.
+// Store nesmí po ztrátovém čtení přepsat původní soubor.
+export function inspectPlayers(json: string): { players: Player[]; rejected: number } {
+  const value: unknown = JSON.parse(json);
+  if (!Array.isArray(value)) throw new Error('Seznam hráčů není pole JSON.');
+  const players = parsePlayers(json);
+  return { players, rejected: value.length - players.length };
+}
+
+// Tolerantní převod pro náhled / kompatibilitu. Pro povolení zápisu použít inspectPlayers.
 export function parsePlayers(json: string): Player[] {
   let value: unknown;
   try { value = JSON.parse(json); } catch { return []; }

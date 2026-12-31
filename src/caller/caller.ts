@@ -16,7 +16,7 @@ import type { TelevisionPlayback } from './televisionAudio.ts';
 
 export interface AnnouncedVisit { at: number; darts: Dart[]; total: number; effect?: string }
 export interface CallerSnapshot { playing?: string; sequence: boolean; error?: string; log: readonly AnnouncedVisit[] }
-interface Sound { url: string; label: string; finished?: () => void; valid?: () => boolean; player?: boolean; target?: boolean; durationMs?: number }
+interface Sound { url: string; label: string; finished?: () => void; cancelled?: Promise<void>; valid?: () => boolean; speech?: boolean; player?: boolean; target?: boolean; durationMs?: number }
 
 const LOG_SIZE = 20;
 
@@ -52,6 +52,9 @@ class Caller {
   private targetRevision = 0;
   private playingTarget = false;
   private currentTarget?: Sound;
+  private currentSound?: Sound;
+  private speechRevision = 0;
+  private readonly pendingPlayers = new Set<() => void>();
 
   get = () => this.snapshot;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -60,7 +63,9 @@ class Caller {
   handle(event: BoardEvent, speak: boolean, effect?: string): Promise<void> {
     if (event.kind !== 'visit') return Promise.resolve();
     this.update({ log: [{ at: Date.now(), darts: event.darts, total: event.total, effect }, ...this.snapshot.log].slice(0, LOG_SIZE) });
-    return speak ? this.enqueue({ url: scoreSoundUrl(event.total, getCallerVoice()), label: String(event.total) }) : Promise.resolve();
+    const revision = this.speechRevision, voice = getCallerVoice();
+    return speak && isCallerEnabled() ? this.enqueue({ url: scoreSoundUrl(event.total, voice), label: String(event.total), speech: true,
+      valid: () => revision === this.speechRevision && voice === getCallerVoice() && isCallerEnabled() }) : Promise.resolve();
   }
 
   // Hláška efektu do fronty (zazní před případným součtem).
@@ -90,6 +95,13 @@ class Caller {
 
   // Bez jména přehraje pouze úvod hry; boti se k terči nevolají.
   async enqueuePlayer(name: string | undefined, stillCurrent: () => boolean, gameStart = false): Promise<void> {
+    let cancel!: () => void;
+    const cancelled = new Promise<void>(resolve => { cancel = resolve; this.pendingPlayers.add(cancel); });
+    try { await Promise.race([this.preparePlayer(name, stillCurrent, gameStart), cancelled]); }
+    finally { this.pendingPlayers.delete(cancel); }
+  }
+
+  private async preparePlayer(name: string | undefined, stillCurrent: () => boolean, gameStart: boolean): Promise<void> {
     const revision = this.playerRevision, voice = getCallerVoice();
     const valid = () => revision === this.playerRevision && voice === getCallerVoice() && isSoundEnabled() && isCallerEnabled() && stillCurrent();
     if (!valid()) return;
@@ -104,10 +116,28 @@ class Caller {
 
   cancelPlayer(): void {
     this.playerRevision++;
+    for (const cancel of this.pendingPlayers) cancel();
+    this.pendingPlayers.clear();
     for (let index = this.queue.length - 1; index >= 0; index--) {
       if (this.queue[index].player) this.queue.splice(index, 1)[0].finished?.();
     }
+    if (this.currentSound?.player) this.currentSound.finished?.();
     if (this.playingPlayer) { this.television?.cancel(); this.television = undefined; this.audio?.pause(); this.audio = undefined; this.playingPlayer = false; this.update({ playing: undefined }); }
+  }
+
+  cancelSpeech(): void {
+    this.speechRevision++;
+    this.cancelPlayer(); this.cancelShooterTarget(); this.stopSequence?.();
+    for (let index = this.queue.length - 1; index >= 0; index--) {
+      if (this.queue[index].speech) this.queue.splice(index, 1)[0].finished?.();
+    }
+    if (this.currentSound?.speech) {
+      this.playbackRevision++;
+      this.currentSound.finished?.();
+      this.television?.cancel(); this.television = undefined;
+      this.audio?.pause(); this.audio = undefined;
+      this.update({ playing: undefined });
+    }
   }
 
   play(total: number, voice: VoiceId = getCallerVoice()): Promise<void> {
@@ -145,12 +175,15 @@ class Caller {
     this.television?.cancel(); this.television = undefined;
     this.stopSequence?.();
     this.queue.splice(0).forEach(sound => sound.finished?.());
+    this.currentSound?.finished?.();
   }
 
   private enqueue(sound: Sound): Promise<void> {
     if (!isSoundEnabled()) return Promise.resolve();
     return new Promise(resolve => {
-      this.queue.push({ ...sound, finished: resolve });
+      let cancel!: () => void;
+      const cancelled = new Promise<void>(done => { cancel = done; });
+      this.queue.push({ ...sound, speech: sound.speech || sound.player || sound.target, cancelled, finished: () => { cancel(); resolve(); } });
       if (!this.draining) void this.drain();
     });
   }
@@ -159,10 +192,11 @@ class Caller {
     this.draining = true;
     while (this.queue.length) {
       const sound = this.queue.shift()!;
+      this.currentSound = sound;
       if (sound.target) this.currentTarget = sound;
-      try { if (!sound.valid || sound.valid()) await this.playSound(sound); }
+      try { if (!sound.valid || sound.valid()) await Promise.race([this.playSound(sound), sound.cancelled]); }
       catch { this.update({ error: `Nahrávku ${sound.label} nelze přehrát.` }); }
-      finally { if (this.currentTarget === sound) this.currentTarget = undefined; sound.finished?.(); }
+      finally { if (this.currentTarget === sound) this.currentTarget = undefined; if (this.currentSound === sound) this.currentSound = undefined; sound.finished?.(); }
     }
     this.draining = false;
   }
@@ -233,8 +267,8 @@ subscribeSoundEnabled(enabled => {
     checkoutSound.stop();
   }
 });
-subscribeCallerEnabled(enabled => { if (!enabled) caller.cancelShooterTarget(); });
-subscribeCallerVoice(() => caller.cancelShooterTarget());
+subscribeCallerEnabled(enabled => { if (!enabled) caller.cancelSpeech(); });
+subscribeCallerVoice(() => caller.cancelSpeech());
 export function useCaller(): CallerSnapshot {
   return useSyncExternalStore(caller.subscribe, caller.get);
 }

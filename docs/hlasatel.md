@@ -2,6 +2,14 @@
 
 Jediným enginem je **Supertonic 3**. Hlasy **Eliška (F1)** a **Martin (M1)** sdílejí ONNX model; liší se pouze hlasovým profilem. Eliška je výchozí i při načtení již neexistující volby hlasu. Čísla, efekty i dynamická jména mají konzistentní hlas. Žádný účet, API klíč ani síť při hraní nejsou potřeba.
 
+## Optimalizace kopií hlasů pro TV (30. 12. 2026, pouze zdroje)
+
+Původní mono PCM16 / 44,1kHz WAV zůstávají zachované. Při exportu TV kopií a přenosu dynamických jmen na TV se odstraňuje pouze přesné digitální ticho na okrajích s 80ms rezervou; každý nenulový vzorek a vnitřní pauza zůstává. Katalog 368 statických hlasů se tím zmenší z **57 769 898 na 45 469 948 B (−21,29 %)**. Časované efekty, místní blob jména a existující zvukové doplňky / balíčky se nemění. Podrobný [audit a zásady TV zvuku](tv-audio-best-practices.md). Nová aplikace / TV balíček zatím nebyly sestavené ani nasazené.
+
+Příprava pro TV nyní sdílí převod stejného živého blobu a tiše přednačítá jména vybrané sestavy (nejvýše osm, bez botů) spolu s malou sadou efektů / úvodu / BULLu. Změna hlasu / sestavy ruší starou přípravu; nic se při ní nepřehraje a nejde o další syntézní engine. Nový receiver potvrzuje uložený obsah, takže nativní odesílač při opakování jména pošle jen krátký klíč. Po vyřazení cache se celý WAV automaticky obnoví jednou; nová relace začne plným přenosem. Starší receiver zachovává původní cestu. Obě nové strany je pro tuto úsporu potřeba v budoucnu vydat; nyní na pokyn uživatele bez buildu. [Podrobnosti a ověření](tv-audio-best-practices.md).
+
+Od zdrojové úpravy **31. 12. 2026** se při opakování připraveného jména nekopíruje celý WAV ani z JavaScriptu do Rustu: první požadavek uloží data pod nativní identitou, další posílají krátký klíč. Rust sdílí data / hash přes Arc v LRU 64 / 8 MiB Base64 dat; po vyřazení se záznam jednou obnoví ještě před odesláním zvuku na TV. Běžná chyba přehrání ani přerušené IPC nesmí vyvolat nové přehrání. Časovaný původní WAV zůstává vlastní variantou. Nová cache spotřebuje omezenou paměť PC navíc; úspora sondy **99,85 % velikosti opakovaných JSON argumentů** není údaj o zrychlení TV. Bez buildu / nasazení; podrobnosti a doklady v [zásadách TV zvuku](tv-audio-best-practices.md).
+
 ## Poslechové návrhy elektronického hlasu (19. 12. 2026)
 
 Na žádost uživatele připravené tři samostatné návrhy nad existujícími nahrávkami Martina: jemně elektronický, bzučivý podobný elektrolarynxu a hlubší robot. Jde o návrh zvukové barvy, nikoli věrnou simulaci zdravotnického přístroje. Každý obsahuje „Hra začíná!“, 60, 100 a 180; původní Martin je přiložený pro porovnání.

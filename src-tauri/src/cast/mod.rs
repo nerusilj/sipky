@@ -46,6 +46,10 @@ pub struct ConnectedTelevision {
     #[serde(flatten)]
     television: Television,
     certificate: String,
+    #[serde(rename="receiverVersion")]
+    receiver_version: Option<String>,
+    #[serde(rename="audioCache")]
+    audio_cache: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -195,13 +199,13 @@ fn validate_snapshot(snapshot: String) -> Result<Arc<str>, String> {
 }
 
 #[tauri::command]
-pub async fn cast_audio(state: State<'_, CastState>, attempt: String, request: audio::Request) -> Result<bool, String> {
+pub async fn cast_audio(state: State<'_, CastState>, attempt: String, request: audio::Request) -> Result<audio::Reply, String> {
     if !request.valid() { return Err("Neplatný zvuk pro TV.".into()); }
     let sender = state.session.lock().unwrap().as_ref().filter(|session| session.attempt == attempt).map(|session| session.audio.clone());
-    let Some(sender) = sender else { return Ok(false); };
+    let Some(sender) = sender else { return Ok(false.into()); };
     let (reply, completed) = oneshot::channel();
-    if sender.send(audio::Command::Play(request, reply)).await.is_err() { return Ok(false); }
-    Ok(completed.await.unwrap_or(false))
+    if sender.send(audio::Command::Play(request, reply)).await.is_err() { return Ok(false.into()); }
+    Ok(completed.await.unwrap_or_else(|_| false.into()))
 }
 
 #[tauri::command]
@@ -260,10 +264,15 @@ async fn run(
     let television = ConnectedTelevision {
         television: device.television,
         certificate,
+        receiver_version: None,
+        audio_cache: false,
     };
-    sync_scores(channel, active, updates, audio_requests, stopped, || {
+    sync_scores(channel, active, updates, audio_requests, stopped, |payload| {
         if let Some(ready) = ready.take() {
-            let _ = ready.send(Ok(television.clone()));
+            let mut connected=television.clone();
+            connected.audio_cache = payload["audioCache"] == 1;
+            connected.receiver_version=payload["receiverVersion"].as_str().filter(|v|v.len()<=40&&v.chars().all(|c|c.is_ascii_alphanumeric()||".-_".contains(c))).map(str::to_string);
+            let _ = ready.send(Ok(connected));
         }
     })
     .await
@@ -370,7 +379,7 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
     mut updates: watch::Receiver<Arc<str>>,
     mut audio_requests: mpsc::Receiver<audio::Command>,
     mut stopped: oneshot::Receiver<()>,
-    mut on_ready: impl FnMut(),
+    mut on_ready: impl FnMut(&Value),
 ) -> Result<(), String> {
     let mut sequence = 1;
     let mut relay = audio::Relay::default();
@@ -430,12 +439,15 @@ async fn sync_scores<T: AsyncRead + AsyncWrite + Unpin>(
                     }
                 }
                 if channel.is_from(&frame, &app.transport) {
-                    if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "audio-result" { relay.receive(&payload); }
+                    if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "audio-result" {
+                        if let Some(id) = relay.receive(&payload) { relay.resend(&id, &mut channel, &app.transport).await?; }
+                    }
                     if frame.namespace == NS_CONNECTION && payload["type"] == "CLOSE" { return Err("Televize zavřela Šipky.".into()); }
                     if frame.namespace == NS_SCOREBOARD && payload["v"] == VERSION && payload["type"] == "received" {
                         audio_supported = payload["audio"] == 1;
+                        relay.set_cache_support(payload["audioCache"] == 1);
                         if let Some(received) = payload["seq"].as_u64().filter(|seq| *seq > acknowledged && *seq <= sequence) {
-                            if acknowledged == 0 { on_ready(); }
+                            if acknowledged == 0 { on_ready(&payload); }
                             acknowledged = received;
                             pending_since = (acknowledged < sequence).then(Instant::now);
                         }
@@ -478,7 +490,7 @@ mod tests {
                 let app = launch(&mut channel, "1234ABCD").await.unwrap();
                 let mut ready = Some(ready);
                 let (_audio, audio_requests) = mpsc::channel(8);
-                sync_scores(channel, app, updates, audio_requests, stopped, || {
+                sync_scores(channel, app, updates, audio_requests, stopped, |_| {
                     if let Some(ready) = ready.take() { ready.send(()).unwrap(); }
                 }).await.unwrap();
             });

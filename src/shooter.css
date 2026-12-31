@@ -164,3 +164,13 @@
 .game-screen .shooter-target.shooter-target--wheel{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;padding:4px;min-height:320px}
 .shooter-wheel-status.shooter-clock{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;max-width:calc(100% - 24px);min-height:0;padding:10px 14px;border:1px solid var(--game-edge);border-radius:10px;background:var(--panel);box-shadow:0 3px 14px #0005;font-size:var(--game-label-size)}
 .shooter-expired .shooter-wheel-status{border-color:#ff736a}
+
+/* Úzký PC přehled zůstává mimo posun hráčů, cíle i klávesnice. */
+.shooter-target-summary{display:none}
+@media(max-width:800px){
+ .game-screen:not(.tv-stage) .shooter-target-summary{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;min-height:76px;margin-bottom:14px;padding:8px 12px;border-radius:var(--game-panel-radius);font-size:var(--game-label-size)}
+ .shooter-summary-target,.shooter-summary-time{display:flex;align-items:baseline;gap:12px;min-width:0}
+ .shooter-target-summary .game-score-number{font-size:56px}
+ .shooter-summary-status{color:var(--muted);max-width:50%;text-align:right;overflow-wrap:anywhere}
+ .shooter-target-summary[data-phase=timeout] .shooter-summary-status{color:var(--control-danger)}
+}

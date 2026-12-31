@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate as turn } from 'node:timers/promises';
 
-test('automatická kalibrace projde skutečným spojením Tauri a během čekání neprovede automatický reset', async t => {
+test('příprava pošle přes Tauri reset a kalibraci v pořadí, bez servisních resetů během čekání', async t => {
   const commands: unknown[][] = [];
   Object.defineProperty(globalThis, 'isTauri', { configurable: true, value: true });
   Object.defineProperty(globalThis, 'window', { configurable: true, value: {
@@ -32,7 +32,10 @@ test('automatická kalibrace projde skutečným spojením Tauri a během čekán
     startGame({ startScore: 101, doubleOut: false, legsToWin: 2 }, [{ id: 'a', name: 'A', color: '#ffffff' }]);
     t.mock.timers.tick(6000); await turn(); assert.equal(commands.length, 0);
     state('Throw'); await turn();
-    assert.deepEqual(commands, [['send_board_command', { address: 'board.local:3181', action: 'calibrate' }]]);
+    assert.deepEqual(commands, [
+      ['send_board_command', { address: 'board.local:3181', action: 'reset' }],
+      ['send_board_command', { address: 'board.local:3181', action: 'calibrate' }],
+    ]);
     assert.equal(legCalibration.get()?.phase, 'calibrating');
     state('Calibrating'); state('Throw'); await turn();
     assert.equal(legCalibration.get(), undefined); assert.equal(getGameSnapshot().game?.current.length, 0);

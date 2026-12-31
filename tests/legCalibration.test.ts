@@ -10,7 +10,10 @@ function setup() {
   let enabled = true, calls = 0, resumes = 0;
   let finish!: () => void, reject!: (error: string) => void;
   const gate = new LegCalibration(() => enabled);
-  gate.configure(true, () => { calls++; return new Promise<void>((yes, no) => { finish = yes; reject = no; }); });
+  gate.configure(true, action => {
+    if(action==='reset')return Promise.resolve().then(()=>{gate.observe(frame());});
+    calls++; return new Promise<void>((yes, no) => { finish = yes; reject = no; });
+  });
   gate.syncConnection(true, false); gate.observe(frame());
   return { gate, calls: () => calls, resumes: () => resumes, start: () => gate.prepare('x01', 1, () => { resumes++; }),
     finish: () => finish(), currentFinish: () => finish, reject: () => reject('HTTP 409'), disable: () => { enabled = false; gate.syncConnection(true, false); } };
@@ -27,7 +30,7 @@ test('počká na prázdný terč, nebere HTTP přijetí za dokončení a obnoví
   const s = setup(); s.gate.observe(frame('Takeout', [dart])); s.start(); await turn();
   assert.equal(s.calls(), 0); assert.equal(s.gate.get()?.phase, 'waiting-empty');
   s.gate.observe(frame('Takeout in progress')); assert.equal(s.calls(), 0);
-  s.gate.observe(frame()); assert.equal(s.calls(), 1);
+  s.gate.observe(frame()); await turn(); assert.equal(s.calls(), 1);
   s.gate.observe(frame()); s.finish(); await turn();
   assert.equal(s.gate.get()?.phase, 'calibrating'); assert.equal(s.resumes(), 0);
   s.gate.observe(frame('Calibrating')); s.gate.observe(frame('Throw', [dart]));
@@ -49,16 +52,18 @@ test('neúplná zpráva, zastavená detekce ani neplatné šipky nejsou důkazem
     s.gate.observe({ type: 'state', data }); s.gate.syncConnection(true, false); await turn();
     assert.equal(s.calls(), 0);
   }
-  s.gate.observe(frame()); assert.equal(s.calls(), 1); s.gate.cancel('x01'); s.finish(); await turn();
+  s.gate.observe(frame()); await turn(); assert.equal(s.calls(), 1); s.gate.cancel('x01'); s.finish(); await turn();
 });
 
-test('již běžící kalibraci pouze vyčká, včetně ruční kalibrace během čekání na prázdný terč', async () => {
+test('již běžící kalibraci vyčká a poté provede vlastní přípravu s resetem', async () => {
   for (const before of [true, false]) {
     const s = setup();
     s.gate.observe(frame(before ? 'Calibrating' : 'Takeout', [dart])); s.start(); await turn();
     if (!before) s.gate.observe(frame('Calibrating'));
-    s.gate.observe(frame());
-    assert.equal(s.calls(), 0); assert.equal(s.resumes(), 1);
+    s.gate.observe(frame()); await turn();
+    assert.equal(s.calls(), 1); assert.equal(s.resumes(), 0);
+    s.gate.observe(frame('Calibrating')); s.finish(); await turn(); s.gate.observe(frame());
+    assert.equal(s.resumes(), 1);
   }
 });
 
@@ -67,18 +72,18 @@ test('čeká na dokončení jiného příkazu a čerstvá ne-prázdná zpráva m
   assert.equal(s.calls(), 0);
   s.gate.syncConnection(true, false); s.gate.observe(frame('Throw', [dart])); await turn();
   assert.equal(s.calls(), 0);
-  s.gate.observe(frame()); assert.equal(s.calls(), 1); s.gate.cancel('x01'); s.finish(); await turn();
+  s.gate.observe(frame()); await turn(); assert.equal(s.calls(), 1); s.gate.cancel('x01'); s.finish(); await turn();
 });
 
 test('timeout, odpojení i HTTP chyba nechají volbu opakovat nebo pokračovat; nevzniká automatická smyčka', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const s = setup(); s.start(); await turn(); s.reject(); await turn();
-  assert.equal(s.gate.get()?.error, 'HTTP 409'); assert.equal(s.resumes(), 0);
+  assert.match(s.gate.get()?.error??'', /Kalibrace terče: HTTP 409/); assert.equal(s.resumes(), 0);
   s.gate.observe(frame()); assert.equal(s.calls(), 1);
   s.gate.retry(); await turn(); assert.equal(s.calls(), 2); s.finish(); await turn();
   t.mock.timers.tick(LEG_CALIBRATION_TIMEOUT_MS);
   assert.equal(s.gate.get()?.phase, 'error'); assert.equal(s.resumes(), 0);
-  s.gate.retry(); await turn(); s.gate.syncConnection(false, false);
+  s.gate.retry(); s.gate.observe(frame()); await turn(); s.gate.syncConnection(false, false);
   assert.match(s.gate.get()?.error ?? '', /připojený/);
   s.finish(); await turn(); assert.equal(s.resumes(), 0);
   s.gate.syncConnection(true, false); s.gate.observe(frame()); await turn(); assert.equal(s.calls(), 3);
@@ -88,8 +93,8 @@ test('timeout, odpojení i HTTP chyba nechají volbu opakovat nebo pokračovat; 
 test('přeskočení, zrušení a nový zápas ignorují opožděné odpovědi původního příkazu', async () => {
   const s = setup(); s.start(); await turn(); const finishOld = s.currentFinish();
   s.gate.skip(); assert.equal(s.resumes(), 1);
-  s.start(); await turn(); finishOld(); await turn(); assert.equal(s.gate.get()?.phase, 'sending');
+  s.start(); s.gate.observe(frame()); await turn(); finishOld(); await turn(); assert.equal(s.gate.get()?.phase, 'sending');
   s.gate.cancel('x01'); s.finish(); await turn();
   assert.equal(s.resumes(), 1); assert.equal(s.gate.get(), undefined);
-  s.start(); await turn(); s.disable(); s.finish(); await turn(); assert.equal(s.resumes(), 2);
+  s.start(); s.gate.observe(frame()); await turn(); s.disable(); s.finish(); await turn(); assert.equal(s.resumes(), 2);
 });

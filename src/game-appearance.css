@@ -9,13 +9,22 @@
   --game-panel-radius:18px;
   --game-panel-gap:14px;
   --game-strip-background:#090e11;
+  --game-cricket-target-size:52px;
+  --game-cricket-target-width:128px;
 }
 .game-screen :is(.score-remaining,.game-score-number){font-family:var(--game-score-font);font-weight:400;line-height:.9;letter-spacing:0;font-variant-numeric:tabular-nums}
-.game-screen .game-player-name{font-family:inherit;font-size:var(--game-name-size);font-weight:600;letter-spacing:0;text-transform:none;min-width:0;max-width:100%}
+.game-screen .game-player-name,.game-screen .score-head .game-player-name{font-family:inherit;font-size:var(--game-name-size);font-weight:600;letter-spacing:0;text-transform:none;min-width:0;max-width:100%}
 .game-screen .game-player-card{border-radius:var(--game-panel-radius);background:var(--panel);box-shadow:none}
 .game-screen .game-player-card.active{background:var(--active-player-fill);border-color:transparent;color:#fff}
-.game-screen .game-player-card.active .game-player-name{color:#fff}
+.game-screen .score-card.active .game-player-name{color:#fff}
 .game-screen .cricket-active .game-player-name{color:#fff}
+/* Čísla Cricketu tvoří klidný společný sloupec, velikost zůstává čitelná z dálky. */
+.game-screen .cricket-table tbody th{border-right-color:#ffffff12;border-bottom-color:transparent}
+.game-screen .cricket-table tbody th::before{content:'';position:absolute;inset:0 8px;border-radius:8px;background:#1a222b}
+.game-screen .cricket-target-label{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:.75em;margin-inline:auto}
+/* Bebas Neue má nad verzálkami rezervu: optické vystředění uvnitř podkladu. */
+.game-screen .cricket-target-label>span{position:relative;transform:translateY(.06em)}
+.game-screen .cricket-table .cricket-target-closed th::before{background:#151a20}
 .game-player-stats{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;color:#c0c7d1;font-size:var(--game-stat-size);font-variant-numeric:tabular-nums}
 .game-player-stats strong{font-size:var(--game-stat-value-size);font-weight:750;color:#f4f5f7;line-height:1.2}
 .game-player-stats>span{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
@@ -43,10 +52,14 @@
 .game-screen .winner-panel .eyebrow,.game-screen .winner-result small,.game-screen .winner-result>span:last-child{font-size:14px}
 .game-screen .winner-result .player-tag{font-size:18px}
 .game-screen .game-player-card.killer-eliminated{background:#101318;border-color:#ffffff09;color:#88919f}
-.tv-stage{--game-name-size:28px;--game-stat-size:22px;--game-stat-value-size:24px;--game-label-size:20px}
+.tv-stage{--game-name-size:28px;--game-stat-size:22px;--game-stat-value-size:24px;--game-label-size:20px;--game-cricket-target-size:80px;--game-cricket-target-width:152px}
 .tv-stage .game-head .game-heading h1{font-size:40px}
 .tv-stage .game-head .game-heading p{font-size:22px}
 .tv-stage .visit-total .visit-total-detail{font-size:20px}
+@media(max-height:740px){
+  .game-screen:not(.tv-stage){--game-cricket-target-size:48px}
+  .game-screen:not(.tv-stage) .cricket-table thead th{height:166px;padding-block:8px}
+}
 @media(max-width:760px){
   .game-screen:not(.tv-stage){--game-name-size:20px;--game-stat-size:18px;--game-stat-value-size:20px}
   .game-screen .game-head .game-heading h1{font-size:20px}

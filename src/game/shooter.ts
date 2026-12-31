@@ -6,14 +6,16 @@ import { applyShooterBullOff, undoShooterBullOff } from './shooterBullOff.ts';
 export const SHOOTER_ROUNDS = [5, 6, 9, 10, 12, 15, 20, 25] as const;
 export const SHOOTER_SECONDS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 // 15 s zůstává platných pouze pro čtení starších herních záznamů.
-export interface ShooterSettings { variant?: 'classic' | 'dart'; finish: 'rounds' | 'race'; rounds: (typeof SHOOTER_ROUNDS)[number]; seconds: 0 | (typeof SHOOTER_SECONDS)[number] | 15 | 'random'; roulette?: boolean; randomTimeVersion?: 2 | 3; targetVersion?: 2; rotateBoard?: boolean; timeFromFirstDart?: boolean }
-export const DEFAULT_SHOOTER_SETTINGS: ShooterSettings = { variant: 'classic', finish: 'rounds', rounds: 15, seconds: 0, roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false };
+export interface ShooterSettings { variant?: 'classic' | 'dart'; multipliers?: boolean; finish: 'rounds' | 'race'; rounds: (typeof SHOOTER_ROUNDS)[number]; seconds: 0 | (typeof SHOOTER_SECONDS)[number] | 15 | 'random'; roulette?: boolean; randomTimeVersion?: 2 | 3; targetVersion?: 2; rotateBoard?: boolean; timeFromFirstDart?: boolean }
+export const DEFAULT_SHOOTER_SETTINGS: ShooterSettings = { variant: 'classic', multipliers: true, finish: 'rounds', rounds: 15, seconds: 0, roulette: true, randomTimeVersion: 3, targetVersion: 2, rotateBoard: false, timeFromFirstDart: false };
 export const SHOOTER_RANDOM_SECONDS = SHOOTER_SECONDS;
 const VERSION_2_RANDOM_SECONDS = [3, 5, 8] as const;
 const LEGACY_RANDOM_SECONDS = [5, 8, 10, 15] as const;
 export const shooterRandomSeconds = (settings: ShooterSettings): readonly number[] => settings.randomTimeVersion === 3 ? SHOOTER_RANDOM_SECONDS : settings.randomTimeVersion === 2 ? VERSION_2_RANDOM_SECONDS : LEGACY_RANDOM_SECONDS;
 // Starší uložené hry a sestavy zachovají původní pravidla.
 export const shooterVariant = (settings: ShooterSettings) => settings.variant ?? 'dart';
+// Chybějící volba ve starých herních záznamech zachovává tehdejší bodování.
+export const shooterMultipliers = (settings: ShooterSettings): boolean => settings.multipliers ?? shooterVariant(settings) === 'classic';
 export interface ShooterDart extends Dart { timeout?: true; skipped?: true }
 export interface ShooterGame { settings: ShooterSettings; players: GamePlayer[]; seed: number; visits: ShooterDart[][]; current: ShooterDart[]; tieBreak?: X01Game }
 export interface ShooterVisit { player: number; round: number; darts: ShooterDart[]; targets: number[]; timeLimits: number[]; hits: boolean[]; points: number }
@@ -30,6 +32,7 @@ export function validShooterSettings(value: unknown): value is ShooterSettings {
   const s = value as Partial<ShooterSettings> | null;
   return !!s && (s.finish === 'rounds' || s.finish === 'race')
     && (s.variant === undefined || s.variant === 'classic' || s.variant === 'dart')
+    && (s.multipliers === undefined || typeof s.multipliers === 'boolean')
     && SHOOTER_ROUNDS.some(rounds => rounds === s.rounds) && [0, ...SHOOTER_SECONDS, 15, 'random'].includes(s.seconds!)
     && (s.roulette === undefined || typeof s.roulette === 'boolean')
     && (s.targetVersion === undefined || s.targetVersion === 2)
@@ -107,11 +110,11 @@ export function shooterHit(dart: ShooterDart, target: number): boolean {
 }
 export function shooterDartPoints(dart: ShooterDart, target: number, settings: ShooterSettings): number {
   if (!shooterHit(dart, target)) return 0;
-  return shooterVariant(settings) === 'classic' ? dart.multiplier * (target === 25 ? 2 : 1) : 1;
+  return shooterMultipliers(settings) ? dart.multiplier * (target === 25 ? 2 : 1) : 1;
 }
 export function shooterBotTarget(state: ShooterState): Dart {
   const target = state.target ?? 20;
-  return makeDart(target, shooterVariant(state.settings) === 'classic' ? target === 25 ? 2 : 3 : 1);
+  return makeDart(target, shooterMultipliers(state.settings) ? target === 25 ? 2 : 3 : 1);
 }
 
 export function deriveShooter(game: ShooterGame): ShooterState {

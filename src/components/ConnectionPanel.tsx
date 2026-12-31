@@ -5,6 +5,7 @@ import Toggle from './Toggle.tsx';
 import HomeStatus from './HomeStatus.tsx';
 import InlineNotice from './InlineNotice.tsx';
 import DisclosureSection from './DisclosureSection.tsx';
+import BoardAutomationControls from './BoardAutomationControls.tsx';
 
 export default function ConnectionPanel({ enabled, onEnabled, autoReset, onAutoReset, autoCalibration, onAutoCalibration, address, state, onAddress, onConnect, onDisconnect, error, onDismissError }: {
   enabled: boolean; onEnabled: (value: boolean) => void; address: string; state: ConnectionState;
@@ -35,12 +36,8 @@ export default function ConnectionPanel({ enabled, onEnabled, autoReset, onAutoR
       <button className="ui-button" onClick={onDisconnect} disabled={!active}>Odpojit</button>
       <span className="muted small">{state === 'reconnecting' ? 'Board Manager neodpovídá, spojení se automaticky obnovuje.' : 'Terč posílá zprávy jen při změně, například po hodu nebo vytažení šipek.'}</span>
     </div>
-    <Toggle checked={autoReset} onChange={onAutoReset}
-      description="Pokud stav Vyjímání šipek trvá déle než 5 sekund, provede se reset terče. Pokud zaseknutí trvá, následují až dva další pokusy s odstupem 5 sekund. Čekání na vyjmutí šipek se tím neomezuje. Reset může potvrdit odehrané kolo.">
-      Automatický reset při zaseknutém vyjímání šipek</Toggle>
-    <Toggle checked={autoCalibration} onChange={onAutoCalibration}
-      description="Před novým zápasem, odvetou i každým dalším legem počká na prázdný terč a provede kalibraci kamer. Hody, boti a časomíra počkají na dokončení. Při potížích lze kalibraci opakovat nebo přeskočit. Výchozí stav je vypnuto.">
-      Kalibrovat před každou hrou a legem</Toggle>
+    <BoardAutomationControls autoReset={autoReset} onAutoReset={onAutoReset}
+      autoCalibration={autoCalibration} onAutoCalibration={onAutoCalibration} />
     <DisclosureSection title="Technické podrobnosti" nested><p>Šipky čtou hody z místního Board Manageru přes /api/events. Start, Stop, Reset a Kalibrovat jsou na úvodní kartě Autodarts. Účet Autodarts není potřeba.</p></DisclosureSection>
     </> : <p>Hody se zadávají ručně herní klávesnicí.</p>}
   </DisclosureSection>;

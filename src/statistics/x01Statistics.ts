@@ -1,14 +1,16 @@
 import { dartLabel, deriveState, evaluateVisit } from '../game/x01.ts';
 import type { X01Game, X01Settings } from '../game/x01.ts';
-import type { ArchivedMatch, ArchivedVisit } from './archiveModel.ts';
+import type { ArchivedVisit, ArchiveSummary, ArchiveStatisticsMatch } from './archiveModel.ts';
+import {excludedFromStatistics} from './archiveReview.ts';
 
 export interface X01Filters {
   playerId: string; startScore?: number; doubleOut?: boolean; opponentId?: string;
   maxRounds?: number; minFinishers?: number; kind?: 'all' | 'competitive' | 'solo'; bots?: 'include' | 'exclude' | 'only';
   from?: string; until?: string; lastLegs?: number;
+  includeExcluded?:boolean;
 }
 export interface LegStatistics {
-  match: ArchivedMatch; leg: number; player: number; won: boolean; byBullOff: boolean;
+  match: ArchiveStatisticsMatch; leg: number; player: number; won: boolean; byBullOff: boolean;
   visits: ArchivedVisit[]; darts: number; recordedDarts: number; points: number; average: number | null;
   closingVisit?: ArchivedVisit; first9Darts: number; first9Points: number;
 }
@@ -16,14 +18,15 @@ export function localDayKey(at: string): string {
   const date = new Date(at);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
-export function settingsLabel(match: ArchivedMatch): string {
+export function settingsLabel(match: ArchiveSummary): string {
   if (match.replay.mode !== 'x01') return '';
   const s = match.replay.game.settings;
   return `${s.startScore} · ${s.doubleOut ? 'Double Out' : 'Single Out'} · ${s.legsToWin ? `${s.legsToWin} ${s.legsToWin === 1 ? 'vítězný leg' : s.legsToWin < 5 ? 'vítězné legy' : 'vítězných legů'}` : 'Nekonečné legy'}${s.maxRounds ? ` · limit ${s.maxRounds} kol` : ''}${(s.minFinishers ?? 1) > 1 ? ` · dohrává ${s.minFinishers}` : ''}`;
 }
-export function filterX01Matches(matches: readonly ArchivedMatch[], f: X01Filters): ArchivedMatch[] {
+export function filterX01Matches<T extends ArchiveSummary>(matches: readonly T[], f: X01Filters): T[] {
   return matches.filter(m => {
     if (m.replay.mode !== 'x01') return false;
+    if(!f.includeExcluded&&excludedFromStatistics(m))return false;
     const { players, settings: s } = m.replay.game;
     const solo = players.length === 1, hasBot = players.some(p => p.bot);
     return players.some(p => p.id === f.playerId)
@@ -38,8 +41,20 @@ export function filterX01Matches(matches: readonly ArchivedMatch[], f: X01Filter
   }).sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
 }
 const ratio = (a: number, b: number, scale = 1): number | null => b ? a / b * scale : null;
+/** Historie potřebuje výběr zápasů, nikoli histogramy a všechny výpočty výkonu. */
+export function x01HistoryMatches<T extends ArchiveSummary>(all: readonly T[], filters: X01Filters): T[] {
+  const matches = filterX01Matches(all, { ...filters, includeExcluded: true });
+  if (!filters.lastLegs) return matches;
+  let remaining = filters.lastLegs;
+  return matches.filter(m => {
+    const count = m.projection.legs.length;
+    if (!count || remaining <= 0) return false;
+    remaining -= count;
+    return true;
+  });
+}
 const sum = <T>(list: readonly T[], get: (v: T) => number) => list.reduce((n, v) => n + get(v), 0);
-function legRows(matches: ArchivedMatch[], id: string): LegStatistics[] {
+function legRows(matches: ArchiveStatisticsMatch[], id: string): LegStatistics[] {
   return matches.flatMap(match => {
     const player = match.replay.game.players.findIndex(p => p.id === id);
     return [...match.projection.legs].sort((a, b) => b.leg - a.leg).map(leg => {
@@ -62,7 +77,7 @@ function opportunities(visit: ArchivedVisit, settings: X01Settings): number {
   }
   return count;
 }
-export function x01Statistics(all: readonly ArchivedMatch[], filters: X01Filters, windowOffset = 0) {
+export function x01Statistics(all: readonly ArchiveStatisticsMatch[], filters: X01Filters, windowOffset = 0) {
   let matches = filterX01Matches(all, filters);
   const allLegs = legRows(matches, filters.playerId);
   const legs = filters.lastLegs ? allLegs.slice(windowOffset, windowOffset + filters.lastLegs) : allLegs;

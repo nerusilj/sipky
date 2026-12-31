@@ -39,7 +39,7 @@ html,body,#root{width:100%;height:100%;overflow:hidden;margin:0;background:#000}
 .tv-stage .cricket-table th,.tv-stage .cricket-table td{min-width:0;padding:8px}
 .tv-stage .cricket-table thead th{padding:16px 8px;height:180px}
 .tv-stage .cricket-table thead .player-tag{font-size:23px}
-.tv-stage .cricket-table tbody th{font-size:32px}
+.tv-stage .cricket-table tbody th{padding:0 8px}
 .tv-stage .cricket-player-metrics{font-size:18px;gap:10px;flex-wrap:wrap}
 .tv-stage .cricket-score{gap:8px;flex-wrap:wrap}
 .tv-stage .cricket-table td{height:auto}
@@ -79,11 +79,15 @@ html,body,#root{width:100%;height:100%;overflow:hidden;margin:0;background:#000}
 .effect-overlay--tv .beer-number-glass{filter:none;clip-path:none}
 .effect-overlay--tv .beer-number-liquid{top:auto;bottom:0;height:100%;overflow:hidden;filter:none;clip-path:none;
   animation:tv-beer-fill var(--fill-duration) cubic-bezier(.25,.2,.35,1) var(--delay) both}
-.effect-overlay--tv .beer-number-liquid img{position:absolute;bottom:0;left:0;width:100%;height:var(--number-size);max-width:none}
+.effect-overlay--tv .beer-number-liquid img{position:absolute;bottom:0;left:0;width:100%;height:var(--number-size);max-width:none;
+  animation:tv-beer-fill-image var(--fill-duration) cubic-bezier(.25,.2,.35,1) var(--delay) both}
 .effect-overlay--tv .beer-heading-liquid,.effect-overlay--tv .beer-heading-foam{filter:none}
 .effect-overlay--tv .beer-number-burst>i{box-shadow:none}
-@keyframes tv-beer-fill{from{height:0}to{height:100%}}
+/* Posouvá se ořezávající vrstva, obraz má přesně opačný posun a zůstává
+   na původním místě. Výplň roste odspodu bez animované výšky / layoutu. */
+@keyframes tv-beer-fill{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes tv-beer-fill-image{from{transform:translateY(-100%)}to{transform:translateY(0)}}
 @keyframes tv-bed-blink{from{fill:#ff7a1f}to{fill:#fff1d6}}
 @media(prefers-reduced-motion:reduce){
-  .effect-overlay--tv .beer-number-liquid,.effect-overlay--tv .board-sectors .bed-lit{animation:none}
+  .effect-overlay--tv .beer-number-liquid,.effect-overlay--tv .beer-number-liquid img,.effect-overlay--tv .board-sectors .bed-lit{animation:none}
 }

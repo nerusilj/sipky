@@ -32,7 +32,7 @@ test('Nový cíl po šipce: všech 21 cílů má stejnou váhu a žádný se hne
 });
 
 test('BULL po šipce: oba středy za 1 bod, bot cílí střed, oprava / replay / Zpět nepřelosují', () => {
-  const original = createShooter(settings, players, bullSeed);
+  const original = createShooter({ ...settings, multipliers: false }, players, bullSeed);
   assert.equal(deriveShooter(original).target, 25);
   assert.deepEqual(shooterBotTarget(deriveShooter(original)), makeDart(25, 1));
   for (const multiplier of [1, 2]) {

@@ -6,6 +6,7 @@ use std::{path::Path, sync::Mutex, time::Duration};
 use tauri::Manager;
 
 const SCHEMA: &str = include_str!("statistics_schema.sql");
+const REVIEW_SCHEMA:&str="CREATE TABLE match_reviews(match_id TEXT PRIMARY KEY REFERENCES matches(id),record TEXT NOT NULL);";
 const MAX_RECORD: usize = 32 * 1024 * 1024;
 #[derive(Default)]
 pub struct ArchiveDb(Mutex<Option<Connection>>);
@@ -18,13 +19,23 @@ pub fn open_database(path: &Path) -> Result<Connection, String> {
     db.busy_timeout(Duration::from_secs(5)).map_err(failure)?;
     db.pragma_update(None, "foreign_keys", "ON").map_err(failure)?;
     let version: i64 = db.pragma_query_value(None, "user_version", |r| r.get(0)).map_err(failure)?;
-    if version > 1 { return Err("Archiv vytvořila novější verze aplikace. Původní databáze nebyla změněna.".into()); }
+    if version > 2 { return Err("Archiv vytvořila novější verze aplikace. Původní databáze nebyla změněna.".into()); }
     if version == 0 {
         // Před budoucími migracemi již existujícího schématu použít backup_to.
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(failure)?;
         tx.execute_batch(SCHEMA).map_err(failure)?;
         tx.pragma_update(None, "user_version", 1).map_err(failure)?;
         tx.commit().map_err(failure)?;
+    }
+    if version<2 {
+        if version==1 {
+            let backup=path.with_file_name(format!("pred-migraci-v2-{}.sqlite3",uuid::Uuid::new_v4()));
+            backup_to(&db,&backup)?;
+        }
+        let tx=db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(failure)?;
+        tx.execute_batch(REVIEW_SCHEMA).map_err(failure)?;
+        tx.execute("INSERT INTO schema_migrations(version,applied_at) VALUES(2,datetime('now'))",[]).map_err(failure)?;
+        tx.pragma_update(None,"user_version",2).map_err(failure)?;tx.commit().map_err(failure)?;
     }
     db.pragma_update(None, "journal_mode", "WAL").map_err(failure)?;
     db.pragma_update(None, "synchronous", "FULL").map_err(failure)?;
@@ -81,8 +92,9 @@ fn validate(json: &str) -> Result<Envelope, String> {
             }
         }
     }
+    let mut leg_ids=std::collections::HashSet::new();
     for leg in legs {
-        if leg["leg"].as_u64().unwrap_or(0) == 0 || leg["winner"].as_u64().map_or(true, |p| p >= players.len() as u64)
+        if leg["leg"].as_u64().unwrap_or(0) == 0 || !leg_ids.insert(leg["leg"].as_u64()) || leg["winner"].as_u64().map_or(true, |p| p >= players.len() as u64)
             || !leg["places"].is_array() || !leg["byBullOff"].is_boolean() { return Err("Neplatný výsledek legu.".into()); }
     }
     Ok(e)
@@ -94,10 +106,49 @@ pub fn save_record(db: &mut Connection, json: &str) -> Result<(), String> {
     tx.commit().map_err(failure)
 }
 fn write_record(tx: &Connection, json: &str) -> Result<(), String> {
+    let mut value:Value=serde_json::from_str(json).map_err(failure)?;
+    let review=value.as_object_mut().and_then(|v|v.remove("statisticsReview"));
+    write_game_record(tx,&value.to_string())?;
+    if let Some(review)=review {save_review(tx,value["id"].as_str().ok_or("Chybí ID zápasu.")?,&review)?;}
+    Ok(())
+}
+fn validate_review(review:&Value)->Result<Vec<Value>,String> {
+    let rows=review["events"].as_array().ok_or("Neplatné označení zápasu.")?;
+    if rows.is_empty()||rows.len()>1000{return Err("Neplatná délka historie označení.".into());}
+    let mut ids=std::collections::HashSet::new();
+    for row in rows {
+        let id=row["id"].as_str().ok_or("Chybí ID označení.")?;
+        let at=row["at"].as_str().ok_or("Chybí datum označení.")?;
+        let excluded=row["excluded"].as_bool().ok_or("Chybí stav označení.")?;
+        let reason=row["reason"].as_str().ok_or("Chybí důvod označení.")?;
+        if uuid::Uuid::parse_str(id).is_err()||!ids.insert(id)||!valid_timestamp(at)||reason.chars().count()>240||excluded&&reason.trim().is_empty(){return Err("Neplatný důvod nebo historie označení.".into());}
+    }
+    Ok(rows.clone())
+}
+fn save_review(db:&Connection,id:&str,review:&Value)->Result<(),String> {
+    let mut events=std::collections::BTreeMap::new();
+    let old:Option<String>=db.query_row("SELECT record FROM match_reviews WHERE match_id=?1",[id],|r|r.get(0)).optional().map_err(failure)?;
+    let old=old.map(|json|serde_json::from_str::<Value>(&json).map_err(failure)).transpose()?;
+    let mut rows=if let Some(old)=old{validate_review(&old)?}else{Vec::new()};
+    rows.extend(validate_review(review)?);
+    for row in rows {
+        let key=row["id"].as_str().unwrap().to_string();
+        if events.get(&key).is_some_and(|old|old!=&row){return Err("Konfliktní historie označení zápasu.".into());}
+        events.insert(key,row);
+    }
+    if events.len()>1000{return Err("Historie označení je příliš dlouhá.".into());}
+    let mut rows:Vec<Value>=events.into_values().collect();
+    rows.sort_by(|a,b|a["at"].as_str().cmp(&b["at"].as_str()).then(a["id"].as_str().cmp(&b["id"].as_str())));
+    let review=serde_json::json!({"events":rows}).to_string();
+    db.execute("INSERT INTO match_reviews(match_id,record) VALUES(?1,?2) ON CONFLICT(match_id) DO UPDATE SET record=excluded.record",params![id,review]).map_err(failure)?;
+    Ok(())
+}
+fn write_game_record(tx: &Connection, json: &str) -> Result<(), String> {
     let e = validate(json)?;
     let old: Option<(i64, String, String, String)> = tx.query_row("SELECT revision,session_id,started_at,record FROM matches WHERE id=?1", [&e.id],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).optional().map_err(failure)?;
     let mut audit = None;
+    let mut previous_record = None;
     if let Some((revision, session, started, record)) = old {
         if session != e.session_id || started != e.started_at { return Err("ID zápasu již patří jiné relaci.".into()); }
         if revision > e.revision { return Ok(()); }
@@ -115,6 +166,7 @@ fn write_record(tx: &Connection, json: &str) -> Result<(), String> {
         if !corrections.is_empty() || previous["status"] != e.status {
             audit = Some(serde_json::json!({"previousStatus":previous["status"],"status":e.status,"inputs":corrections}));
         }
+        previous_record = Some(previous);
     }
     tx.execute("INSERT INTO matches(id,mode,status,started_at,updated_at,session_id,revision,record) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)
         ON CONFLICT(id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at,revision=excluded.revision,record=excluded.record",
@@ -122,19 +174,36 @@ fn write_record(tx: &Connection, json: &str) -> Result<(), String> {
     if let Some(changes) = audit {
         tx.execute("INSERT INTO match_changes(match_id,revision,changed_at,changes) VALUES(?1,?2,?3,?4)",params![e.id,e.revision,e.updated_at,changes.to_string()]).map_err(failure)?;
     }
-    for table in ["match_players", "legs", "visits"] {
-        tx.execute(&format!("DELETE FROM {table} WHERE match_id=?1"), [&e.id]).map_err(failure)?;
-    }
-    for (position, p) in e.replay["game"]["players"].as_array().unwrap().iter().enumerate() {
+    let previous = previous_record.as_ref().unwrap_or(&Value::Null);
+    if previous["replay"]["game"]["players"] != e.replay["game"]["players"] {
+      tx.execute("DELETE FROM match_players WHERE match_id=?1", [&e.id]).map_err(failure)?;
+      for (position, p) in e.replay["game"]["players"].as_array().unwrap().iter().enumerate() {
         tx.execute("INSERT INTO match_players(match_id,player_id,position,snapshot) VALUES(?1,?2,?3,?4)",
             params![e.id, p["id"].as_str(), position as i64, p.to_string()]).map_err(failure)?;
+      }
+    }
+    let old_legs: std::collections::HashMap<i64,&Value> = previous["projection"]["legs"].as_array().into_iter().flatten().map(|v|(v["leg"].as_i64().unwrap(),v)).collect();
+    let legs = e.projection["legs"].as_array().unwrap();
+    let leg_ids:std::collections::HashSet<i64>=legs.iter().map(|v|v["leg"].as_i64().unwrap()).collect();
+    for id in old_legs.keys() {
+        if !leg_ids.contains(id) {
+            tx.execute("DELETE FROM legs WHERE match_id=?1 AND leg=?2",params![e.id,id]).map_err(failure)?;
+        }
     }
     for leg in e.projection["legs"].as_array().unwrap() {
-        tx.execute("INSERT INTO legs(match_id,leg,winner,by_bull_off,result) VALUES(?1,?2,?3,?4,?5)",
+        if old_legs.get(&leg["leg"].as_i64().unwrap()).copied() == Some(leg) { continue; }
+        tx.execute("INSERT INTO legs(match_id,leg,winner,by_bull_off,result) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(match_id,leg) DO UPDATE SET winner=excluded.winner,by_bull_off=excluded.by_bull_off,result=excluded.result",
             params![e.id, leg["leg"].as_i64(), leg["winner"].as_i64(), leg["byBullOff"].as_bool(), leg.to_string()]).map_err(failure)?;
     }
-    for v in e.projection["visits"].as_array().unwrap() {
+    let visits = e.projection["visits"].as_array().unwrap();
+    let old_visits = previous["projection"]["visits"].as_array();
+    // Oprava může změnit libovolný pozdější výsledek; porovnáváme hotové projekce,
+    // nikoli jen počet hodů. Nezměněné řádky včetně jejich šipek zůstanou na místě.
+    tx.execute("DELETE FROM visits WHERE match_id=?1 AND visit_index>=?2", params![e.id,visits.len() as i64]).map_err(failure)?;
+    for (index,v) in visits.iter().enumerate() {
+        if old_visits.and_then(|rows|rows.get(index)) == Some(v) { continue; }
         let i = v["index"].as_i64().unwrap();
+        tx.execute("DELETE FROM visits WHERE match_id=?1 AND visit_index=?2",params![e.id,i]).map_err(failure)?;
         tx.execute("INSERT INTO visits(match_id,visit_index,player,leg,committed,phase,counted_darts,points,bust,checkout,record)
             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
             params![e.id, i, v["player"].as_i64(), v["leg"].as_i64(), v["committed"].as_bool(), v["phase"].as_str(),
@@ -174,10 +243,11 @@ fn import_records(db: &mut Connection, json: &str) -> Result<usize, String> {
 
 fn list_records(db: &Connection, mode: Option<&str>, cursor: Option<&str>) -> Result<Vec<Value>, String> {
     if mode.is_some_and(|m| !["x01", "cricket", "shooter", "killer"].contains(&m)) { return Err("Neznámá hra.".into()); }
-    let mut stmt = db.prepare("SELECT record FROM matches WHERE (?1 IS NULL OR mode=?1)
+    let mut stmt = db.prepare("SELECT m.record,r.record FROM matches m LEFT JOIN match_reviews r ON r.match_id=m.id WHERE (?1 IS NULL OR mode=?1)
         AND (?2 IS NULL OR (started_at,id)<(SELECT started_at,id FROM matches WHERE id=?2)) ORDER BY started_at DESC,id DESC LIMIT 50").map_err(failure)?;
-    let rows = stmt.query_map(params![mode, cursor], |r| r.get::<_, String>(0)).map_err(failure)?;
-    rows.map(|r| serde_json::from_str(&r.map_err(failure)?).map_err(failure)).collect()
+    let rows = stmt.query_map(params![mode, cursor], |r| Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?))).map_err(failure)?;
+    rows.map(|r| {let (json,review)=r.map_err(failure)?;let mut value:Value=serde_json::from_str(&json).map_err(failure)?;
+        if let Some(review)=review{value["statisticsReview"]=serde_json::from_str(&review).map_err(failure)?;}Ok(value)}).collect()
 }
 pub fn backup_to(db: &Connection, destination: &Path) -> Result<(), String> {
     if destination.exists() { return Err("Soubor zálohy již existuje; nebyl přepsán.".into()); }
@@ -208,13 +278,40 @@ pub async fn archive_save(app: tauri::AppHandle, json: String) -> Result<(), Str
 pub async fn archive_list(app: tauri::AppHandle, mode: Option<String>, cursor: Option<String>) -> Result<Vec<Value>, String> {
     with_db(app, move |db| list_records(db, mode.as_deref(), cursor.as_deref())).await
 }
+#[derive(Deserialize,Default)]
+#[serde(rename_all="camelCase")]
+pub struct ArchiveQuery {
+    view:String, mode:Option<String>, player_ids:Option<Vec<String>>, from:Option<String>, until:Option<String>, cursor:Option<String>, id:Option<String>,
+}
+fn query_records(db:&Connection,q:&ArchiveQuery)->Result<Vec<Value>,String> {
+    let columns=match q.view.as_str() {
+        "catalog"=>"json_remove(m.record,'$.inputMetadata','$.replay.game.visits','$.replay.game.current','$.replay.game.tieBreak','$.projection.visits','$.projection.extra')",
+        "statistics"=>"json_remove(m.record,'$.inputMetadata','$.replay.game.visits','$.replay.game.current','$.replay.game.tieBreak','$.projection.extra')",
+        "detail"=>"m.record",
+        _=>return Err("Neznámý pohled archivu.".into()),
+    };
+    if q.mode.as_ref().is_some_and(|m| !["x01","cricket","shooter","killer"].contains(&m.as_str())) { return Err("Neznámá hra.".into()); }
+    if q.view=="detail"&&q.id.is_none(){return Err("Chybí ID zápasu.".into());}
+    let ids=serde_json::to_string(&q.player_ids.clone().unwrap_or_default()).map_err(failure)?;
+    let sql=format!("SELECT {columns},r.record FROM matches m LEFT JOIN match_reviews r ON r.match_id=m.id
+      WHERE (?1 IS NULL OR m.mode=?1) AND (?2='[]' OR EXISTS(SELECT 1 FROM match_players p WHERE p.match_id=m.id AND p.player_id IN (SELECT value FROM json_each(?2))))
+      AND (?3 IS NULL OR m.started_at>=?3) AND (?4 IS NULL OR m.started_at<?4)
+      AND (?5 IS NULL OR (m.started_at,m.id)<(SELECT started_at,id FROM matches WHERE id=?5))
+      AND (?6 IS NULL OR m.id=?6) ORDER BY m.started_at DESC,m.id DESC LIMIT 50");
+    let mut stmt=db.prepare(&sql).map_err(failure)?;
+    let rows=stmt.query_map(params![q.mode,ids,q.from,q.until,q.cursor,q.id],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?))).map_err(failure)?;
+    rows.map(|row|{let(json,review)=row.map_err(failure)?;let mut value:Value=serde_json::from_str(&json).map_err(failure)?;
+      if let Some(review)=review{value["statisticsReview"]=serde_json::from_str(&review).map_err(failure)?;}Ok(value)}).collect()
+}
+#[tauri::command]
+pub async fn archive_query(app:tauri::AppHandle,query:ArchiveQuery)->Result<Vec<Value>,String>{with_db(app,move|db|query_records(db,&query)).await}
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveInfo { path: String, schema_version: u32, matches: i64 }
 #[tauri::command]
 pub async fn archive_info(app: tauri::AppHandle) -> Result<ArchiveInfo, String> {
     let path = database_path(&app)?.to_string_lossy().to_string();
-    with_db(app, move |db| Ok(ArchiveInfo { path, schema_version: 1, matches: db.query_row("SELECT count(*) FROM matches", [], |r| r.get(0)).map_err(failure)? })).await
+    with_db(app, move |db| Ok(ArchiveInfo { path, schema_version: 2, matches: db.query_row("SELECT count(*) FROM matches", [], |r| r.get(0)).map_err(failure)? })).await
 }
 #[tauri::command]
 pub async fn archive_backup(app: tauri::AppHandle) -> Result<String, String> {
@@ -230,6 +327,10 @@ pub async fn archive_import(app: tauri::AppHandle, json: String) -> Result<usize
     let backup = base.join(format!("pred-importem-{}.sqlite3",uuid::Uuid::new_v4()));
     with_db(app, move |db| { backup_to(db,&backup)?; import_records(db,&json) }).await
 }
+#[tauri::command]
+pub async fn archive_review(app:tauri::AppHandle,id:String,review:Value)->Result<(),String>{
+    with_db(app,move|db|save_review(db,&id,&review)).await
+}
 
 #[cfg(test)]
 mod tests {
@@ -242,8 +343,38 @@ mod tests {
           "projection":{"legs":[],"visits":[{"index":0,"leg":1,"round":1,"player":0,"committed":true,"phase":"play","countedDarts":3,
           "points":60,"bust":false,"checkout":false,"darts":[{"number":20,"multiplier":3,"score":60}]}]}})
     }
-    fn db() -> Connection { let db = Connection::open_in_memory().unwrap(); db.execute_batch(SCHEMA).unwrap(); db.pragma_update(None,"foreign_keys","ON").unwrap(); db }
+    fn db() -> Connection { let db = Connection::open_in_memory().unwrap(); db.execute_batch(SCHEMA).unwrap(); db.execute_batch(REVIEW_SCHEMA).unwrap(); db.pragma_update(None,"foreign_keys","ON").unwrap(); db }
     fn count(db: &Connection, table: &str) -> i64 { db.query_row(&format!("SELECT count(*) FROM {table}"),[],|r|r.get(0)).unwrap() }
+
+    #[test]
+    fn lightweight_queries_filter_identity_mode_date_and_preserve_reviews_and_details() {
+        let mut db=db();let a=record("x01");let mut b=record("killer");b["startedAt"]=json!("2026-12-21T12:00:00.000Z");
+        save_record(&mut db,&a.to_string()).unwrap();save_record(&mut db,&b.to_string()).unwrap();
+        let review=json!({"events":[{"id":uuid::Uuid::new_v4().to_string(),"at":"2026-12-22T00:00:00.000Z","excluded":true,"reason":"test"}]});
+        save_review(&db,a["id"].as_str().unwrap(),&review).unwrap();
+        let mut q=ArchiveQuery{view:"catalog".into(),..Default::default()};
+        let rows=query_records(&db,&q).unwrap();assert_eq!(rows.len(),2);assert!(rows[0]["replay"]["game"].get("visits").is_none());assert!(rows[0]["projection"].get("visits").is_none());
+        q.mode=Some("x01".into());q.player_ids=Some(vec!["a".into()]);q.view="statistics".into();
+        let rows=query_records(&db,&q).unwrap();assert_eq!(rows.len(),1);assert_eq!(rows[0]["projection"]["visits"],a["projection"]["visits"]);assert_eq!(rows[0]["statisticsReview"],review);
+        q.from=Some("2026-12-21T00:00:00.000Z".into());assert!(query_records(&db,&q).unwrap().is_empty());q.from=None;
+        q.player_ids=Some(vec!["missing".into()]);assert!(query_records(&db,&q).unwrap().is_empty());
+        q=ArchiveQuery{view:"detail".into(),id:Some(a["id"].as_str().unwrap().into()),..Default::default()};
+        let mut expected=a;expected["statisticsReview"]=review;assert_eq!(query_records(&db,&q).unwrap(),vec![expected]);
+    }
+    #[test]
+    fn projection_writes_touch_only_changed_rows_and_undo_removes_the_tail() {
+        let mut db=db();let mut game=record("x01");
+        let visit=game["projection"]["visits"][0].clone();game["projection"]["visits"]=json!([visit.clone(),visit]);
+        // Dvě platné návštěvy. Druhá používá jiný index, zbytek je stejný.
+        game["projection"]["visits"][1]=game["projection"]["visits"][0].clone();game["projection"]["visits"][1]["index"]=json!(1);
+        save_record(&mut db,&game.to_string()).unwrap();
+        db.execute_batch("CREATE TABLE write_probe(kind TEXT);CREATE TEMP TRIGGER visit_insert AFTER INSERT ON visits BEGIN INSERT INTO write_probe VALUES('insert');END;CREATE TEMP TRIGGER visit_delete AFTER DELETE ON visits BEGIN INSERT INTO write_probe VALUES('delete');END;CREATE TEMP TRIGGER player_delete AFTER DELETE ON match_players BEGIN INSERT INTO write_probe VALUES('player');END;").unwrap();
+        game["revision"]=json!(2);game["status"]=json!("aborted");save_record(&mut db,&game.to_string()).unwrap();assert_eq!(count(&db,"write_probe"),0);
+        game["revision"]=json!(3);game["projection"]["visits"][1]["points"]=json!(20);save_record(&mut db,&game.to_string()).unwrap();assert_eq!(count(&db,"write_probe"),2);assert_eq!(count(&db,"darts"),2);
+        db.execute("DELETE FROM write_probe",[]).unwrap();game["revision"]=json!(4);game["projection"]["visits"].as_array_mut().unwrap().pop();save_record(&mut db,&game.to_string()).unwrap();assert_eq!(count(&db,"write_probe"),1);assert_eq!(count(&db,"visits"),1);assert_eq!(count(&db,"darts"),1);
+        let mut fresh=self::db();save_record(&mut fresh,&game.to_string()).unwrap();
+        for table in ["visits","darts","match_players","legs"] { assert_eq!(count(&db,table),count(&fresh,table)); }
+    }
 
     #[test]
     fn all_four_modes_are_persisted_with_queryable_players_visits_and_darts() {
@@ -321,6 +452,14 @@ mod tests {
         let first = list_records(&db,None,None).unwrap(); assert_eq!(first.len(),50);
         let second = list_records(&db,None,first.last().unwrap()["id"].as_str()).unwrap(); assert_eq!(second.len(),3);
         assert!(!first.iter().any(|a| second.iter().any(|b| a["id"]==b["id"])));
+        for view in ["catalog","statistics"] {
+            let mut query=ArchiveQuery{view:view.into(),mode:Some("x01".into()),player_ids:Some(vec!["a".into()]),..Default::default()};
+            let page=query_records(&db,&query).unwrap();assert_eq!(page.len(),50);
+            query.cursor=Some(page.last().unwrap()["id"].as_str().unwrap().into());
+            let next=query_records(&db,&query).unwrap();assert_eq!(next.len(),3);
+            assert!(!page.iter().any(|a|next.iter().any(|b|a["id"]==b["id"])));
+            query.until=Some("2026-12-20T12:00:00.000Z".into());assert!(query_records(&db,&query).unwrap().is_empty());
+        }
     }
     #[test]
     fn deleted_or_renamed_live_profile_does_not_destroy_historical_snapshot() {
@@ -340,10 +479,40 @@ mod tests {
     #[test]
     fn new_database_is_migrated_once_and_future_schema_is_not_downgraded() {
         let file = std::env::temp_dir().join(format!("sipky-statistics-{}.sqlite3",uuid::Uuid::new_v4()));
-        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),1); }
-        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),1); db.pragma_update(None,"user_version",99).unwrap(); }
+        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),2); }
+        { let db = open_database(&file).unwrap(); assert_eq!(count(&db,"schema_migrations"),2); db.pragma_update(None,"user_version",99).unwrap(); }
         assert!(open_database(&file).is_err());
         assert_eq!(Connection::open(&file).unwrap().pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),99);
         std::fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn review_survives_live_revisions_old_import_and_roundtrip_without_changing_replay(){
+        let mut db=db();let mut game=record("x01");let id=game["id"].as_str().unwrap().to_string();
+        save_record(&mut db,&game.to_string()).unwrap();
+        let event=|at:&str,excluded:bool|json!({"id":uuid::Uuid::new_v4().to_string(),"at":at,"excluded":excluded,"reason":"Test"});
+        let first=event("2026-12-21T20:00:00.000Z",true);
+        save_review(&db,&id,&json!({"events":[first.clone()]})).unwrap();
+        game["revision"]=json!(2);save_record(&mut db,&game.to_string()).unwrap();
+        let row=list_records(&db,None,None).unwrap().remove(0);
+        assert_eq!(row["statisticsReview"]["events"][0],first);assert_eq!(row["replay"],game["replay"]);
+        let second=event("2026-12-21T21:00:00.000Z",false);
+        save_review(&db,&id,&json!({"events":[second.clone()]})).unwrap();
+        save_record(&mut db,&row.to_string()).unwrap();
+        assert_eq!(list_records(&db,None,None).unwrap()[0]["statisticsReview"]["events"],json!([first,second]));
+        let exported=json!({"format":"sipky-archive","version":1,"matches":list_records(&db,None,None).unwrap()}).to_string();
+        let mut copy=self::db();import_records(&mut copy,&exported).unwrap();assert_eq!(list_records(&copy,None,None).unwrap(),list_records(&db,None,None).unwrap());
+        let before=list_records(&db,None,None).unwrap();
+        assert!(save_review(&db,&id,&json!({"events":[{"id":"bad"}]})).is_err());
+        assert_eq!(list_records(&db,None,None).unwrap(),before);
+    }
+    #[test]
+    fn migration_from_v1_backs_up_original_and_preserves_every_match(){
+        let dir=std::env::temp_dir().join(format!("sipky-migration-{}",uuid::Uuid::new_v4()));std::fs::create_dir_all(&dir).unwrap();let file=dir.join("archive.sqlite3");
+        let game=record("killer");
+        {let mut old=Connection::open(&file).unwrap();old.execute_batch(SCHEMA).unwrap();old.pragma_update(None,"user_version",1).unwrap();save_record(&mut old,&game.to_string()).unwrap();}
+        {let current=open_database(&file).unwrap();assert_eq!(count(&current,"schema_migrations"),2);assert_eq!(list_records(&current,None,None).unwrap(),vec![game.clone()]);}
+        let backup=std::fs::read_dir(&dir).unwrap().map(|e|e.unwrap().path()).find(|p|p.file_name().unwrap().to_string_lossy().starts_with("pred-migraci-v2-")).unwrap();
+        let old=Connection::open(backup).unwrap();assert_eq!(count(&old,"matches"),1);assert_eq!(old.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),1);drop(old);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
