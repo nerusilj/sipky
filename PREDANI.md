@@ -2,11 +2,15 @@
 
 Aktualizováno 31. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
-## Linux 0.1.42 — příprava na pokyn uživatele, 31. 12. 2026
+## Linux 0.1.42 — dokončené, publikované a ověřené vydání, 31. 12. 2026
 
 - Uživatel výslovně zadal nové vydání Linuxu na GitHubu stejně jako v minulosti. Zdroje zvýšené **.41 → .42**, receiver zůstává **.41**, Windows **.38**. Příprava probíhá ve stávajícím stromu, žádný checkout přes změny / obnova hlasů.
 - Stávající tagový workflow `.github/workflows/release-linux.yml` na Ubuntu 24.04 sestaví aplikaci, spustí testy a zkontroluje DEB. Bez WSL. Zvuky **1.0.3 / v0.1.34**, hlasatel **1.0.0 / v0.1.21**: vstupy porovnané s těmito tagy, beze změny; manifest zachovaný.
-- Poznámky `docs/releases/0.1.42.md`. Nasazení, skutečné CI výsledky a kontrola příloh se doplní až po dokončení. Příští nové sestavení nejméně **.43**.
+- **[Release v0.1.42](https://github.com/nerusilj/sipky/releases/tag/v0.1.42)** je nejnovější stabilní, API `/releases/latest` potvrzené. Zdrojový commit **`f8e627a3b86e70f8fd3b73ad04de170e0795f394`**, tag **`v0.1.42`**, větev **`codex/release-0.1.42`**, vše odeslané. Main zůstává beze změny. Navazující dokumentační commit zaznamenává toto ověření.
+- **[Workflow 52992471099](https://github.com/nerusilj/sipky/actions/runs/52992471099) completed / success**, Ubuntu 24.04, přímo na Linuxu **627/627 Node, 41/41 Rust**, TypeScript / produkční frontend i kontrola DEB. Testovací Rust profil 1 min 37 s, release 3 min 17 s. Upozornění na nepoužitý `tauri::Manager` a větší JS chunk; bez neúspěšných testů. Místní `pnpm check` a diff check také prošly.
+- **Všechny tři nové přílohy stažené a ověřené** proti GitHub SHA256 / velikostem i `SHA256SUMS.txt`; manifest shodný. DEB **11 487 742 B**, SHA256 **`7d58708cb5ec3f89ff450e02c3652b6b25961ea37a283d7500449e373f43fa3c`**. Nezávisle zkontrolovaná metadata / závislosti, skutečný ELF x86_64 (25 718 920 B), desktopový spouštěč, 20 položek payloadu, žádný Windows runtime / přibalené oddělené zvuky / hlasatel.
+- Doklady **`outputs/linux/0.1.42/`**: DEB / manifest / součty / `INSTALACE.md`, `preflight.json`, `workflow.json`, `job-164078271463.log`, `github-release-verification.json`, `payload-verification.json`, `build-status.txt` **COMPLETE**. Pomůcky `.test-tmp/github-linux-0.1.42.mjs`, `.test-tmp/verify-linux-0.1.42-payload.mjs` a společná metadata kontrola. Dostupnost a zdroje doplňků ověřené, nová syntéza / fyzická instalace / terč / poslech na cílovém Linuxu se neprováděly.
+- Aktuálně vydané **Linux .42 / TV .41 / Windows .38**, zdroje .42. Linux zahrnuje dokončené dřívější úpravy; Windows .38 je zatím nemá. Poznámky `docs/releases/0.1.42.md`; starší „pouze zdroje / bez buildu / commitu“ níže jsou historie. Příští nové sestavení nejméně **.43**.
 
 ## TV 0.1.41 — dokončené vydání, commit / push a veřejné ověření, 31. 12. 2026
 

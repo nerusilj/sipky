@@ -1,5 +1,19 @@
 # Sestavení pro Xubuntu x86_64
 
+## Vydání 0.1.42 — 31. 12. 2026
+
+Nejnovější stabilní **[vydání 0.1.42](https://github.com/nerusilj/sipky/releases/tag/v0.1.42)** obsahuje dokončené změny od .40: úpravy zvuku a přenosu jmen na TV, násobky Shooteru, čitelnější cíle Cricketu a odlehčené vykreslování terče / notebookových efektů. [Poznámky vydání](releases/0.1.42.md). **[GitHub Actions 52992471099](https://github.com/nerusilj/sipky/actions/runs/52992471099) success**, Ubuntu 24.04, **627/627 Node a 41/41 Rust**, typová kontrola / produkční frontend a kontrola DEB. Zdroj `f8e627a3b86e70f8fd3b73ad04de170e0795f394`, tag `v0.1.42`, větev `codex/release-0.1.42`. Bez WSL.
+
+Aplikace má **11 487 742 B**, SHA256 `7d58708cb5ec3f89ff450e02c3652b6b25961ea37a283d7500449e373f43fa3c`. Všechny tři nové přílohy stažené a ověřené proti GitHub digestům / `SHA256SUMS.txt`; manifest, metadata / závislosti DEB, skutečný ELF x86_64, desktopový spouštěč a oddělení zvuků / hlasatele souhlasí. Doklady `outputs/linux/0.1.42/`, stav **COMPLETE**. **Zvuky 1.0.3 z v0.1.34** a **hlasatel 1.0.0 z v0.1.21** zůstávají stejné, jejich zdroje i dostupnost ověřené.
+
+S kompatibilními doplňky stačí aktualizátor v Nastavení → Systém nebo [DEB aplikace](https://github.com/nerusilj/sipky/releases/download/v0.1.42/sipky_0.1.42_amd64.deb):
+
+```bash
+sudo apt install ./sipky_0.1.42_amd64.deb
+```
+
+Pro první instalaci stáhněte také [zvuky 1.0.3](https://github.com/nerusilj/sipky/releases/download/v0.1.34/sipky-zvuky_1.0.3_all.deb) a [hlasatele 1.0.0](https://github.com/nerusilj/sipky/releases/download/v0.1.21/sipky-hlasatel_1.0.0_amd64.deb) a nainstalujte všechny tři DEB společně. Archiv zůstává ve schématu 2. Windows **.38** a TV **.41** beze změny. Fyzická instalace / terč / poslech na cílovém Linuxu zbývá; starší etapy níže jsou historické.
+
 ## Vydání 0.1.40 — 22. 12. 2026
 
 Nejnovější stabilní **[vydání 0.1.40](https://github.com/nerusilj/sipky/releases/tag/v0.1.40)** obsahuje všechny dosavadní opravy celkového / designového / funkčního / výkonnostního auditu, archiv / profilové zálohy a poslední volby přípravy terče v Podrobnostech i Nastavení. [Poznámky vydání](releases/0.1.40.md). **[GitHub Actions 51053328670](https://github.com/nerusilj/sipky/actions/runs/51053328670) success**, Ubuntu 24.04, **576/576 Node a 34/34 Rust testů**, TypeScript / produkční frontend a kontrola DEB. Zdrojový commit `c358a0eacb3084ff982776c640c5c7207fc4dbd3`, tag `v0.1.40`, větev `codex/release-0.1.40`. Bez WSL.

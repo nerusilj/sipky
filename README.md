@@ -1,6 +1,8 @@
-# Šipky · Windows 0.1.38 / TV 0.1.41 / Linux 0.1.40
+# Šipky · Windows 0.1.38 / TV 0.1.41 / Linux 0.1.42
 
-TV **0.1.41** přináší úpravy přehrávání / přípravy zvuků, omezení zbytečných překreslení a větší cílová čísla Cricketu. [Poznámky a stav vydání](docs/releases/0.1.41.md). Windows .38 a Linux .40 zatím novější zdrojové úpravy neobsahují; starší údaje o aktuální TV níže popisují předchozí vydání.
+Linux **[0.1.42](https://github.com/nerusilj/sipky/releases/tag/v0.1.42)** zahrnuje všechny dokončené změny zvuku / TV, násobků Shooteru, čitelnosti Cricketu a vykreslování od .40. Sestavení na Ubuntu 24.04, **627 Node / 41 Rust testů**, frontend i kontrola DEB prošly; stažené přílohy a jejich SHA256 ověřené. [Poznámky](docs/releases/0.1.42.md), [instalace](docs/linux.md). Aktualizuje se aplikace; kompatibilní doplňky zůstávají. Starší údaje o aktuálním Linuxu níže jsou historie předchozích vydání.
+
+TV **0.1.41** přináší úpravy přehrávání / přípravy zvuků, omezení zbytečných překreslení a větší cílová čísla Cricketu. [Poznámky a stav vydání](docs/releases/0.1.41.md). Windows .38 zatím novější zdrojové úpravy neobsahuje; Linux .42 je již zahrnuje. Starší údaje o aktuální TV níže popisují předchozí vydání.
 
 Lokální šipkařská aplikace pro naši hospodu. Spustitelný soubor je `sipky` (Windows `sipky.exe`). Repozitář obsahuje zdroje, testy a návody k sestavení. Linuxové DEB aplikace, zvuků a hlasatele sestavuje a zveřejňuje GitHub Actions při označení vydání tagem.
 
