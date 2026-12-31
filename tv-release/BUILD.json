@@ -1,0 +1,12 @@
+{
+  "version": "0.1.41",
+  "sourceCommit": "3fc6938ab35434d183771ca6b34ac67c7654223f",
+  "sourceDirty": false,
+  "builtAt": "2026-12-31T15:32:11.596Z",
+  "kind": "chromecast",
+  "compatibleWindowsVersion": "0.1.38",
+  "compatibleLinuxVersion": "0.1.40",
+  "nodeTests": 627,
+  "rustTests": 40,
+  "browserCheck": "not-performed-computer-use-error"
+}
