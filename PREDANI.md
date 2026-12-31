@@ -2,6 +2,12 @@
 
 Aktualizováno 31. 12. 2026. Před zahájením práce si projdi také `AGENTS.md` a postup pro nový klon v `README.md`.
 
+## Linux 0.1.42 — příprava na pokyn uživatele, 31. 12. 2026
+
+- Uživatel výslovně zadal nové vydání Linuxu na GitHubu stejně jako v minulosti. Zdroje zvýšené **.41 → .42**, receiver zůstává **.41**, Windows **.38**. Příprava probíhá ve stávajícím stromu, žádný checkout přes změny / obnova hlasů.
+- Stávající tagový workflow `.github/workflows/release-linux.yml` na Ubuntu 24.04 sestaví aplikaci, spustí testy a zkontroluje DEB. Bez WSL. Zvuky **1.0.3 / v0.1.34**, hlasatel **1.0.0 / v0.1.21**: vstupy porovnané s těmito tagy, beze změny; manifest zachovaný.
+- Poznámky `docs/releases/0.1.42.md`. Nasazení, skutečné CI výsledky a kontrola příloh se doplní až po dokončení. Příští nové sestavení nejméně **.43**.
+
 ## TV 0.1.41 — dokončené vydání, commit / push a veřejné ověření, 31. 12. 2026
 
 - Uživatel výslovně zadal commit / push dokončených změn a nové vydání TV na GitHubu. Zachovaný celý rozpracovaný strom, žádný návrat starých hlasů / reset. Verze zdrojů zvýšená .40 → **.41**, receiver .39 → **.41**; nové balíčky Windows / Linux se nesestavují a zůstávají **.38 / .40**.
